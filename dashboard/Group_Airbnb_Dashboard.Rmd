@@ -1,0 +1,213 @@
+---
+title: "Airbnb Market Dashboard"
+lang: en
+output:
+  html_document:
+    theme: null
+    highlight: null
+    mathjax: null
+    self_contained: false
+    dependency_resolver: !expr function(deps) htmltools::resolveDependencies(Filter(function(dep) dep$name != "header-attrs", deps))
+---
+
+<!-- Knit this file with the repository structure intact. -->
+
+```{r assemble, echo=FALSE, message=FALSE, warning=FALSE, results='asis'}
+parts <- data.frame(
+  id = LETTERS[1:6],
+  label = c("Yucheng Li 2430034038", "Li Kexin 2430025021",
+            "Wang Linchen 2430034067", "HaoShuai Zhang 2430026265",
+            "Yumeng JIN 2430034033", "Yingyao LI2430024140"),
+  main = c("", "li-kexin-2430025021", "ratings", "",
+           "yumeng-jin-2430034033", "harper-lee"),
+  map = c("", "li-kexin-map", "locations", "",
+          "yumeng-jin-2430034033-map", "harper-lee-map"),
+  html = c("../parts/part-a/Part_A_Dashboard.html",
+           "../parts/part-b/Part_B_Dashboard.html",
+           "../parts/part-c/Linked_Ratings/Tokyo_Ratings_Linked.html",
+           "../parts/part-d/group-version/PartD.html",
+           "../parts/part-e/Part_E_Dashboard.html",
+           "../parts/part-f/PartF_Dashboard.html"),
+  stringsAsFactors = FALSE
+)
+missing <- parts$html[!file.exists(parts$html)]
+if (length(missing)) stop("Missing dashboard files: ", paste(missing, collapse = ", "))
+
+# Independent documents keep each part's chart libraries, styles and controls
+# intact. Compress the embedded copies to keep the final HTML portable.
+cat("\n````{=html}\n")
+cat('<div class="group-shell"><nav class="dashboard-tabs" aria-label="Dashboard pages">\n')
+print_tab <- function(part, suffix, section, label) {
+  cat(sprintf('<a href="#part-%s%s" data-part="%s" data-section="%s">%s</a>\n',
+              part, suffix, part, section, htmltools::htmlEscape(label)))
+}
+for (i in seq_len(nrow(parts))) {
+  part <- tolower(parts$id[i])
+  print_tab(part, "", parts$main[i], parts$label[i])
+  if (nzchar(parts$map[i])) {
+    print_tab(part, "-map", parts$map[i], paste0("Map-", parts$label[i]))
+  }
+}
+cat('</nav>\n',
+    '<main id="dashboard"><p id="status" role="status">Loading dashboard&hellip;</p></main>\n',
+    '<noscript>This dashboard requires JavaScript to display its interactive charts.</noscript></div>\n',
+    sep = "")
+cat("````\n")
+
+# Pass the embedded documents to the HTML template as a head dependency, so
+# Pandoc can insert them without reading tens of megabytes as Markdown.
+payloads <- lapply(seq_len(nrow(parts)), function(i) {
+  path <- parts$html[i]
+  bytes <- readBin(path, "raw", n = file.size(path))
+  packed <- base64enc::base64encode(memCompress(bytes, "gzip"))
+  paste0('<script type="application/octet-stream" id="payload-',
+         tolower(parts$id[i]), '">', packed, "</script>")
+})
+invisible(knitr::knit_meta_add(list(htmltools::htmlDependency(
+  "airbnb-parts", "1.0", src = c(file = tempdir()),
+  head = unlist(payloads, use.names = FALSE), all_files = FALSE
+))))
+```
+
+```{=html}
+<style>
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #fff;
+    color: #182b43;
+    font: 15px/1.45 system-ui, sans-serif;
+  }
+  #header, body > h1.title { display: none; }
+  .group-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-width: 0;
+  }
+  .dashboard-tabs {
+    flex: none;
+    display: flex;
+    overflow-x: auto;
+    background: #2780e3;
+    border-bottom: 1px solid #1967be;
+    scrollbar-color: #1967be #2780e3;
+    scrollbar-width: thin;
+  }
+  .dashboard-tabs a {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 50px;
+    box-sizing: border-box;
+    padding: 0 .75rem;
+    color: #fff;
+    font-size: 14px;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .dashboard-tabs a:hover, .dashboard-tabs a[aria-current="page"] { background: #1967be; }
+  .dashboard-tabs a:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+  #dashboard { flex: 1; min-height: 0; position: relative; }
+  #dashboard iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #status { margin: 1rem; }
+</style>
+<script>
+  (() => {
+    const links = [...document.querySelectorAll(".dashboard-tabs a")];
+    const root = document.getElementById("dashboard");
+    let selectedLink;
+    let currentPart;
+    let readyFrame;
+    let request = 0;
+
+    function selectSection(frame, link) {
+      const section = link.dataset.section;
+      if (!section) return;
+      const tab = frame.contentDocument.querySelector('#navbar a[href="#' + section + '"]');
+      if (tab && !tab.closest("li").classList.contains("active")) tab.click();
+    }
+
+    function applyPageStyle(frame, part) {
+      const doc = frame.contentDocument;
+      const style = doc.createElement("style");
+      style.textContent = `
+        body > .navbar.navbar-fixed-top { display: none !important; }
+        body:has(> .navbar.navbar-fixed-top) { padding-top: 0 !important; }
+      `;
+      if (part === "a") {
+        style.textContent += "body { background-color: #fff !important; }";
+      }
+      if (part === "d") {
+        // Keep the original section shortcuts inside D without a second dashboard bar.
+        style.textContent += `
+          #part-d-dashboard .pd-top {
+            background: #fff; color: var(--ink); border-color: var(--rule);
+          }
+          #part-d-dashboard .pd-top h1 { display: none; }
+          #part-d-dashboard .pd-top nav a { color: var(--blue); }
+          #part-d-dashboard .pd-top nav a[aria-current],
+          #part-d-dashboard .pd-top nav a:hover { background: #e9f2fc; }
+          #part-d-dashboard .pd-top nav a:focus-visible { outline-color: var(--blue); }
+        `;
+      }
+      doc.head.append(style);
+    }
+
+    async function showPart() {
+      const link = links.find(item => item.hash === location.hash) || links[0];
+      selectedLink = link;
+      for (const item of links) {
+        if (item === link) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      }
+      link.scrollIntoView({block: "nearest", inline: "nearest"});
+      const part = link.dataset.part;
+      if (part === currentPart) {
+        if (readyFrame) selectSection(readyFrame, link);
+        return;
+      }
+      currentPart = part;
+      readyFrame = null;
+      const current = ++request;
+      const status = document.createElement("p");
+      status.id = "status";
+      status.setAttribute("role", "status");
+      status.textContent = "Loading " + link.textContent + "...";
+      root.replaceChildren(status);
+
+      try {
+        const payload = document.getElementById("payload-" + part).textContent;
+        const binary = atob(payload);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const stream = new Blob([bytes]).stream()
+          .pipeThrough(new DecompressionStream("deflate"));
+        const html = await new Response(stream).text();
+        if (current !== request) return;
+        const frame = document.createElement("iframe");
+        frame.title = links.find(item => item.dataset.part === part).textContent;
+        frame.style.visibility = "hidden";
+        frame.addEventListener("load", () => {
+          if (current !== request) return;
+          applyPageStyle(frame, part);
+          readyFrame = frame;
+          selectSection(frame, selectedLink);
+          frame.style.visibility = "visible";
+          frame.contentWindow.dispatchEvent(new frame.contentWindow.Event("resize"));
+        }, {once: true});
+        frame.srcdoc = html;
+        root.replaceChildren(frame);
+      } catch (error) {
+        if (current !== request) return;
+        status.textContent = "Unable to open " + selectedLink.textContent + ".";
+        console.error(error);
+        currentPart = null;
+      }
+    }
+
+    window.addEventListener("hashchange", showPart);
+    showPart();
+  })();
+</script>
+```
