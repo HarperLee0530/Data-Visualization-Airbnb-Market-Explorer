@@ -1,0 +1,195 @@
+---
+title: "Tokyo Airbnb: How Are Location and Amenities Associated with Listing Prices?"
+subtitle: "Part B "
+lang: en
+output:
+  html_document:
+    self_contained: true
+    theme: null
+    mathjax: null
+    highlight: null
+params:
+  minimum_area_n: 20
+  minimum_group_n: 5
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE,message=FALSE,warning=TRUE,out.width="100%",fig.align="center")
+source("R/analyse.R",local=TRUE,encoding="UTF-8")
+source("R/q1_spatial.R",local=TRUE,encoding="UTF-8")
+b<-run_part_b(minimum_area_n=params$minimum_area_n,minimum_group_n=params$minimum_group_n)
+num<-function(x) format(round(x),big.mark=",",trim=TRUE,scientific=FALSE)
+pct<-function(x) sprintf("%.1f%%",100*x)
+tab<-function(x) knitr::kable(x,format="html",row.names=FALSE,digits=2)
+areas<-b$areas$table
+ranked<-areas |> filter(shown) |> arrange(desc(median))
+w<-b$washer$shown
+m<-b$model$diagnostics
+```
+
+
+<div class="q1-section">
+
+## Question 1 · Which neighbourhoods are more expensive, and how do these spatial differences vary across bedroom counts and amenity-record categories? {#b05}
+
+The original sample is retained: **entire homes for exactly two people with positive nightly prices**. **`r nrow(ranked)` neighbourhoods** meet the original area threshold of `r params$minimum_area_n` listings. The highest overall median is in **`r ranked$neighbourhood[1]` (JPY `r num(ranked$median[1])`)**, and the lowest is in **`r tail(ranked$neighbourhood,1)` (JPY `r num(tail(ranked$median,1))`)**. The two figures below connect these geographic differences with exact bedroom counts and joint kitchen/washer records.
+
+```{r q1-data, include=FALSE}
+q1 <- q1_prepare(b$base,areas,sf::st_read("data/tokyo_neighbourhoods.geojson",quiet=TRUE),
+                 params$minimum_area_n,params$minimum_group_n)
+readr::write_csv(q1$cells,"tables/task05_bedroom_equipment_cells.csv",na="")
+readr::write_csv(q1$map_rows,"tables/task05_map_facilities.csv",na="")
+q1_price <- function(area,bedroom,equipment) q1_value(q1,area,bedroom,equipment)
+q1_count <- function(area,bedroom,equipment) q1_value(q1,area,bedroom,equipment,"n")
+```
+
+### Figure 1 · Geographic prices and facility records
+
+The default map uses colour to show neighbourhood median prices. To compare facility records, switch the colour metric to the share listing a kitchen, a washer, or both facilities. Only one metric is encoded by colour at a time; blue-to-red bands indicate low-to-high values of the selected metric. Select an exact bedroom count to compare the same spatial pattern within a bedroom category. The map-colour menu switches to kitchen-listed, washer-listed or both-listed shares. Click a polygon or use the area selector, for exact prices, percentages and denominators. The map works offline.
+
+```{r chart05-map}
+q1_map(q1)
+```
+
+**Reading the map.** The price colour scale is fixed across all bedroom selections and shared with Figure 2. Facility-share maps use a fixed 0–100% scale. In both views, cool-to-warm bands indicate low-to-high values. Price and facility shares have separate interval legends; a warm facility colour indicates a higher proportion, not a higher price. Facility shares use the corresponding known-record counts as denominators. For all-bedroom medians, an area needs at least `r params$minimum_area_n` listings; within an exact bedroom category it needs at least `r params$minimum_group_n`, and the area must still pass the original overall threshold. Facility shares additionally require at least `r params$minimum_group_n` known records. Grey means insufficient support or no records, not a low price or a zero share. All 62 geographic areas remain available in the selector.
+
+### Figure 2 · Neighbourhood × bedrooms × kitchen/washer records
+
+The heatmap replaces the box plots. **Rows are neighbourhoods; columns cross exact bedroom count with the joint kitchen/washer record category; colour is the subgroup median nightly price in JPY.** The default view puts zero- and one-bedroom listings side by side. Each bedroom group contains four categories: both facilities listed, kitchen only listed, washer only listed, and neither listed. The menu also includes every other observed bedroom count and unknown equipment records.
+
+```{r chart05-heatmap}
+q1_heatmap(q1)
+```
+
+**Design rationale.** Geographic position preserves the spatial relationships in Figure 1. Both figures use the same eight ordered price bands, from blue through cyan and cream to orange and coral. These are low-to-high intervals, not neighbourhood categories or deviations from a midpoint. The colour-metric menu separates price comparisons from facility-share comparisons, while tooltips provide the exact percentages and denominators. Figure 2 uses aligned categorical positions and the same price scale to compare several factors together. Its row order is fixed by overall neighbourhood median rather than re-sorted after every selection, supporting stable comparisons. Light grey marks empty cells and darker grey marks cells with fewer than `r params$minimum_group_n` listings; neither is assigned a numeric price. Hover details reveal each cell's sample size. This is a cross-classified price heatmap, not a matrix of correlations.
+
+**Observations and conclusions.** The geographic gap depends on the bedroom/equipment category. Among **one-bedroom listings with both facilities listed**, Minato has a median of **JPY `r num(q1_price("Minato Ku",1,"K+ W+"))`** (n=`r q1_count("Minato Ku",1,"K+ W+")`), compared with **JPY `r num(q1_price("Shinjuku Ku",1,"K+ W+"))`** in Shinjuku (n=`r q1_count("Shinjuku Ku",1,"K+ W+")`). But among **one-bedroom listings with a washer listed and a kitchen not listed**, Minato's median is **JPY `r num(q1_price("Minato Ku",1,"K- W+"))`** (n=`r q1_count("Minato Ku",1,"K- W+")`), compared with **JPY `r num(q1_price("Shinjuku Ku",1,"K- W+"))`** in Shinjuku (n=`r q1_count("Shinjuku Ku",1,"K- W+")`). Thus the ordering of these two areas reverses in this equipment-record category.
+
+Bedroom count also changes the size of a spatial gap. With **both facilities listed**, Shibuya's median is **`r sprintf("%.1f",100*(q1_price("Shibuya Ku",0,"K+ W+")/q1_price("Shinjuku Ku",0,"K+ W+")-1))`% higher** than Shinjuku's for zero-bedroom listings (JPY `r num(q1_price("Shibuya Ku",0,"K+ W+"))` versus `r num(q1_price("Shinjuku Ku",0,"K+ W+"))`; n=`r q1_count("Shibuya Ku",0,"K+ W+")` and `r q1_count("Shinjuku Ku",0,"K+ W+")`), but **`r sprintf("%.1f",100*(q1_price("Shibuya Ku",1,"K+ W+")/q1_price("Shinjuku Ku",1,"K+ W+")-1))`% higher** for one-bedroom listings (JPY `r num(q1_price("Shibuya Ku",1,"K+ W+"))` versus `r num(q1_price("Shinjuku Ku",1,"K+ W+"))`; n=`r q1_count("Shibuya Ku",1,"K+ W+")` and `r q1_count("Shinjuku Ku",1,"K+ W+")`). **An overall neighbourhood median is a starting point: spatial price differences are not uniform across bedroom and equipment-record categories.**
+
+**Interpretation boundaries.** There are only `r sum(b$base$bedrooms>=2,na.rm=TRUE)` listings with two or more bedrooms in the entire base sample, so most corresponding heatmap cells have insufficient support. The base sample includes `r q1$unknown` unknown equipment record(s), shown separately rather than assigned to “not listed”. “Not listed” means absent from the amenity record, not confirmed physical absence. These are descriptive subgroup medians, with no uncertainty intervals or adjustment for other attributes; small eligible groups can still be unstable. The figures show how observed patterns differ, not causal amenity premiums or formal statistical interactions.
+
+<details><summary>View subgroup sample sizes and displayed medians</summary><div class="scroll">
+
+```{r table05, results='asis'}
+tab(q1$cells |> filter(n>0) |> select(neighbourhood,bedroom_key,equipment,n,median,shown))
+```
+
+</div></details>
+
+</div>
+
+## Question 2 · Within comparable neighbourhood groups, do kitchen- and washer-associated price differences vary? {#b07}
+
+```{r q2-data, include=FALSE}
+source("R/q2_equipment.R",local=TRUE,encoding="UTF-8")
+q2 <- q2_prepare(b$base,params$minimum_area_n,params$minimum_group_n)
+readr::write_csv(q2,"tables/task07_equipment_comparisons.csv",na="")
+q2_kitchen <- q2 |> filter(equipment=="Kitchen")
+q2_washer <- q2 |> filter(equipment=="Washer")
+q2_largest <- q2 |> slice_max(pct,n=1,with_ties=FALSE)
+```
+
+Within each **“neighbourhood × exact bedroom count × other-equipment record”** cell, medians are calculated separately for listings that list the selected equipment and those that do not. Compare kitchen records while holding washer records constant, or washer records while holding kitchen records constant. Areas must have at least `r params$minimum_area_n` base-sample listings, and **each endpoint must have at least `r params$minimum_group_n` listings**. This yields **`r nrow(q2_kitchen)` kitchen cells** and **`r nrow(q2_washer)` washer cells**. The original dumbbell design is retained; its equipment selector and the difference-chart dropdown both default to Kitchen and can be switched independently.
+
+```{r chart07, fig.alt="Dumbbell chart retaining bedroom facets and paired median prices, with kitchen or washer selection and the other equipment record held constant."}
+q2_dumbbell(q2,params$minimum_group_n)
+```
+
+**Missing data and interpretation.** There are `r sum(is.na(b$base$has_kitchen)|is.na(b$base$has_washer))` listings with unknown equipment records and `r sum(is.na(b$base$bedrooms))` with unknown bedroom counts in the base sample. These records are excluded from the comparisons rather than assigned to “not listed”. “Not listed” does not confirm physical absence. In the row labels, **other=TRUE/FALSE refers to washer listed/not listed when Kitchen is selected, and kitchen listed/not listed when Washer is selected**. The comparison holds neighbourhood, room type, capacity, bedroom count and the other equipment record constant, but may still reflect renovation, floor area or other unmeasured differences. The results describe associations.
+
+**Design rationale: dumbbell chart.** The task is to compare two median prices within the same neighbourhood, bedroom count and other-equipment state. Point position encodes price, and connecting-line length represents the absolute yen difference. The original blue and orange **categorical colour scheme** distinguishes “listed” from “not listed”, rather than numerical magnitude, following the expressiveness principle. Both endpoints share a linear price axis for accurate comparison, following the effectiveness principle. Yellow connecting lines reinforce pairing, while faceting by bedroom count retains the original spatial grouping. Endpoint sample-size labels reveal imbalances between the two groups; hover also reports both prices, both counts and the signed difference.
+
+<details><summary>View yen and percentage differences for each comparison cell</summary><div class="scroll">
+
+```{r table07, results='asis'}
+tab(q2 |> arrange(equipment,desc(pct)) |>
+      select(equipment,neighbourhood_cleansed,bedrooms,other_state,n_yes,n_no,med_yes,med_no,yen,pct))
+```
+
+</div></details>
+
+### Within comparable neighbourhood groups, how large is the median price difference associated with kitchen or washer records?
+
+The dumbbell chart retains the two absolute median prices; the following interactive bar chart shows their **relative difference**. Select Kitchen or Washer to use the same comparison cells as the corresponding dumbbell view. Difference (%) = 100 × (listed-group median / not-listed-group median − 1). Hover reveals both group sizes, the two median prices and the yen difference.
+
+```{r equipment-difference, fig.alt="Interactive kitchen or washer percentage differences within the same neighbourhood, bedroom count and other-equipment state; coral bars are non-negative and blue bars are negative."}
+q2_difference(q2)
+```
+
+**Design rationale: difference chart.** Bars are the marks; horizontal length represents the magnitude of the percentage difference, and the two sides of zero indicate its sign. Coral identifies non-negative differences and blue negative differences. These categorical colours indicate direction, not a continuous colour scale. Percentage differences support comparisons across areas with different baseline prices, while the shared zero reference line reduces the need to mentally subtract the dumbbell endpoints. The dropdown retains the requested kitchen/washer comparison, and hover supplies precise values. Each row is a separate stratum, not a pooled estimate for the whole neighbourhood.
+
+**Observations and conclusions.** Among the **`r nrow(q2_kitchen)` kitchen cells**, `r sum(q2_kitchen$pct>0)` have positive differences, `r sum(q2_kitchen$pct<0)` negative differences and `r sum(q2_kitchen$pct==0)` equal medians. Among the **`r nrow(q2_washer)` washer cells**, the corresponding counts are `r sum(q2_washer$pct>0)`, `r sum(q2_washer$pct<0)` and `r sum(q2_washer$pct==0)`. The largest positive relative difference is **`r sprintf("%.1f",q2_largest$pct)`%** for `r tolower(q2_largest$equipment)` records in **`r q2_largest$neighbourhood_cleansed`**, with `r q2_largest$bedrooms` bedroom(s) and the other equipment `r ifelse(q2_largest$other_state,"listed","not listed")`; the listed and not-listed groups contain `r q2_largest$n_yes` and `r q2_largest$n_no` listings. **Equipment-associated price differences vary across the observed comparison cells, rather than implying a uniform premium.** Neither chart displays uncertainty intervals; small groups may be unstable, and differences between areas are not formal tests of geographic interaction or evidence that installing equipment causes a price change.
+
+## Question 3 · Considering neighbourhood, bedrooms and amenities together, which conditions are associated with high prices? {#b08}
+
+The 75th percentile of listing prices in the base sample, **¥`r num(m$q75)`**, is the threshold. Listings priced **strictly above this value** form the high-price group, comprising `r num(m$high_n)` listings (`r pct(m$high_n/m$base_n)`). All `r m$ties_at_q75` listings tied at the threshold enter the non-high-price group, so the share need not be exactly 25%. The threshold is determined before model-sample filtering.
+
+A binomial logistic regression is fitted with high-price status as the outcome: `high ~ area + bedroom + kitchen + washer`. Room type and capacity are already fixed to entire homes for two people. After retaining complete records, neighbourhoods must have at least `r params$minimum_area_n` listings and at least five each in the high-price and non-high-price groups. The final sample contains **`r num(m$fit_n)` listings, `r m$areas` neighbourhoods and `r num(m$hosts)` hosts**. This analysis is not Question 15 on the “association between a doubling of price and high ratings”.
+
+### Which neighbourhoods have higher observed shares of high-price listings?
+
+This chart continues to examine location and high prices by displaying the **observed high-price share** in each neighbourhood of the original model sample. First compare the unadjusted high-price shares; the following interval chart then shows adjusted probability differences relative to Shinjuku.
+
+```{r area-high-share-data, include=FALSE}
+# Use the original model neighbourhood support table, retaining the same threshold, complete cases and included areas.
+area_high <- readr::read_csv("tables/task08_area_support.csv",show_col_types=FALSE) |>
+  filter(in_model) |>
+  mutate(share=high/n) |>
+  arrange(share,neighbourhood_cleansed)
+stopifnot(sum(area_high$n)==m$fit_n,nrow(area_high)==m$areas,
+          all(area_high$high<=area_high$n))
+overall_high <- sum(area_high$high)/sum(area_high$n)
+area_high$label <- factor(area_high$neighbourhood_cleansed,
+                         levels=area_high$neighbourhood_cleansed)
+# Colours compare each neighbourhood share with the pooled model-sample share.
+area_chart <- ggplot(area_high,aes(x=share,y=label)) +
+  geom_col(aes(fill=if_else(share > overall_high,"Above reference","At or below reference")),width=.65) +
+  scale_fill_manual(values=c("Above reference"="#F8924C","At or below reference"="#83C7DC"),name=NULL) +
+  geom_vline(xintercept=overall_high,linetype="dashed",colour="#EF6F6C") +
+  geom_text(aes(label=paste0(scales::percent(share,accuracy=.1),
+                            " (",high,"/",n,")")),
+            hjust=-.12,size=3.4,colour="#2E5D87") +
+  scale_x_continuous(limits=c(0,1),breaks=seq(0,1,.2),
+                     labels=scales::label_percent(),expand=expansion(mult=c(0,.02))) +
+  labs(title="Observed high-price share by neighbourhood",
+       subtitle=paste0("Same model sample: n=",m$fit_n," | High price > JPY ",m$q75),
+       x="Observed high-price share",y=NULL,
+       caption=paste0("Labels: share (high-price listings / all listings).
+Dashed line: model-sample share = ",
+                      scales::percent(overall_high,accuracy=.1),
+                      ". Unadjusted descriptive proportions.")) + b_theme()
+save_chart(area_chart,"task08_area_high_share",12,9)
+save_table(area_high |> select(-label),"task08_area_high_share")
+area_high_top <- area_high |> slice_max(share,n=1,with_ties=FALSE)
+area_high_bottom <- area_high |> slice_min(share,n=1,with_ties=FALSE)
+area_high_reference <- area_high |> filter(neighbourhood_cleansed==m$reference_area)
+```
+
+```{r chart08-area-high-share, fig.alt="Horizontal bars ranking model neighbourhoods by observed high-price share, labelled with shares, high-price counts and total listing counts."}
+knitr::include_graphics("figures/task08_area_high_share.png")
+```
+
+**Calculation and interpretation.** Each neighbourhood share equals the number of listings priced strictly above ¥`r num(m$q75)` divided by that neighbourhood's model-sample size. Only the original model's `r m$areas` neighbourhoods and `r num(m$fit_n)` complete cases are used, retaining the thresholds of at least 20 listings per neighbourhood and at least five each in the high-price and non-high-price groups. Parenthetical labels show “high-price count / total count”. The red dashed line is the pooled high-price share across these model listings, `r pct(overall_high)`; it is not a simple average of neighbourhood shares and need not equal 25%.
+
+**Design rationale: share bar chart.** The task is to compare observed high-price shares across neighbourhoods. Equal-width bars encode shares through length and endpoint position. All bars start at zero on a 0–100% scale, avoiding exaggeration from a truncated axis; sorting by share makes high and low values easy to identify. Orange bars indicate shares above the pooled model-sample reference; cyan bars indicate shares at or below it. Bar length encodes the share. The coral dashed line highlights the overall reference. Direct labels show shares and their numerators/denominators, supporting precise reading and avoiding the impression that small-sample proportions are equally stable.
+
+**Observations and conclusions.** The highest observed high-price share is in **`r area_high_top$neighbourhood_cleansed` (`r pct(area_high_top$share)`)**, and the lowest is in **`r area_high_bottom$neighbourhood_cleansed` (`r pct(area_high_bottom$share)`)**; Shinjuku has `r pct(area_high_reference$share)`.
+
+### After adjustment, which conditions are associated with high prices?
+
+```{r chart08, fig.alt="Adjusted probability differences for high-price status with host-clustered 95% intervals and a zero-difference reference line."}
+knitr::include_graphics("figures/task08.png")
+```
+
+Each point is an average predicted probability difference, measured in percentage points; horizontal lines are host-clustered 95% intervals. Neighbourhoods are compared with **`r m$reference_area`**, the area with the largest model sample, holding the distribution of other fields constant. Kitchen and washer contrasts compare “listed” with “not listed”, averaging only over neighbourhoods with at least five listings in each state. The bedroom contrast compares one bedroom with zero, restricts neighbourhoods to those with sufficient samples in both categories, and averages only over zero- and one-bedroom listings. Standardisation samples differ across conditions; interpret them alongside `n_standardized` in the table rather than ranking them directly as causal effects.
+
+```{r table08, results='asis'}
+tab(b$model$table |> select(condition,comparison,n_standardized,estimate,lo95,hi95))
+```
+
+**Design rationale: point-interval chart.** The task is to assess the direction, magnitude and uncertainty of adjusted associations together. Points encode estimates, and horizontal-line endpoints encode 95% intervals. A shared percentage-point axis and zero reference line enable more accurate comparisons, following the effectiveness principle. Wider intervals indicate less precise estimates, and intervals crossing zero leave the direction uncertain, avoiding the excessive certainty implied by displaying point estimates alone. Blue points identify neighbourhood contrasts, coral points identify amenity/bedroom contrasts, and yellow intervals show uncertainty. Colour does not encode effect size. Faceting neighbourhoods separately from amenities/bedrooms and sorting within groups supports lookup while preserving comparison types, following the expressiveness principle.
+
+**Model limitations.** Neighbourhood comparisons are standardised predictions from an additive model, not exact listing-by-listing matches. Bedroom count enters as a linear term, and other unrecorded differences may still affect listing prices. Intervals reflect uncertainty conditional on the selected sample and model and are not adjusted for multiple comparisons. Probability differences are neither regression coefficients nor odds ratios; the calculation code is retained in `R/task08.R`.
+
+**Observations and conclusions.** After adjustment, Minato and Shibuya have high-price probabilities approximately **`r sprintf("%.1f",b$model$table$estimate[b$model$table$condition=="Minato Ku"])` and `r sprintf("%.1f",b$model$table$estimate[b$model$table$condition=="Shibuya Ku"])` percentage points higher**, respectively, than Shinjuku, with both intervals entirely to the right of zero. Kita is approximately `r sprintf("%.1f",abs(b$model$table$estimate[b$model$table$condition=="Kita Ku"]))` percentage points lower, with its interval to the left of zero. Although the point estimates for kitchen, washer and one bedroom are positive, all three intervals cross zero, providing insufficient evidence of a consistent positive association. **Some neighbourhood differences in high-price status are clearer in this sample, while the evidence for amenities and bedroom count is less certain. These are associations and do not support causal inference.**

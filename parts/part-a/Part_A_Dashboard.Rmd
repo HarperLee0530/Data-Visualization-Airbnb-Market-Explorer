@@ -1,0 +1,8737 @@
+---
+title: "Tokyo Airbnb Dashboard"
+author: "Yucheng Li 2430034038"
+output:
+  flexdashboard::flex_dashboard:
+    orientation: rows
+    vertical_layout: scroll
+    theme: flatly
+    self_contained: true
+    source_code: embed
+---
+
+```{r dashboard-options, include=FALSE}
+# Knit this file from the project directory. Uses the same cleaned data as Part A.
+# Required packages: flexdashboard, rmarkdown, readr, dplyr, tidyr,
+# ggplot2, scales, sf, knitr, ggiraph, htmltools, htmlwidgets, jsonlite.
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+```
+
+<style>
+body { background: #FFF8EF; }
+.chart-wrapper { border-radius: 10px; border-color: #E7DFD5; }
+.chart-title { font-weight: 600; color: #393D42; }
+.chart-stage { overflow: auto !important; }
+
+/* Let each visualization flow naturally into its interaction guide. */
+.dashboard-visual-row.dashboard-row {
+  height: auto !important;
+  flex: 0 0 auto !important;
+  align-items: flex-start;
+}
+.dashboard-visual-row .chart-wrapper { min-width: 0; height: auto !important; }
+.dashboard-visual-row .chart-stage-flex { flex: 0 0 auto !important; }
+.dashboard-visual-row .chart-shim { position: static !important; inset: auto !important; overflow: visible; }
+.dashboard-visual-row .chart-stage { padding: 8px 10px 10px; }
+.dashboard-plot { width: 100%; min-width: 0; }
+.dashboard-plot .girafe.html-widget {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+.dashboard-plot .girafe_container_std { width: 100%; height: auto; }
+.dashboard-plot .girafe_container_std > svg.ggiraph-svg {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+}
+.dashboard-interactions {
+  margin-top: 8px;
+  padding: 8px 10px 6px;
+  border-top: 1px solid #E7DFD5;
+  color: #393D42;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.dashboard-interactions strong { color: #608EA6; }
+.dashboard-interactions ul { margin: 4px 0 0; padding-left: 18px; }
+.dashboard-interactions li { margin: 2px 0; }
+
+</style>
+
+```{r setup, include=FALSE}
+
+knitr::opts_chunk$set(
+  echo = FALSE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 10,
+  fig.height = 6,
+  dpi = 150
+)
+
+library(readr)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(scales)
+library(sf)
+library(knitr)
+library(ggiraph)
+
+options(scipen = 999)
+
+set.seed(42)
+
+```
+
+```{r visualization-settings, include=FALSE}
+
+# ==================================================
+# 1. Global Color Palette
+# ==================================================
+
+palette <- c(
+  cream       = "#FFF8EF",
+  beige       = "#F9E9D5",
+  pink        = "#FDC8C6",
+  yellow      = "#FEEBB0",
+  green       = "#C5DEB6",
+  mint        = "#A8DAD7",
+  light_blue  = "#B0C0D5",
+  deep_blue   = "#608EA6"
+)
+
+# ==================================================
+# 2. Fixed Room Type Colors
+# ==================================================
+
+room_levels <- c(
+  "Entire home/apt",
+  "Private room",
+  "Shared room",
+  "Hotel room"
+)
+
+room_colors <- c(
+  "Entire home/apt" = "#83C7DC",
+  "Private room"    = "#FFDE9D",
+  "Shared room"     = "#C5DEB6",
+  "Hotel room"      = "#C9EDE8"
+)
+
+# Auxiliary colors
+
+text_color <- "#393D42"
+grid_color <- "#E7DFD5"
+accent_color <- "#608EA6"
+
+# ==================================================
+# 3. Global Plot Theme
+# ==================================================
+
+theme_airbnb <- function(base_size = 12) {
+
+  theme_minimal(base_size = base_size) +
+
+    theme(
+
+      plot.background = element_rect(
+        fill = palette["cream"],
+        color = NA
+      ),
+
+      panel.background = element_rect(
+        fill = palette["cream"],
+        color = NA
+      ),
+
+      legend.background = element_rect(
+        fill = palette["cream"],
+        color = NA
+      ),
+
+      legend.key = element_rect(
+        fill = palette["cream"],
+        color = NA
+      ),
+
+      plot.title = element_text(
+        face = "bold",
+        size = 17,
+        color = text_color,
+        margin = margin(b = 8)
+      ),
+
+      plot.subtitle = element_text(
+        size = 11,
+        color = "#666666",
+        margin = margin(b = 16)
+      ),
+
+      plot.caption = element_text(
+        size = 9,
+        color = "#777777",
+        hjust = 0,
+        lineheight = 1.2,
+        margin = margin(t = 12)
+      ),
+
+      axis.title = element_text(
+        size = 11,
+        face = "bold",
+        color = text_color
+      ),
+
+      axis.text = element_text(
+        size = 10,
+        color = text_color
+      ),
+
+      panel.grid.major = element_line(
+        color = grid_color,
+        linewidth = 0.35
+      ),
+
+      panel.grid.minor = element_blank(),
+
+      legend.position = "bottom",
+
+      legend.title = element_text(
+        face = "bold",
+        color = text_color
+      ),
+
+      legend.text = element_text(
+        size = 10,
+        color = text_color
+      ),
+
+      strip.background = element_rect(
+        fill = palette["beige"],
+        color = NA
+      ),
+
+      strip.text = element_text(
+        face = "bold",
+        color = text_color
+      ),
+
+      plot.margin = margin(
+        t = 18,
+        r = 22,
+        b = 18,
+        l = 18
+      )
+
+    )
+}
+
+# ==================================================
+# 4. Unified Axis Label Formats
+# ==================================================
+
+jpy_label <- scales::label_number(
+  prefix = "\u00A5",
+  big.mark = ",",
+  accuracy = 1
+)
+
+percent_label <- scales::label_percent(
+  accuracy = 1
+)
+
+```
+
+```{r load-data, include=FALSE}
+
+# ==================================================
+# 1. File Paths
+# ==================================================
+
+clean_dir <- file.path(Sys.getenv("AIRBNB_DATA_DIR", unset = "../../data"), "clean")
+listing_path <- file.path(clean_dir, "listings.csv.gz")
+
+geojson_path <- file.path(
+  clean_dir,
+  "neighbourhoods.geojson"
+)
+
+stopifnot(file.exists(listing_path))
+stopifnot(file.exists(geojson_path))
+
+# ==================================================
+# 2. Required Variables
+# ==================================================
+
+required_columns <- c(
+  "id",
+  "city",
+  "price_local",
+  "price_status",
+  "room_type",
+  "accommodates",
+  "latitude",
+  "longitude",
+  "neighbourhood_cleansed",
+  "area_id"
+)
+
+# Optional variables for further interpretation
+
+optional_columns <- c(
+  "name",
+  "property_type",
+  "bedrooms",
+  "beds",
+  "bathrooms",
+  "bathrooms_text",
+  "number_of_reviews",
+  "review_scores_rating",
+  "review_scores_location",
+  "review_scores_value",
+  "currency"
+)
+
+selected_columns <- unique(
+  c(required_columns, optional_columns)
+)
+
+# ==================================================
+# 3. Load Listing Data
+# ==================================================
+
+listings <- read_csv(
+
+  listing_path,
+
+  col_select = any_of(selected_columns),
+
+  col_types = cols(
+    .default = col_character()
+  ),
+
+  show_col_types = FALSE
+)
+
+# ==================================================
+# 4. Check Required Columns
+# ==================================================
+
+missing_columns <- setdiff(
+  required_columns,
+  names(listings)
+)
+
+if (length(missing_columns) > 0) {
+
+  stop(
+    paste(
+      "Missing required columns:",
+      paste(missing_columns, collapse = ", ")
+    )
+  )
+
+}
+
+cat("Total listings:", nrow(listings), "\n")
+cat("Selected variables:", ncol(listings), "\n")
+cat("CSV parsing problems:", nrow(problems(listings)), "\n")
+
+# ==================================================
+# 5. Select Tokyo Listings
+# ==================================================
+
+tokyo_raw <- listings %>%
+
+  filter(
+    tolower(trimws(city)) == "tokyo"
+  ) %>%
+
+  mutate(
+    room_type = trimws(room_type),
+    price_status = tolower(trimws(price_status)),
+    area_id = trimws(area_id),
+    neighbourhood_cleansed =
+      trimws(neighbourhood_cleansed)
+  )
+
+cat(
+  "Tokyo listings:",
+  nrow(tokyo_raw),
+  "\n"
+)
+
+# ==================================================
+# 6. Load Geographic Boundaries
+# ==================================================
+
+geo_data <- st_read(
+  geojson_path,
+  quiet = TRUE
+)
+
+geo_tokyo <- geo_data %>%
+  filter(
+    tolower(trimws(city)) == "tokyo"
+  ) %>%
+  mutate(
+    area_id = trimws(as.character(area_id))
+  )
+
+cat(
+  "Tokyo geographic features:",
+  nrow(geo_tokyo),
+  "\n"
+)
+
+```
+
+```{r preprocess-data, include=FALSE}
+
+# ==================================================
+# 1. Convert Numeric Variables
+# ==================================================
+
+numeric_columns <- intersect(
+
+  c(
+    "price_local",
+    "accommodates",
+    "latitude",
+    "longitude",
+    "bedrooms",
+    "beds",
+    "bathrooms",
+    "number_of_reviews",
+    "review_scores_rating",
+    "review_scores_location",
+    "review_scores_value"
+  ),
+
+  names(tokyo_raw)
+
+)
+
+# Check numeric conversion
+
+conversion_audit <- bind_rows(
+
+  lapply(numeric_columns, function(v) {
+
+    original <- tokyo_raw[[v]]
+
+    converted <- suppressWarnings(
+      as.numeric(original)
+    )
+
+    data.frame(
+
+      Variable = v,
+
+      New_Missing = sum(
+        is.na(converted) &
+        !is.na(original) &
+        trimws(original) != ""
+      )
+
+    )
+
+  })
+
+)
+
+tokyo_raw <- tokyo_raw %>%
+
+  mutate(
+
+    across(
+      all_of(numeric_columns),
+      ~ suppressWarnings(as.numeric(.x))
+    )
+
+  )
+
+# ==================================================
+# 2. Check Listing IDs
+# ==================================================
+
+stopifnot(
+  !any(is.na(tokyo_raw$id)),
+  !any(trimws(tokyo_raw$id) == ""),
+  anyDuplicated(tokyo_raw$id) == 0
+)
+
+# ==================================================
+# 3. Define Valid Data Conditions
+# ==================================================
+
+tokyo_checked <- tokyo_raw %>%
+
+  mutate(
+
+    valid_price =
+      !is.na(price_status) &
+      price_status == "positive" &
+      is.finite(price_local) &
+      price_local > 0,
+
+    valid_room_type =
+      room_type %in% room_levels,
+
+    valid_capacity =
+      is.finite(accommodates) &
+      accommodates > 0 &
+      accommodates == floor(accommodates)
+
+  )
+
+# ==================================================
+# 4. Create Core Analysis Dataset
+# ==================================================
+
+tokyo_analysis <- tokyo_checked %>%
+
+  filter(
+    valid_price,
+    valid_room_type,
+    valid_capacity
+  ) %>%
+
+  mutate(
+
+    # Log-transformed nightly price
+    log_price = log10(price_local),
+
+    # Theoretical per-person price at full capacity
+    price_per_person = price_local / accommodates,
+
+    # Capacity groups for regional analysis
+    capacity_group = case_when(
+
+      accommodates <= 2 ~ "1-2",
+      accommodates <= 4 ~ "3-4",
+      accommodates <= 6 ~ "5-6",
+      TRUE ~ "7+"
+
+    ),
+
+    capacity_group = factor(
+      capacity_group,
+      levels = c("1-2", "3-4", "5-6", "7+")
+    )
+
+  )
+
+stopifnot(nrow(tokyo_analysis) > 0)
+
+# ==================================================
+# 5. Record Sample Selection
+# ==================================================
+
+sample_flow <- data.frame(
+
+  Stage = c(
+    "Original Tokyo listings",
+    "Valid positive-price listings",
+    "Valid price and room type",
+    "Valid price, room type and capacity"
+  ),
+
+  N = c(
+
+    nrow(tokyo_checked),
+
+    sum(tokyo_checked$valid_price),
+
+    sum(
+      tokyo_checked$valid_price &
+      tokyo_checked$valid_room_type
+    ),
+
+    nrow(tokyo_analysis)
+
+  )
+
+)
+
+sample_flow$Excluded_at_Stage <- c(
+  0,
+  -diff(sample_flow$N)
+)
+
+sample_flow$Remaining_Percent <- round(
+  sample_flow$N / nrow(tokyo_checked) * 100,
+  2
+)
+
+knitr::kable(
+  sample_flow,
+  caption = "Table 0.1. Analysis Sample Selection"
+)
+
+```
+
+```{r geographic-preparation, include=FALSE}
+
+# ==================================================
+# 1. Valid Geographic Area IDs
+# ==================================================
+
+geo_keys <- unique(
+
+  geo_tokyo$area_id[
+    !is.na(geo_tokyo$area_id) &
+    geo_tokyo$area_id != ""
+  ]
+
+)
+
+# ==================================================
+# 2. Create Geographic Analysis Dataset
+# ==================================================
+
+tokyo_geo <- tokyo_analysis %>%
+
+  filter(
+
+    is.finite(latitude),
+    is.finite(longitude),
+
+    abs(latitude) <= 90,
+    abs(longitude) <= 180,
+
+    !(latitude == 0 & longitude == 0)
+
+  ) %>%
+
+  mutate(
+
+    area_matched =
+
+      !is.na(area_id) &
+      area_id != "" &
+      area_id %in% geo_keys
+
+  )
+
+# ==================================================
+# 3. Define City Core Reference Points
+# ==================================================
+
+core_points <- data.frame(
+
+  Location = c(
+    "Tokyo Station",
+    "Shinjuku Station",
+    "Shibuya Station"
+  ),
+
+  Latitude = c(
+    35.6813,
+    35.6900,
+    35.6585
+  ),
+
+  Longitude = c(
+    139.7667,
+    139.7010,
+    139.7013
+  )
+
+)
+
+# ==================================================
+# 4. Haversine Distance Function
+# ==================================================
+
+haversine_km <- function(lat1, lon1, lat2, lon2) {
+
+  earth_radius <- 6371
+
+  lat1 <- lat1 * pi / 180
+  lon1 <- lon1 * pi / 180
+
+  lat2 <- lat2 * pi / 180
+  lon2 <- lon2 * pi / 180
+
+  dlat <- lat2 - lat1
+  dlon <- lon2 - lon1
+
+  a <- sin(dlat / 2)^2 +
+
+    cos(lat1) *
+    cos(lat2) *
+    sin(dlon / 2)^2
+
+  a <- pmin(1, pmax(0, a))
+
+  2 * earth_radius * asin(sqrt(a))
+
+}
+
+# ==================================================
+# 5. Calculate Distance to City Core
+# ==================================================
+
+tokyo_geo <- tokyo_geo %>%
+
+  mutate(
+
+    distance_tokyo = haversine_km(
+
+      latitude, longitude,
+      core_points$Latitude[1],
+      core_points$Longitude[1]
+
+    ),
+
+    distance_shinjuku = haversine_km(
+
+      latitude, longitude,
+      core_points$Latitude[2],
+      core_points$Longitude[2]
+
+    ),
+
+    distance_shibuya = haversine_km(
+
+      latitude, longitude,
+      core_points$Latitude[3],
+      core_points$Longitude[3]
+
+    ),
+
+    distance_core_km = pmin(
+
+      distance_tokyo,
+      distance_shinjuku,
+      distance_shibuya
+
+    )
+
+  )
+
+# ==================================================
+# 6. Geographic Data Summary
+# ==================================================
+
+geo_summary <- data.frame(
+
+  Indicator = c(
+    "Core analysis listings",
+    "Valid coordinate listings",
+    "Listings with matched area ID",
+    "Tokyo geographic features",
+    "Median distance to city core (km)"
+  ),
+
+  Value = c(
+
+    nrow(tokyo_analysis),
+
+    nrow(tokyo_geo),
+
+    sum(tokyo_geo$area_matched),
+
+    nrow(geo_tokyo),
+
+    median(tokyo_geo$distance_core_km)
+
+  )
+
+)
+
+knitr::kable(
+  geo_summary,
+  digits = 2,
+  caption = "Table 0.4. Geographic Dataset Summary"
+)
+
+```
+
+```{r task1-room-summary, include=FALSE}
+# Statistics used exclusively by Figure 1.1 labels and hover tooltips.
+task1_room_summary <- tokyo_analysis %>%
+  group_by(room_type) %>%
+  summarise(
+    N = n(),
+    Mean_Price = mean(price_local),
+    Median_Price = median(price_local),
+    P10 = quantile(price_local, 0.10, names = FALSE),
+    P25 = quantile(price_local, 0.25, names = FALSE),
+    P75 = quantile(price_local, 0.75, names = FALSE),
+    P90 = quantile(price_local, 0.90, names = FALSE),
+    IQR_Price = IQR(price_local),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    Market_Share = N / sum(N) * 100,
+    Relative_IQR = IQR_Price / Median_Price * 100,
+    Mean_Median_Gap = (Mean_Price / Median_Price - 1) * 100,
+    P90_P10_Ratio = P90 / P10,
+    room_type = factor(room_type, levels = room_levels)
+  ) %>%
+  arrange(room_type)
+```
+
+```{r task1-figure1, include=FALSE}
+
+# ==================================================
+# 1. Prepare Listing Data
+# ==================================================
+
+task1_fig1_data <- tokyo_analysis %>%
+  mutate(
+    room_type = factor(
+      room_type,
+      levels = room_levels
+    ),
+
+    Room_X = match(
+      as.character(room_type),
+      room_levels
+    )
+  )
+
+# Confirm that all valid listings are retained
+
+stopifnot(
+  nrow(task1_fig1_data) == nrow(tokyo_analysis)
+)
+
+
+# ==================================================
+# 2. Price Formatting
+# ==================================================
+
+tooltip_jpy <- scales::label_number(
+  prefix = "\u00A5",
+  accuracy = 0.01,
+  big.mark = ","
+)
+
+
+# ==================================================
+# 3. Create X-axis Labels
+# ==================================================
+
+task1_axis_data <- task1_room_summary %>%
+  mutate(
+    Room_X = match(
+      as.character(room_type),
+      room_levels
+    ),
+
+    Sample_Share = N / nrow(tokyo_analysis) * 100,
+
+    Axis_Label = paste0(
+      as.character(room_type),
+      "\nn=",
+      scales::comma(N),
+      " (",
+      sprintf("%.2f", Sample_Share),
+      "%)"
+    )
+  ) %>%
+  arrange(Room_X)
+
+
+# ==================================================
+# 4. Prepare Mean and Median Statistics
+# ==================================================
+
+task1_center_data <- task1_room_summary %>%
+  mutate(
+    Room_X = match(
+      as.character(room_type),
+      room_levels
+    )
+  ) %>%
+  select(
+    room_type,
+    Room_X,
+    N,
+    Mean_Price,
+    Median_Price,
+    Mean_Median_Gap,
+    P25,
+    P75,
+    IQR_Price,
+    Relative_IQR,
+    P90_P10_Ratio
+  ) %>%
+  pivot_longer(
+    cols = c(
+      Mean_Price,
+      Median_Price
+    ),
+
+    names_to = "Statistic",
+    values_to = "Price"
+  ) %>%
+  mutate(
+    Statistic = recode(
+      Statistic,
+      "Mean_Price" = "Mean",
+      "Median_Price" = "Median"
+    ),
+
+    Statistic = factor(
+      Statistic,
+      levels = c("Median", "Mean")
+    ),
+
+    Center_ID = paste0(
+      "stat_",
+      Room_X,
+      "_",
+      Statistic
+    ),
+
+    Center_Tooltip = paste0(
+      "<b>",
+      as.character(room_type),
+      "</b>",
+
+      "<br>Statistic: ",
+      Statistic,
+
+      "<br>Nightly price: ",
+      tooltip_jpy(Price),
+
+      "<br>Sample size: ",
+      scales::comma(N),
+
+      ifelse(
+        Statistic == "Mean",
+
+        paste0(
+          "<br>Mean relative to median: ",
+          sprintf("%+.2f", Mean_Median_Gap),
+          "%"
+        ),
+
+        paste0(
+          "<br>P25-P75 (JPY): ",
+          tooltip_jpy(P25),
+          " - ",
+          tooltip_jpy(P75),
+
+          "<br>IQR (JPY): ",
+          tooltip_jpy(IQR_Price),
+
+          "<br>Relative IQR: ",
+          sprintf("%.2f%%", Relative_IQR),
+
+          "<br>P90/P10: ",
+          sprintf("%.2f", P90_P10_Ratio)
+        )
+      )
+    )
+  )
+
+
+# ==================================================
+# 5. Function for Creating Figure 1.1
+# ==================================================
+
+make_figure1 <- function(interactive = FALSE) {
+
+  # ------------------------------------------------
+  # Layer 1: Sample-size-scaled Violin Distributions
+  # ------------------------------------------------
+
+  p <- ggplot(
+    task1_fig1_data,
+
+    aes(
+      x = Room_X,
+      y = price_local,
+      group = room_type
+    )
+  ) +
+
+    geom_violin(
+      aes(fill = room_type),
+
+      trim = TRUE,
+
+      # Violin width reflects density and sample size
+      scale = "count",
+
+      width = 0.85,
+
+      alpha = 0.95,
+
+      color = accent_color,
+
+      linewidth = 0.4
+    ) +
+
+    # ------------------------------------------------
+    # Layer 2: Inner Boxplots
+    # ------------------------------------------------
+
+    geom_boxplot(
+      width = 0.10,
+
+      fill = palette["cream"],
+
+      color = accent_color,
+
+      linewidth = 0.6,
+
+      outlier.shape = NA
+    )
+
+
+  # ------------------------------------------------
+  # Layer 3: Mean and Median Markers
+  # ------------------------------------------------
+
+  if (interactive) {
+
+    p <- p +
+
+      ggiraph::geom_point_interactive(
+        data = task1_center_data,
+
+        aes(
+          x = Room_X,
+
+          y = Price,
+
+          shape = Statistic,
+
+          tooltip = Center_Tooltip,
+
+          data_id = Center_ID
+        ),
+
+        inherit.aes = FALSE,
+
+        color = accent_color,
+
+        fill = palette["cream"],
+
+        size = 3.5,
+
+        stroke = 1.1
+      )
+
+  } else {
+
+    p <- p +
+
+      geom_point(
+        data = task1_center_data,
+
+        aes(
+          x = Room_X,
+
+          y = Price,
+
+          shape = Statistic
+        ),
+
+        inherit.aes = FALSE,
+
+        color = accent_color,
+
+        fill = palette["cream"],
+
+        size = 3.5,
+
+        stroke = 1.1
+      )
+  }
+
+
+  # ------------------------------------------------
+  # 4. Color, Shape and Axis Settings
+  # ------------------------------------------------
+
+  p <- p +
+
+    scale_fill_manual(
+      values = room_colors,
+
+      guide = "none"
+    ) +
+
+    scale_shape_manual(
+      values = c(
+        "Median" = 16,
+        "Mean" = 23
+      ),
+
+      breaks = c("Median", "Mean"),
+
+      name = NULL
+    ) +
+
+    scale_x_continuous(
+      breaks = task1_axis_data$Room_X,
+
+      labels = task1_axis_data$Axis_Label,
+
+      expand = expansion(
+        add = c(0.15, 0.18)
+      )
+    ) +
+
+    scale_y_log10(
+      labels = jpy_label,
+
+      breaks = c(
+        1000,
+        2000,
+        3000,
+        5000,
+        10000,
+        30000,
+        50000,
+        100000,
+        300000,
+        500000,
+        1000000,
+        3000000,
+        5000000
+      )
+    ) +
+
+
+    # ------------------------------------------------
+    # 5. Titles and Captions
+    # ------------------------------------------------
+
+    labs(
+      title = "Figure 1.1 — Nightly Price Distribution by Room Type",
+
+      subtitle = paste0(
+        "Tokyo Airbnb | ",
+
+        scales::comma(nrow(tokyo_analysis)),
+
+        " valid listings",
+
+        if (interactive) {
+          " | Hover over mean and median markers for details"
+        } else {
+          ""
+        }
+      ),
+
+      x = "Room Type",
+
+      y = "Nightly Price (JPY, log scale)",
+
+      caption = paste0(
+        "Violin widths reflect price density and sample size. ",
+        "Axis labels show exact listing counts and market shares."
+      )
+    ) +
+
+
+    # ------------------------------------------------
+    # 6. Unified Visualization Theme
+    # ------------------------------------------------
+
+    theme_airbnb() +
+
+    theme(
+      panel.grid.major.x = element_blank(),
+
+      axis.text.x = element_text(
+        face = "bold",
+
+        size = 10,
+
+        lineheight = 1.35
+      ),
+
+      legend.position = "bottom",
+
+      legend.text = element_text(
+        size = 11,
+
+        color = text_color
+      ),
+
+      legend.key.width = grid::unit(
+        1.3,
+        "cm"
+      ),
+
+      plot.caption = element_text(
+        size = 9,
+
+        lineheight = 1.25
+      )
+    )
+
+  return(p)
+}
+
+
+# ==================================================
+# 6. Create Static Figure 1.1
+# ==================================================
+
+fig1 <- make_figure1(
+  interactive = FALSE
+)
+
+
+# ==================================================
+# 7. Create Interactive Figure 1.1
+# ==================================================
+
+fig1_hover <- make_figure1(
+  interactive = TRUE
+)
+
+
+# ==================================================
+# 8. Configure Interactive Features
+# ==================================================
+
+fig1_interactive <- ggiraph::girafe(
+
+  ggobj = fig1_hover,
+
+  width_svg = 12,
+
+  height_svg = 9,
+
+  options = list(
+
+    # Tooltip appearance
+
+    ggiraph::opts_tooltip(
+      opacity = 0.98,
+
+      css = paste0(
+        "background-color: #FFF8EF;",
+        "color: #393D42;",
+        "border: 1px solid #B0C0D5;",
+        "border-radius: 8px;",
+        "padding: 10px 14px;",
+        "font-family: Arial, sans-serif;",
+        "font-size: 13px;",
+        "line-height: 1.6;",
+        "box-shadow: 0px 3px 12px rgba(0,0,0,0.12);"
+      )
+    ),
+
+    # Highlight the hovered statistical marker
+
+    ggiraph::opts_hover(
+      css = paste0(
+        "opacity: 1;",
+        "fill-opacity: 1;",
+        "stroke-opacity: 1;",
+        "stroke-width: 1.2px;"
+      )
+    ),
+
+    # Enable zooming
+
+    ggiraph::opts_zoom(
+      min = 1,
+
+      max = 5
+    ),
+
+    # Responsive widget size
+
+    ggiraph::opts_sizing(
+      rescale = TRUE,
+
+      width = 1
+    )
+  )
+)
+
+
+# ==================================================
+# 9. Display Interactive Figure 1.1
+# ==================================================
+
+fig1_interactive
+
+```
+
+```{r task1-capacity-composition, include=FALSE}
+# Count listings and prepare the stacked bars and their tooltips.
+capacity_levels <- sort(unique(tokyo_analysis$accommodates))
+
+task1_capacity_count <- tokyo_analysis %>%
+  count(accommodates, room_type, name = "N") %>%
+  tidyr::complete(
+    accommodates = capacity_levels,
+    room_type = room_levels,
+    fill = list(N = 0L)
+  )
+
+task1_capacity_mix <- task1_capacity_count %>%
+  group_by(accommodates) %>%
+  mutate(Total_N = sum(N), Share = N / Total_N) %>%
+  ungroup() %>%
+  mutate(
+    room_type = factor(room_type, levels = room_levels),
+    Capacity = factor(accommodates, levels = capacity_levels)
+  )
+
+# Keep support objects for subsequent tasks without displaying tables.
+task1_capacity_totals <- task1_capacity_mix %>%
+  distinct(accommodates, Capacity, Total_N) %>%
+  arrange(accommodates)
+
+task1_count_table <- task1_capacity_mix %>%
+  select(accommodates, room_type, N) %>%
+  pivot_wider(names_from = room_type, values_from = N, values_fill = 0) %>%
+  left_join(task1_capacity_totals %>% select(accommodates, Total_N),
+            by = "accommodates") %>%
+  select(accommodates, all_of(room_levels), Total_N) %>%
+  arrange(accommodates)
+
+min_group_n <- 50L
+common_capacity <- task1_count_table %>%
+  filter(`Entire home/apt` >= min_group_n,
+         `Private room` >= min_group_n) %>%
+  select(accommodates, `Entire home/apt`, `Private room`)
+common_capacity_levels <- common_capacity$accommodates
+```
+
+```{r task1-figure2, include=FALSE}
+
+# ==================================================
+# 1. Prepare Figure 1.2 Data
+# ==================================================
+
+task1_fig2_data <- task1_capacity_mix %>%
+  mutate(
+    room_type = factor(
+      room_type,
+      levels = room_levels
+    ),
+
+    # Highlight the 2-4 guest segment
+    Target_Segment = accommodates %in% 2:4
+  )
+
+# ==================================================
+# 2. Calculate Total Supply by Capacity
+# ==================================================
+
+task1_fig2_totals <- task1_fig2_data %>%
+  group_by(accommodates) %>%
+  summarise(
+    Total_N = sum(N),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    Market_Share = Total_N / sum(Total_N),
+
+    Target_Segment = accommodates %in% 2:4,
+
+    Bar_Label = paste0(
+      scales::comma(Total_N),
+      "\n",
+      scales::percent(
+        Market_Share,
+        accuracy = 0.01
+      )
+    )
+  )
+
+# Total supply of 2-4 guest listings
+
+target_n <- sum(
+  task1_fig2_totals$Total_N[
+    task1_fig2_totals$Target_Segment
+  ]
+)
+
+target_share <- target_n / nrow(tokyo_analysis)
+
+# Verify the total sample size
+
+stopifnot(
+  sum(task1_fig2_totals$Total_N) ==
+    nrow(tokyo_analysis)
+)
+
+# ==================================================
+# 3. Create Interactive Tooltips
+# ==================================================
+
+task1_fig2_data <- task1_fig2_data %>%
+
+  # Calculate total listings within each room type
+  group_by(room_type) %>%
+
+  mutate(
+
+    Room_Type_Total = sum(N),
+
+    # P(Capacity | Room Type)
+    Share_Within_Room_Type =
+      N / Room_Type_Total
+
+  ) %>%
+
+  ungroup() %>%
+
+  mutate(
+
+    # Unique interactive identifier
+    Bar_ID = paste0(
+      room_type,
+      "_",
+      accommodates
+    ),
+
+    # Interactive tooltip
+    Bar_Tooltip = paste0(
+
+      "<b>", room_type, "</b>",
+
+      "<br>Accommodation capacity: ",
+      accommodates,
+      " guests",
+
+      "<br>Listings: ",
+      scales::comma(N),
+      " / ",
+      scales::comma(Total_N),
+      " (",
+      scales::percent(
+        Share,
+        accuracy = 0.01
+      ),
+      ")",
+
+      "<br>Share within room type: ",
+      scales::comma(N),
+      " / ",
+      scales::comma(Room_Type_Total),
+      " (",
+      scales::percent(
+        Share_Within_Room_Type,
+        accuracy = 0.01
+      ),
+      ")"
+
+    )
+
+  ) %>%
+
+  filter(N > 0)
+
+# ==================================================
+# 4. Create a Shared Plotting Function
+# ==================================================
+
+make_figure2 <- function(interactive = FALSE, descending = FALSE) {
+
+  # Reorder whole stacks by total listing count, not individual segments.
+  ordered_totals <- if (descending) {
+    task1_fig2_totals %>% arrange(desc(Total_N), accommodates)
+  } else {
+    task1_fig2_totals %>% arrange(accommodates)
+  }
+  ordered_totals <- ordered_totals %>% mutate(Plot_X = row_number())
+  plot_data <- task1_fig2_data %>%
+    left_join(ordered_totals %>% select(accommodates, Plot_X),
+              by = "accommodates")
+  highlight_data <- ordered_totals %>% filter(Target_Segment)
+
+
+  # Base plot
+
+  p <- ggplot(
+    plot_data,
+    aes(
+      x = Plot_X,
+      y = N,
+      fill = room_type,
+      group = room_type
+    )
+  ) +
+
+    # Highlight the 2-4 guest market segment
+
+    geom_rect(
+      data = highlight_data,
+      aes(xmin = Plot_X - 0.5, xmax = Plot_X + 0.5),
+      ymin = -Inf, ymax = Inf,
+      inherit.aes = FALSE,
+      fill = palette["light_blue"], alpha = 0.30,
+      show.legend = FALSE
+    )
+
+
+  # ------------------------------------------------
+  # Stacked Bars
+  # ------------------------------------------------
+
+  if (interactive) {
+
+    p <- p +
+
+      ggiraph::geom_col_interactive(
+
+        aes(
+          tooltip = Bar_Tooltip,
+          data_id = Bar_ID
+        ),
+
+        width = 0.78,
+
+        color = palette["cream"],
+
+        linewidth = 0.4,
+
+        position = position_stack(
+          reverse = TRUE
+        )
+
+      )
+
+  } else {
+
+    p <- p +
+
+      geom_col(
+
+        width = 0.78,
+
+        color = palette["cream"],
+
+        linewidth = 0.4,
+
+        position = position_stack(
+          reverse = TRUE
+        )
+
+      )
+
+  }
+
+
+  # ------------------------------------------------
+  # Labels, Colors and Axes
+  # ------------------------------------------------
+
+  p <- p +
+
+    # Highlighted labels for capacities 2-4
+
+    geom_text(
+
+      data = ordered_totals %>%
+        filter(Target_Segment),
+
+      aes(
+        x = Plot_X,
+        y = Total_N,
+        label = Bar_Label
+      ),
+
+      inherit.aes = FALSE,
+
+      color = accent_color,
+
+      fontface = "bold",
+
+      vjust = -0.35,
+
+      size = 3.5,
+
+      lineheight = 1.05
+
+    ) +
+
+    # Labels for other capacity groups
+
+    geom_text(
+
+      data = ordered_totals %>%
+        filter(!Target_Segment),
+
+      aes(
+        x = Plot_X,
+        y = Total_N,
+        label = Bar_Label
+      ),
+
+      inherit.aes = FALSE,
+
+      color = text_color,
+
+      vjust = -0.35,
+
+      size = 2.8,
+
+      lineheight = 1.05
+
+    ) +
+
+    # Fixed room-type colors
+
+    scale_fill_manual(
+      values = room_colors,
+      breaks = room_levels,
+      drop = FALSE,
+      name = "Room Type"
+    ) +
+
+    # Display all observed capacity levels
+
+    scale_x_continuous(
+
+      breaks = ordered_totals$Plot_X,
+      labels = ordered_totals$accommodates,
+
+      expand = expansion(
+        add = c(0.6, 0.6)
+      )
+
+    ) +
+
+    scale_y_continuous(
+
+      labels = scales::label_comma(),
+
+      expand = expansion(
+        mult = c(0, 0.20)
+      )
+
+    ) +
+
+    # Titles and captions
+
+    labs(
+
+      title =
+        "Figure 1.2 — Market Supply by Accommodation Capacity",
+
+      subtitle = paste0(
+
+        "The 2-4 guest segment accounts for ",
+
+        scales::percent(
+          target_share,
+          accuracy = 0.01
+        ),
+
+        " of valid listings (n = ",
+
+        scales::comma(target_n),
+
+        ")",
+
+        if (interactive) {
+          if (descending) {
+            "\nSorted by listing count (descending) | Hover for details."
+          } else {
+            "\nCapacity order | Hover over each segment for details."
+          }
+        } else {
+          ""
+        }
+
+      ),
+
+      x = "Maximum Accommodation Capacity",
+
+      y = "Number of Listings"
+    ) +
+
+    theme_airbnb() +
+
+    theme(
+
+      panel.grid.major.x = element_blank(),
+
+      axis.text.x = element_text(
+        face = "bold",
+        size = 11
+      ),
+
+      legend.position = "bottom"
+
+    )
+
+  return(p)
+
+}
+
+
+# ==================================================
+# 5. Create Static Figure 1.2
+# ==================================================
+
+fig2 <- make_figure2(
+  interactive = FALSE
+)
+
+
+# ==================================================
+# 6. Create Interactive Figure 1.2
+# ==================================================
+
+fig2_hover <- make_figure2(
+  interactive = TRUE
+)
+
+make_figure2_widget <- function(plot) {
+  ggiraph::girafe(
+
+  ggobj = plot,
+
+  width_svg = 13,
+
+  height_svg = 7,
+
+  options = list(
+
+    ggiraph::opts_tooltip(
+
+      opacity = 0.98,
+
+      css = paste0(
+
+        "background-color: #FFF8EF;",
+
+        "color: #393D42;",
+
+        "border: 1px solid #B0C0D5;",
+
+        "border-radius: 8px;",
+
+        "padding: 10px 14px;",
+
+        "font-family: Arial, sans-serif;",
+
+        "font-size: 13px;",
+
+        "line-height: 1.6;",
+
+        "box-shadow: 0px 3px 12px rgba(0,0,0,0.12);"
+
+      )
+
+    ),
+
+    ggiraph::opts_hover(
+
+      css = paste0(
+        "stroke: #608EA6;",
+        "stroke-width: 1.5px;",
+        "cursor: pointer;"
+      )
+
+    ),
+
+    ggiraph::opts_zoom(
+      min = 1,
+      max = 4
+    ),
+
+    ggiraph::opts_sizing(
+      rescale = TRUE,
+      width = 1
+    )
+
+  )
+
+)
+
+  # End shared widget factory
+}
+
+# ==================================================
+# 7. Animated Interactive Figure 1.2
+# ==================================================
+
+# Prepare capacity ordering
+
+fig12_totals <- task1_fig2_totals %>%
+  arrange(accommodates)
+
+fig12_capacity_order <- fig12_totals$accommodates
+
+fig12_descending_order <- fig12_totals %>%
+  arrange(desc(Total_N), accommodates) %>%
+  pull(accommodates)
+
+
+# ==================================================
+# 8. SVG Layout Settings
+# ==================================================
+
+fig12_width <- 1300
+fig12_height <- 700
+
+fig12_left <- 110
+fig12_right <- 1265
+
+fig12_top <- 120
+fig12_bottom <- 490
+
+fig12_plot_width <- fig12_right - fig12_left
+fig12_plot_height <- fig12_bottom - fig12_top
+
+fig12_step <- fig12_plot_width /
+  nrow(fig12_totals)
+
+fig12_bar_width <- fig12_step * 0.78
+
+# Preserve sufficient space above the tallest bar
+
+fig12_ymax <- ceiling(
+  max(fig12_totals$Total_N) * 1.20 / 1000
+) * 1000
+
+fig12_y <- function(value) {
+
+  fig12_bottom -
+    value / fig12_ymax * fig12_plot_height
+
+}
+
+fig12_x <- function(position) {
+
+  fig12_left +
+    (position - 0.5) * fig12_step
+
+}
+
+
+# ==================================================
+# 9. SVG Element Helper
+# ==================================================
+
+fig12_tag <- function(name, ..., children = NULL) {
+
+  htmltools::tag(
+    name,
+    c(
+      list(...),
+      if (!is.null(children)) list(children)
+    )
+  )
+
+}
+
+
+# ==================================================
+# 10. Horizontal Grid Lines and Y-axis
+# ==================================================
+
+fig12_ticks <- pretty(
+  c(0, fig12_ymax),
+  n = 5
+)
+
+fig12_ticks <- fig12_ticks[
+  fig12_ticks >= 0 &
+    fig12_ticks <= fig12_ymax
+]
+
+fig12_grid <- lapply(
+  fig12_ticks,
+  function(value) {
+
+    htmltools::tagList(
+
+      fig12_tag(
+        "line",
+        x1 = fig12_left,
+        x2 = fig12_right,
+        y1 = fig12_y(value),
+        y2 = fig12_y(value),
+        stroke = grid_color,
+        `stroke-width` = 1
+      ),
+
+      fig12_tag(
+        "text",
+        x = fig12_left - 10,
+        y = fig12_y(value) + 5,
+        `text-anchor` = "end",
+        `font-size` = 14,
+        fill = text_color,
+        children = scales::comma(value)
+      )
+
+    )
+
+  }
+)
+
+
+# ==================================================
+# 11. Create Animated Capacity Groups
+# ==================================================
+
+# Each SVG group contains:
+# - One stacked bar
+# - Its total listing count
+# - Its market share
+# - Its capacity label
+#
+# All elements move together during sorting.
+
+fig12_bar_groups <- lapply(
+  seq_len(nrow(fig12_totals)),
+  function(i) {
+
+    cap <- fig12_totals$accommodates[i]
+
+    total_n <- fig12_totals$Total_N[i]
+
+    market_share <- fig12_totals$Market_Share[i]
+
+    is_target <- cap %in% 2:4
+
+    initial_x <- fig12_x(i)
+
+    descending_x <- fig12_x(
+      match(cap, fig12_descending_order)
+    )
+
+    segment_data <- task1_fig2_data %>%
+
+      filter(accommodates == cap) %>%
+
+      mutate(
+        room_type = factor(
+          room_type,
+          levels = room_levels
+        )
+      ) %>%
+
+      arrange(room_type) %>%
+
+      mutate(
+        Y_Max = cumsum(N),
+        Y_Min = Y_Max - N
+      )
+
+
+    # ----------------------------------------------
+    # Individual stacked bar segments
+    # ----------------------------------------------
+
+    segments <- lapply(
+      seq_len(nrow(segment_data)),
+      function(j) {
+
+        seg <- segment_data[j, ]
+
+        fig12_tag(
+
+          "rect",
+
+          x = -fig12_bar_width / 2,
+
+          y = fig12_y(seg$Y_Max),
+
+          width = fig12_bar_width,
+
+          height =
+            fig12_y(seg$Y_Min) -
+            fig12_y(seg$Y_Max),
+
+          fill = unname(
+            room_colors[
+              as.character(seg$room_type)
+            ]
+          ),
+
+          stroke = unname(palette["cream"]),
+
+          `stroke-width` = 0.8,
+
+          class = "fig12-segment",
+
+          `data-tooltip` = seg$Bar_Tooltip
+
+        )
+
+      }
+    )
+
+
+    # ----------------------------------------------
+    # Complete animated capacity group
+    # ----------------------------------------------
+
+    fig12_tag(
+
+      "g",
+
+      class = "fig12-bar-group",
+
+      `data-capacity` = cap,
+
+      `data-capacity-x` = initial_x,
+
+      `data-descending-x` = descending_x,
+
+      transform = paste0(
+        "translate(", initial_x, ",0)"
+      ),
+
+      children = htmltools::tagList(
+
+        # Stacked bar segments
+
+        segments,
+
+        # Total listing count
+
+        fig12_tag(
+
+          "text",
+
+          x = 0,
+
+          y = fig12_y(total_n) - 24,
+
+          `text-anchor` = "middle",
+
+          `font-size` = if (is_target) 14 else 11,
+
+          `font-weight` = if (is_target) {
+            "bold"
+          } else {
+            "normal"
+          },
+
+          fill = if (is_target) {
+            accent_color
+          } else {
+            text_color
+          },
+
+          children = scales::comma(total_n)
+
+        ),
+
+        # Market share
+
+        fig12_tag(
+
+          "text",
+
+          x = 0,
+
+          y = fig12_y(total_n) - 9,
+
+          `text-anchor` = "middle",
+
+          `font-size` = if (is_target) 13 else 11,
+
+          `font-weight` = if (is_target) {
+            "bold"
+          } else {
+            "normal"
+          },
+
+          fill = if (is_target) {
+            accent_color
+          } else {
+            text_color
+          },
+
+          children = scales::percent(
+            market_share,
+            accuracy = 0.01
+          )
+
+        ),
+
+        # Accommodation capacity axis label
+
+        fig12_tag(
+
+          "text",
+
+          x = 0,
+
+          y = fig12_bottom + 25,
+
+          `text-anchor` = "middle",
+
+          `font-size` = 15,
+
+          `font-weight` = "bold",
+
+          fill = text_color,
+
+          children = as.character(cap)
+
+        )
+
+      )
+
+    )
+
+  }
+)
+
+
+# ==================================================
+# 12. Animated Highlight Background
+# ==================================================
+
+# Highlight rectangles are drawn in a separate layer
+# so that they always remain behind the stacked bars.
+
+fig12_highlights <- lapply(
+
+  which(fig12_totals$accommodates %in% 2:4),
+
+  function(i) {
+
+    cap <- fig12_totals$accommodates[i]
+
+    initial_x <- fig12_x(i)
+
+    descending_x <- fig12_x(
+      match(cap, fig12_descending_order)
+    )
+
+    fig12_tag(
+
+      "g",
+
+      class = "fig12-highlight-group",
+
+      `data-capacity` = cap,
+
+      `data-capacity-x` = initial_x,
+
+      `data-descending-x` = descending_x,
+
+      transform = paste0(
+        "translate(", initial_x, ",0)"
+      ),
+
+      children = fig12_tag(
+
+        "rect",
+
+        x = -fig12_step / 2,
+
+        y = fig12_top,
+
+        width = fig12_step,
+
+        height = fig12_plot_height,
+
+        fill = unname(palette["light_blue"]),
+
+        opacity = 0.30,
+
+        `pointer-events` = "none"
+
+      )
+
+    )
+
+  }
+
+)
+
+
+# ==================================================
+# 13. Room Type Legend
+# ==================================================
+
+fig12_legend_widths <- c(
+  190, 160, 160, 140
+)
+
+fig12_legend_start <- (
+  fig12_width -
+    sum(fig12_legend_widths)
+) / 2 + 35
+
+fig12_legend_positions <- fig12_legend_start +
+  c(
+    0,
+    head(cumsum(fig12_legend_widths), -1)
+  )
+
+fig12_legend <- lapply(
+
+  seq_along(room_levels),
+
+  function(i) {
+
+    htmltools::tagList(
+
+      fig12_tag(
+
+        "rect",
+
+        x = fig12_legend_positions[i],
+
+        y = 566,
+
+        width = 20,
+
+        height = 16,
+
+        fill = unname(
+          room_colors[room_levels[i]]
+        )
+
+      ),
+
+      fig12_tag(
+
+        "text",
+
+        x = fig12_legend_positions[i] + 27,
+
+        y = 579,
+
+        `font-size` = 15,
+
+        fill = text_color,
+
+        children = room_levels[i]
+
+      )
+
+    )
+
+  }
+
+)
+
+
+# ==================================================
+# 14. Construct the SVG Figure
+# ==================================================
+
+fig12_svg <- fig12_tag(
+
+  "svg",
+
+  id = "fig12-animated-svg",
+
+  xmlns = "http://www.w3.org/2000/svg",
+
+  viewBox = paste(
+    0, 0,
+    fig12_width,
+    fig12_height
+  ),
+
+  style = paste0(
+    "width:100%;",
+    "height:auto;",
+    "display:block;",
+    "font-family:Arial,sans-serif;",
+    "background:#FFF8EF;"
+  ),
+
+  role = "img",
+
+  `aria-label` =
+    "Market Supply by Accommodation Capacity",
+
+  children = htmltools::tagList(
+
+    # Background
+
+    fig12_tag(
+
+      "rect",
+
+      x = 0,
+      y = 0,
+
+      width = fig12_width,
+
+      height = fig12_height,
+
+      fill = unname(palette["cream"])
+
+    ),
+
+    # Title
+
+    fig12_tag(
+
+      "text",
+
+      x = fig12_left,
+
+      y = 36,
+
+      `font-size` = 25,
+
+      `font-weight` = "bold",
+
+      fill = text_color,
+
+      children =
+        "Market Supply by Accommodation Capacity"
+
+    ),
+
+    # Subtitle
+
+    fig12_tag(
+
+      "text",
+
+      x = fig12_left,
+
+      y = 62,
+
+      `font-size` = 16,
+
+      fill = "#666666",
+
+      children = paste0(
+
+        "The 2-4 guest segment accounts for ",
+
+        scales::percent(
+          target_share,
+          accuracy = 0.01
+        ),
+
+        " of valid listings (n = ",
+
+        scales::comma(target_n),
+
+        ")"
+
+      )
+
+    ),
+
+    fig12_tag(
+
+      "text",
+
+      x = fig12_left,
+
+      y = 82,
+
+      `font-size` = 15,
+
+      fill = "#666666",
+
+      children = paste0(
+
+        "Hover over each segment for details. ",
+
+        "Use the buttons to change sorting order."
+
+      )
+
+    ),
+
+    # Highlight background layer
+
+    fig12_highlights,
+
+    # Horizontal grid lines
+
+    fig12_grid,
+
+    # Animated bars and labels
+
+    fig12_bar_groups,
+
+    # Y-axis title
+
+    fig12_tag(
+
+      "text",
+
+      x = 28,
+
+      y = (
+        fig12_top + fig12_bottom
+      ) / 2,
+
+      transform = paste0(
+
+        "rotate(-90,28,",
+
+        (fig12_top + fig12_bottom) / 2,
+
+        ")"
+
+      ),
+
+      `text-anchor` = "middle",
+
+      `font-size` = 16,
+
+      `font-weight` = "bold",
+
+      fill = text_color,
+
+      children = "Number of Listings"
+
+    ),
+
+    # X-axis title
+
+    fig12_tag(
+
+      "text",
+
+      x = (
+        fig12_left + fig12_right
+      ) / 2,
+
+      y = 545,
+
+      `text-anchor` = "middle",
+
+      `font-size` = 16,
+
+      `font-weight` = "bold",
+
+      fill = text_color,
+
+      children =
+        "Maximum Accommodation Capacity"
+
+    ),
+
+    # Legend
+
+    fig12_tag(
+
+      "text",
+
+      x = fig12_legend_start - 18,
+
+      y = 579,
+
+      `text-anchor` = "end",
+
+      `font-size` = 16,
+
+      `font-weight` = "bold",
+
+      fill = text_color,
+
+      children = "Room Type"
+
+    ),
+
+    fig12_legend,
+
+    # Figure caption
+
+    fig12_tag(
+
+      "text",
+
+      x = fig12_left,
+
+      y = 620,
+
+      `font-size` = 13,
+
+      fill = "#777777",
+
+      children = paste0(
+
+        "Figure 1.2. Stacked bars represent ",
+
+        "absolute listing counts by room type."
+
+      )
+
+    ),
+
+    fig12_tag(
+
+      "text",
+
+      x = fig12_left,
+
+      y = 639,
+
+      `font-size` = 13,
+
+      fill = "#777777",
+
+      children = paste0(
+
+        "Labels indicate total listings and ",
+
+        "their shares of the full valid sample."
+
+      )
+
+    ),
+
+    fig12_tag(
+
+      "text",
+
+      x = fig12_left,
+
+      y = 658,
+
+      `font-size` = 13,
+
+      fill = "#777777",
+
+      children = paste0(
+
+        "The shaded area highlights ",
+
+        "the dominant 2-4 guest supply segment."
+
+      )
+
+    ),
+
+    fig12_tag(
+
+      "text",
+
+      x = fig12_left,
+
+      y = 677,
+
+      `font-size` = 13,
+
+      fill = "#777777",
+
+      children = paste0(
+
+        "Listing counts represent market supply ",
+
+        "rather than actual booking demand."
+
+      )
+
+    )
+
+  )
+
+)
+
+
+# ==================================================
+# 15. Animated Sorting Interface
+# ==================================================
+
+fig2_interactive <- htmltools::browsable(
+
+  htmltools::tags$div(
+
+    id = "fig12-animated-container",
+
+    style = paste0(
+      "position:relative;",
+      "width:100%;",
+      "background:#FFF8EF;"
+    ),
+
+    # ----------------------------------------------
+    # Button and tooltip styles
+    # ----------------------------------------------
+
+    htmltools::tags$style(
+
+      htmltools::HTML("
+
+        #fig12-animated-container .fig12-order-btn {
+
+          padding: 8px 16px;
+          border: 1px solid #608EA6;
+          border-radius: 6px;
+          background: #FFF8EF;
+          color: #393D42;
+          font-size: 13px;
+          cursor: pointer;
+          transition: background-color 0.2s ease;
+
+        }
+
+        #fig12-animated-container
+        .fig12-order-btn.active {
+
+          background: #B0C0D5;
+          font-weight: bold;
+
+        }
+
+        #fig12-animated-container
+        .fig12-segment:hover {
+
+          stroke: #608EA6;
+          stroke-width: 1.6px;
+          cursor: pointer;
+
+        }
+
+        #fig12-animated-tooltip {
+
+          position: fixed;
+          display: none;
+          pointer-events: none;
+          background: #FFF8EF;
+          color: #393D42;
+          border: 1px solid #B0C0D5;
+          border-radius: 8px;
+          padding: 10px 14px;
+          font-family: Arial, sans-serif;
+          font-size: 13px;
+          line-height: 1.6;
+          box-shadow: 0 3px 12px rgba(0,0,0,0.12);
+          z-index: 10000;
+
+        }
+
+      ")
+
+    ),
+
+    # ----------------------------------------------
+    # Sorting buttons
+    # ----------------------------------------------
+
+    htmltools::tags$div(
+
+      style = paste0(
+
+        "display:flex;",
+
+        "gap:8px;",
+
+        "flex-wrap:wrap;",
+
+        "align-items:center;",
+
+        "padding:12px 16px;"
+
+      ),
+
+      htmltools::tags$button(
+
+        id = "fig12-capacity-button",
+
+        type = "button",
+
+        class = "fig12-order-btn active",
+
+        `aria-pressed` = "true",
+
+        "Capacity order"
+
+      ),
+
+      htmltools::tags$button(
+
+        id = "fig12-descending-button",
+
+        type = "button",
+
+        class = "fig12-order-btn",
+
+        `aria-pressed` = "false",
+
+        "Listings: high to low"
+
+      ),
+
+      # Zoom control
+
+      htmltools::tags$label(
+
+        style = paste0(
+
+          "margin-left:16px;",
+
+          "display:flex;",
+
+          "align-items:center;",
+
+          "gap:8px;",
+
+          "font-size:13px;"
+
+        ),
+
+        "Zoom",
+
+        htmltools::tags$input(
+
+          id = "fig12-zoom",
+
+          type = "range",
+
+          min = "100",
+
+          max = "200",
+
+          step = "10",
+
+          value = "100",
+
+          style = "width:100px;"
+
+        )
+
+      )
+
+    ),
+
+    # ----------------------------------------------
+    # Scrollable SVG chart
+    # ----------------------------------------------
+
+    htmltools::tags$div(
+
+      style = "width:100%;overflow-x:auto;",
+
+      fig12_svg
+
+    ),
+
+    # ----------------------------------------------
+    # Hover tooltip
+    # ----------------------------------------------
+
+    htmltools::tags$div(
+
+      id = "fig12-animated-tooltip"
+
+    ),
+
+    # ----------------------------------------------
+    # JavaScript sorting animation
+    # ----------------------------------------------
+
+    htmltools::tags$script(
+
+      htmltools::HTML("
+
+        (function(){
+
+          const root = document.getElementById(
+            'fig12-animated-container'
+          );
+
+          const svg = root.querySelector(
+            '#fig12-animated-svg'
+          );
+
+          const groups = Array.from(
+            svg.querySelectorAll(
+              '.fig12-bar-group, .fig12-highlight-group'
+            )
+          );
+
+          const capacityButton = root.querySelector(
+            '#fig12-capacity-button'
+          );
+
+          const descendingButton = root.querySelector(
+            '#fig12-descending-button'
+          );
+
+          const tooltip = root.querySelector(
+            '#fig12-animated-tooltip'
+          );
+
+          const zoom = root.querySelector(
+            '#fig12-zoom'
+          );
+
+          let currentOrder = 'capacity';
+
+          let animationFrame = null;
+
+          let animating = false;
+
+          const duration = 850;
+
+          // Current position of each SVG group
+
+          groups.forEach(function(group){
+
+            group.currentX = Number(
+              group.dataset.capacityX
+            );
+
+          });
+
+
+          // Smooth acceleration and deceleration
+
+          function easeInOutCubic(t){
+
+            return t < 0.5
+
+              ? 4 * t * t * t
+
+              : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+          }
+
+
+          // Hide hover information while bars move
+
+          function hideTooltip(){
+
+            tooltip.style.display = 'none';
+
+          }
+
+
+          // Animate all bars to their new positions
+
+          function changeOrder(order){
+
+            if (order === currentOrder) return;
+
+            currentOrder = order;
+
+            hideTooltip();
+
+            if (animationFrame !== null){
+
+              cancelAnimationFrame(animationFrame);
+
+            }
+
+            animating = true;
+
+            capacityButton.classList.toggle(
+              'active',
+              order === 'capacity'
+            );
+
+            descendingButton.classList.toggle(
+              'active',
+              order === 'descending'
+            );
+
+            capacityButton.setAttribute(
+
+              'aria-pressed',
+
+              String(order === 'capacity')
+
+            );
+
+            descendingButton.setAttribute(
+
+              'aria-pressed',
+
+              String(order === 'descending')
+
+            );
+
+
+            // Record current and destination positions
+
+            const movements = groups.map(
+
+              function(group){
+
+                return {
+
+                  group: group,
+
+                  start: group.currentX,
+
+                  target: Number(
+
+                    order === 'descending'
+
+                      ? group.dataset.descendingX
+
+                      : group.dataset.capacityX
+
+                  )
+
+                };
+
+              }
+
+            );
+
+
+            // Respect reduced-motion settings
+
+            const reducedMotion = window.matchMedia(
+              '(prefers-reduced-motion: reduce)'
+            ).matches;
+
+            const animationDuration = reducedMotion
+              ? 0
+              : duration;
+
+            let startTime = null;
+
+
+            // Update horizontal coordinates
+
+            function animate(timestamp){
+
+              if (startTime === null){
+
+                startTime = timestamp;
+
+              }
+
+              const elapsed = timestamp - startTime;
+
+              const progress = animationDuration === 0
+
+                ? 1
+
+                : Math.min(
+                    elapsed / animationDuration,
+                    1
+                  );
+
+              const eased = easeInOutCubic(progress);
+
+
+              movements.forEach(function(item){
+
+                const x = item.start +
+
+                  (item.target - item.start) * eased;
+
+                item.group.currentX = x;
+
+                item.group.setAttribute(
+
+                  'transform',
+
+                  'translate(' + x + ',0)'
+
+                );
+
+              });
+
+
+              if (progress < 1){
+
+                animationFrame =
+                  requestAnimationFrame(animate);
+
+              } else {
+
+                animationFrame = null;
+
+                animating = false;
+
+              }
+
+            }
+
+            animationFrame =
+              requestAnimationFrame(animate);
+
+          }
+
+
+          // Sorting button events
+
+          capacityButton.addEventListener(
+
+            'click',
+
+            function(){
+
+              changeOrder('capacity');
+
+            }
+
+          );
+
+          descendingButton.addEventListener(
+
+            'click',
+
+            function(){
+
+              changeOrder('descending');
+
+            }
+
+          );
+
+
+          // Interactive hover tooltips
+
+          svg.addEventListener(
+
+            'pointermove',
+
+            function(event){
+
+              if (animating){
+
+                hideTooltip();
+
+                return;
+
+              }
+
+              const segment = event.target.closest(
+                '.fig12-segment'
+              );
+
+              if (!segment){
+
+                hideTooltip();
+
+                return;
+
+              }
+
+              tooltip.innerHTML =
+                segment.dataset.tooltip;
+
+              tooltip.style.display = 'block';
+
+              const left = Math.max(
+
+                8,
+
+                Math.min(
+
+                  event.clientX + 15,
+
+                  window.innerWidth -
+                    tooltip.offsetWidth - 12
+
+                )
+
+              );
+
+              const top = Math.max(
+
+                8,
+
+                Math.min(
+
+                  event.clientY + 15,
+
+                  window.innerHeight -
+                    tooltip.offsetHeight - 12
+
+                )
+
+              );
+
+              tooltip.style.left = left + 'px';
+
+              tooltip.style.top = top + 'px';
+
+            }
+
+          );
+
+          svg.addEventListener(
+
+            'pointerleave',
+
+            hideTooltip
+
+          );
+
+
+          // Responsive zoom control
+
+          zoom.addEventListener(
+
+            'input',
+
+            function(){
+
+              hideTooltip();
+
+              svg.style.width = zoom.value + '%';
+
+              svg.style.maxWidth = 'none';
+
+            }
+
+          );
+
+        })();
+
+      ")
+
+    )
+
+  )
+
+)
+
+
+# ==================================================
+# 16. Display Animated Figure 1.2
+# ==================================================
+
+fig2_interactive
+```
+
+```{r task2-data-preparation, include=FALSE}
+
+# ==================================================
+# 1. Analysis Settings
+# ==================================================
+
+task2_room_levels <- c(
+  "Entire home/apt",
+  "Private room"
+)
+
+# Reuse the minimum sample-size criterion from Task 1
+
+task2_min_n <- min_group_n
+
+# Original pastel colors
+
+task2_fill_colors <- room_colors[task2_room_levels]
+
+# Retain the room palette for the original nightly-price plot.
+
+task2_line_colors <- task2_fill_colors
+
+# Figure 2.2: solid lines, error bars, and marker outlines.
+
+task2_fig4_outline_colors <- c(
+  "Entire home/apt" = "#4F93C2",
+  "Private room"    = "#B88A2D"
+)
+
+
+# ==================================================
+# 2. Prepare Task 2 Dataset
+# ==================================================
+
+task2_data <- tokyo_analysis %>%
+  filter(
+    room_type %in% task2_room_levels
+  ) %>%
+  mutate(
+    room_type = factor(
+      room_type,
+      levels = task2_room_levels
+    ),
+
+    price_per_person =
+      price_local / accommodates
+  )
+
+# Validate the per-person prices
+
+stopifnot(
+  nrow(task2_data) > 0,
+  all(is.finite(task2_data$price_per_person)),
+  all(task2_data$price_per_person > 0)
+)
+
+
+# ==================================================
+# 3. Statistics Required for Visualization
+# ==================================================
+
+task2_summary <- task2_data %>%
+  group_by(
+    room_type,
+    accommodates
+  ) %>%
+  summarise(
+
+    N = n(),
+
+    # Total nightly price statistics
+
+    P25_Price = quantile(
+      price_local,
+      0.25,
+      names = FALSE
+    ),
+
+    Median_Price = median(price_local),
+
+    P75_Price = quantile(
+      price_local,
+      0.75,
+      names = FALSE
+    ),
+
+    # Per-person nightly price statistics
+
+    P25_PP = quantile(
+      price_per_person,
+      0.25,
+      names = FALSE
+    ),
+
+    Median_PP = median(price_per_person),
+
+    P75_PP = quantile(
+      price_per_person,
+      0.75,
+      names = FALSE
+    ),
+
+    .groups = "drop"
+
+  ) %>%
+
+  # Retain sufficiently supported groups
+
+  filter(
+    N >= task2_min_n
+  ) %>%
+
+  group_by(room_type) %>%
+
+  arrange(
+    accommodates,
+    .by_group = TRUE
+  ) %>%
+
+  mutate(
+
+    # Prevent lines from connecting across
+    # unsupported capacity groups
+
+    Run_ID = cumsum(
+      c(TRUE, diff(accommodates) != 1)
+    )
+
+  ) %>%
+
+  ungroup() %>%
+
+  mutate(
+
+    Line_Group = interaction(
+      room_type,
+      Run_ID,
+      drop = TRUE
+    )
+
+  )
+
+stopifnot(
+  nrow(task2_summary) > 0
+)
+
+
+# ==================================================
+# 4. Identify Common Capacity Support
+# ==================================================
+
+task2_common_capacity <- task2_summary %>%
+  group_by(accommodates) %>%
+  summarise(
+    Supported_Types = n_distinct(room_type),
+    .groups = "drop"
+  ) %>%
+  filter(
+    Supported_Types == length(task2_room_levels)
+  ) %>%
+  pull(accommodates) %>%
+  sort()
+
+task2_capacity_levels <- sort(
+  unique(task2_summary$accommodates)
+)
+
+stopifnot(
+  length(task2_common_capacity) > 0
+)
+
+
+# ==================================================
+# 5. Price Formatting for Tooltips
+# ==================================================
+
+task2_money <- scales::label_number(
+  prefix = "\u00A5",
+  accuracy = 0.01,
+  big.mark = ","
+)
+
+
+# ==================================================
+# 6. Common Capacity Description
+# ==================================================
+
+task2_common_label <- paste(
+  task2_common_capacity,
+  collapse = ", "
+)
+
+```
+
+```{r task2-visualization-settings, include=FALSE}
+
+# Shared interactive widget function
+
+make_task2_widget <- function(
+    plot,
+    width = 12,
+    height = 7,
+    highlight_series = FALSE
+) {
+
+  ggiraph::girafe(
+
+    ggobj = plot,
+
+    width_svg = width,
+
+    height_svg = height,
+
+    options = list(
+
+      # Tooltip appearance
+
+      ggiraph::opts_tooltip(
+
+        opacity = 0.98,
+
+        css = paste0(
+
+          "background-color: #FFF8EF;",
+          "color: #393D42;",
+          "border: 1px solid #B0C0D5;",
+          "border-radius: 8px;",
+          "padding: 10px 14px;",
+          "font-family: Arial, sans-serif;",
+          "font-size: 13px;",
+          "line-height: 1.6;",
+          "box-shadow: 0 3px 12px rgba(0,0,0,0.12);"
+
+        )
+
+      ),
+
+      # Highlight hovered points
+
+      ggiraph::opts_hover(
+
+        css = paste0(
+
+          "stroke-width: 2px;",
+          "opacity: 1;",
+          "cursor: pointer;"
+
+        )
+
+      ),
+
+      # Dim the other room type only in Figure 2.2.
+      ggiraph::opts_hover_inv(
+        css = if (highlight_series) {
+          "stroke: #B7B7B7; opacity: 0.65;"
+        } else {
+          ""
+        }
+      ),
+
+      # Enable zooming
+
+      ggiraph::opts_zoom(
+        min = 1,
+        max = 4
+      ),
+
+      # Responsive sizing
+
+      ggiraph::opts_sizing(
+        rescale = TRUE,
+        width = 1
+      )
+
+    )
+
+  )
+
+}
+
+```
+
+```{r task2-figure4, include=FALSE}
+
+# ==================================================
+# 1. Prepare Figure 2.2 Data and Tooltips
+# ==================================================
+
+task2_fig4_data <- task2_summary %>%
+  mutate(
+
+    # Slight horizontal offset to reduce overlap
+
+    Plot_X = accommodates + if_else(
+      room_type == "Entire home/apt",
+      -0.10,
+      0.10
+    ),
+
+    Series_ID = if_else(
+      room_type == "Entire home/apt",
+      "fig22_entire_home",
+      "fig22_private_room"
+    ),
+
+    PP_Tooltip = paste0(
+
+      "<b>", room_type, "</b>",
+
+      "<br>Accommodation capacity: ",
+      accommodates,
+      " guests",
+
+      "<br>Number of listings: ",
+      scales::comma(N),
+
+      "<br>Median nightly price: ",
+      task2_money(Median_Price),
+
+      "<br>Median per-person price: ",
+      task2_money(Median_PP),
+
+      "<br>P25-P75 per person: ",
+      task2_money(P25_PP),
+      " - ",
+      task2_money(P75_PP)
+
+    )
+
+  )
+
+
+# ==================================================
+# 2. Create the Shared Plotting Function
+# ==================================================
+
+make_figure4 <- function(interactive = FALSE) {
+
+  p <- ggplot(
+
+    task2_fig4_data,
+
+    aes(
+      x = Plot_X,
+      y = Median_PP,
+      group = Line_Group,
+      color = room_type
+    )
+
+  ) +
+
+    # Highlight the visually identified capacity interval.
+    annotate("rect", xmin = 0.5, xmax = 4.5, ymin = -Inf, ymax = Inf,
+             fill = palette["green"], alpha = 0.25) +
+
+    # ------------------------------------------------
+    # Layer 1: Median per-person price trends
+    # ------------------------------------------------
+
+    # Single solid line in the darker room-type color.
+    (if (interactive) {
+      ggiraph::geom_line_interactive(
+        aes(data_id = Series_ID),
+        linewidth = 1.15,
+        alpha = 1,
+        lineend = "round",
+        linejoin = "round"
+      )
+    } else {
+      geom_line(
+        linewidth = 1.15,
+        alpha = 1,
+        lineend = "round",
+        linejoin = "round"
+      )
+    }) +
+
+    # ------------------------------------------------
+    # Layer 2: Interquartile price intervals
+    # ------------------------------------------------
+
+    (if (interactive) {
+      ggiraph::geom_errorbar_interactive(
+        aes(ymin = P25_PP, ymax = P75_PP, data_id = Series_ID),
+        width = 0.13,
+        linewidth = 0.85,
+        alpha = 1,
+        show.legend = FALSE
+      )
+    } else {
+      geom_errorbar(
+        aes(ymin = P25_PP, ymax = P75_PP),
+        width = 0.13,
+        linewidth = 0.85,
+        alpha = 1,
+        show.legend = FALSE
+      )
+    })
+
+
+  # --------------------------------------------------
+  # Layer 3: Median per-person price markers
+  # --------------------------------------------------
+
+  if (interactive) {
+
+    p <- p +
+
+      ggiraph::geom_point_interactive(
+
+        aes(
+          fill = room_type,
+          shape = room_type,
+          tooltip = PP_Tooltip,
+          data_id = Series_ID
+        ),
+
+        size = 3.5,
+        stroke = 1.5,
+
+        show.legend = TRUE
+
+      )
+
+  } else {
+
+    p <- p +
+
+      geom_point(
+
+        aes(
+          fill = room_type,
+          shape = room_type
+        ),
+
+        size = 3.5,
+        stroke = 1.5,
+
+        show.legend = TRUE
+
+      )
+
+  }
+
+
+  # --------------------------------------------------
+  # Layer 4: Color and shape settings
+  # --------------------------------------------------
+
+  p <- p +
+
+    scale_color_manual(
+      values = task2_fig4_outline_colors,
+      breaks = task2_room_levels,
+      name = "Room Type",
+      guide = guide_legend(override.aes = list(
+        shape = c(21, 24),
+        fill = unname(task2_fill_colors[task2_room_levels]),
+        size = 3.5, stroke = 1.5, alpha = 1
+      ))
+    ) +
+
+    scale_fill_manual(
+      values = task2_fill_colors,
+      guide = "none"
+    ) +
+
+    scale_shape_manual(
+      values = c(
+        "Entire home/apt" = 21,
+        "Private room" = 24
+      ),
+      guide = "none"
+    ) +
+
+
+    # ------------------------------------------------
+    # Layer 5: Axis settings
+    # ------------------------------------------------
+
+    scale_x_continuous(
+
+      breaks = task2_capacity_levels,
+
+      expand = expansion(
+        add = c(0.4, 0.5)
+      )
+
+    ) +
+
+    scale_y_continuous(
+
+      labels = jpy_label,
+
+      expand = expansion(
+        mult = c(0, 0.10)
+      )
+
+    ) +
+
+    expand_limits(y = 0) +
+
+
+    # ------------------------------------------------
+    # Layer 6: Titles and captions
+    # ------------------------------------------------
+
+    labs(
+
+      title =
+        "Figure 2.2 — Per-person Accommodation Costs and Economies of Scale",
+
+      subtitle = paste0(
+
+        "Median prices and interquartile ranges at full occupancy",
+
+        if (interactive) {
+          "\nHover over a line to highlight its room type. Hover over markers for details."
+        } else {
+          ""
+        }
+
+      ),
+
+      x = "Maximum Accommodation Capacity",
+
+      y = "Nightly Price per Person (JPY)",
+
+      caption = paste0(
+
+        "Figure 2.2. Points represent median theoretical per-person prices at full occupancy.",
+
+        "\nVertical intervals span P25-P75; their lengths represent the interquartile range (IQR).",
+
+        "\nLight-green shading highlights the 1-4 guest rapid cost-decline stage.",
+        "\nMarkers are slightly offset horizontally to reduce overlap.",
+
+        "\nCommon supported capacities: ",
+        task2_common_label,
+        " guests.",
+
+        "\nPrices are based on listing prices and do not represent realized booking costs."
+
+      )
+
+    ) +
+
+
+    # ------------------------------------------------
+    # Layer 7: Unified plot theme
+    # ------------------------------------------------
+
+    theme_airbnb() +
+
+    theme(
+
+      panel.grid.major.x = element_blank(),
+
+      axis.text.x = element_text(
+        face = "bold",
+        size = 10
+      ),
+
+      legend.position = "bottom"
+
+    )
+
+  return(p)
+
+}
+
+
+# ==================================================
+# 3. Create Static Figure 2.2
+# ==================================================
+
+fig4 <- make_figure4(
+  interactive = FALSE
+)
+
+
+# ==================================================
+# 4. Create Interactive Figure 2.2
+# ==================================================
+
+fig4_hover <- make_figure4(
+  interactive = TRUE
+)
+
+fig4_interactive <- make_task2_widget(
+  plot = fig4_hover,
+  width = 12,
+  height = 7,
+  highlight_series = TRUE
+)
+
+
+# ==================================================
+# 5. Display Interactive Figure 2.2
+# ==================================================
+
+fig4_interactive
+
+```
+
+```{r task2-figure23, include=FALSE}
+
+# ==================================================
+# 1. Define Price Quantile Levels
+# ==================================================
+
+task2_quantile_levels <- c(
+  "P10",
+  "P25",
+  "P50",
+  "P75",
+  "P90"
+)
+
+task2_quantile_labels <- c(
+  "P10" = "10th percentile",
+  "P25" = "25th percentile",
+  "P50" = "50th percentile (Median)",
+  "P75" = "75th percentile",
+  "P90" = "90th percentile"
+)
+
+
+# ==================================================
+# 2. Calculate Price Quantiles
+# ==================================================
+
+# Reuse the existing Task 2 dataset and common
+# supported accommodation capacities.
+
+task2_quantile_data <- task2_data %>%
+
+  filter(
+    accommodates %in% task2_common_capacity
+  ) %>%
+
+  group_by(
+    room_type,
+    accommodates
+  ) %>%
+
+  summarise(
+
+    N = n(),
+
+    P10 = quantile(
+      price_local,
+      probs = 0.10,
+      names = FALSE
+    ),
+
+    P25 = quantile(
+      price_local,
+      probs = 0.25,
+      names = FALSE
+    ),
+
+    P50 = median(price_local),
+
+    P75 = quantile(
+      price_local,
+      probs = 0.75,
+      names = FALSE
+    ),
+
+    P90 = quantile(
+      price_local,
+      probs = 0.90,
+      names = FALSE
+    ),
+
+    .groups = "drop"
+
+  ) %>%
+
+  filter(
+    N >= task2_min_n
+  ) %>%
+
+  tidyr::pivot_longer(
+
+    cols = all_of(task2_quantile_levels),
+
+    names_to = "Quantile",
+
+    values_to = "Price"
+
+  ) %>%
+
+  mutate(
+
+    Room_Key = if_else(
+
+      room_type == "Entire home/apt",
+
+      "Entire",
+
+      "Private"
+
+    )
+
+  )
+
+
+# ==================================================
+# 3. Match Price Quantiles Across Room Types
+# ==================================================
+
+task2_premium_data <- task2_quantile_data %>%
+
+  select(
+
+    accommodates,
+
+    Quantile,
+
+    Room_Key,
+
+    N,
+
+    Price
+
+  ) %>%
+
+  tidyr::pivot_wider(
+
+    names_from = Room_Key,
+
+    values_from = c(
+      N,
+      Price
+    )
+
+  ) %>%
+
+  filter(
+
+    !is.na(Price_Entire),
+
+    !is.na(Price_Private),
+
+    N_Entire >= task2_min_n,
+
+    N_Private >= task2_min_n,
+
+    Price_Entire > 0,
+
+    Price_Private > 0
+
+  ) %>%
+
+  mutate(
+
+    # Entire-home price relative to private-room price
+
+    Premium = (
+
+      Price_Entire / Price_Private - 1
+
+    ) * 100,
+
+    Quantile = factor(
+
+      Quantile,
+
+      levels = task2_quantile_levels
+
+    ),
+
+    Capacity = factor(
+
+      accommodates,
+
+      levels = rev(task2_common_capacity)
+
+    ),
+
+    # Percentage labels displayed in heatmap cells
+
+    Premium_Label = sprintf(
+
+      "%+.1f%%",
+
+      Premium
+
+    ),
+
+    # Remove positive sign when displayed value is zero
+
+    Premium_Label = if_else(
+
+      round(Premium, 1) == 0,
+
+      "0.0%",
+
+      Premium_Label
+
+    ),
+
+    # Interpretation of the relative price difference
+
+    Price_Advantage = case_when(
+
+      Premium > 0 ~
+
+        "Private room has a lower quantile price",
+
+      Premium < 0 ~
+
+        "Entire home/apt has a lower quantile price",
+
+      TRUE ~
+
+        "Equal quantile prices"
+
+    )
+
+  ) %>%
+
+  arrange(
+
+    accommodates,
+
+    Quantile
+
+  )
+
+
+# ==================================================
+# 4. Validate Heatmap Data
+# ==================================================
+
+stopifnot(
+
+  nrow(task2_premium_data) ==
+
+    length(task2_common_capacity) *
+    length(task2_quantile_levels),
+
+  all(is.finite(task2_premium_data$Premium)),
+
+  all(task2_premium_data$N_Entire >= task2_min_n),
+
+  all(task2_premium_data$N_Private >= task2_min_n)
+
+)
+
+
+# ==================================================
+# 5. Create Interactive Tooltips
+# ==================================================
+
+task2_premium_data <- task2_premium_data %>%
+
+  mutate(
+
+    Cell_ID = paste0(
+
+      "fig23_",
+
+      accommodates,
+
+      "_",
+
+      Quantile
+
+    ),
+
+    Premium_Tooltip = paste0(
+
+      "<b>Accommodation capacity: ",
+
+      accommodates,
+
+      ifelse(
+        accommodates == 1,
+        " guest",
+        " guests"
+      ),
+
+      "</b>",
+
+      "<br>Price quantile: ",
+
+      task2_quantile_labels[
+        as.character(Quantile)
+      ],
+
+      "<br><br><b>Entire home/apt</b>",
+
+      "<br>Number of listings: ",
+
+      scales::comma(N_Entire),
+
+      "<br>Nightly price: ",
+
+      task2_money(Price_Entire),
+
+      "<br><br><b>Private room</b>",
+
+      "<br>Number of listings: ",
+
+      scales::comma(N_Private),
+
+      "<br>Nightly price: ",
+
+      task2_money(Price_Private),
+
+      "<br><br><b>Relative price premium: ",
+
+      sprintf("%+.2f%%", Premium),
+
+      "</b>",
+
+      "<br>",
+
+      Price_Advantage
+
+    )
+
+  )
+
+
+# ==================================================
+# 6. Define Heatmap Color Settings
+# ==================================================
+
+# Diverging color scale:
+# Negative = Entire home/apt is cheaper
+# Zero = Equal quantile prices
+# Positive = Private room is cheaper
+
+task2_premium_colors <- c(
+  "#EF6F6C", "#F8924C", "#FDC567", "#FFF4D9", "#C9EDE8", "#83C7DC", "#4F93C2", "#2E5D87"
+)
+# Negative = orange/red; positive = blue; zero = neutral cream.
+# Reverse the original stop positions along with the colors.
+task2_premium_stops <- c(0, 1/6, 1/3, 0.5, 0.625, 0.75, 0.875, 1)
+
+# Use a symmetric color scale centered at zero.
+# Round the maximum absolute premium upward to
+# the nearest 10 percentage points.
+
+task2_premium_limit <- max(
+
+  10,
+
+  ceiling(
+
+    max(
+      abs(task2_premium_data$Premium)
+    ) / 10
+
+  ) * 10
+
+)
+
+task2_premium_breaks <- seq(
+
+  -task2_premium_limit,
+
+  task2_premium_limit,
+
+  length.out = 5
+
+)
+
+
+# ==================================================
+# 7. Create Shared Plotting Function
+# ==================================================
+
+make_figure23 <- function(interactive = FALSE) {
+
+  p <- ggplot(
+
+    task2_premium_data,
+
+    aes(
+
+      x = Quantile,
+
+      y = Capacity
+
+    )
+
+  )
+
+
+  # ------------------------------------------------
+  # Layer 1: Heatmap cells
+  # ------------------------------------------------
+
+  if (interactive) {
+
+    p <- p +
+
+      ggiraph::geom_tile_interactive(
+
+        aes(
+
+          fill = Premium,
+
+          tooltip = Premium_Tooltip,
+
+          data_id = Cell_ID
+
+        ),
+
+        width = 0.94,
+
+        height = 0.90,
+
+        color = palette["cream"],
+
+        linewidth = 0.8
+
+      )
+
+  } else {
+
+    p <- p +
+
+      geom_tile(
+
+        aes(
+          fill = Premium
+        ),
+
+        width = 0.94,
+
+        height = 0.90,
+
+        color = palette["cream"],
+
+        linewidth = 0.8
+
+      )
+
+  }
+
+
+  # ------------------------------------------------
+  # Layer 2: Percentage labels
+  # ------------------------------------------------
+
+  if (interactive) {
+
+    p <- p +
+
+      ggiraph::geom_text_interactive(
+
+        aes(
+
+          label = Premium_Label,
+
+          tooltip = Premium_Tooltip,
+
+          data_id = Cell_ID
+
+        ),
+
+        color = text_color,
+
+        fontface = "bold",
+
+        size = 4.3,
+
+        show.legend = FALSE
+
+      )
+
+  } else {
+
+    p <- p +
+
+      geom_text(
+
+        aes(
+          label = Premium_Label
+        ),
+
+        color = text_color,
+
+        fontface = "bold",
+
+        size = 4.3
+
+      )
+
+  }
+
+
+  # ------------------------------------------------
+  # Layer 3: Diverging color scale
+  # ------------------------------------------------
+
+  p <- p +
+
+    scale_fill_gradientn(
+      colours = task2_premium_colors,
+      values = task2_premium_stops,
+      space = "Lab",
+
+      limits = c(
+
+        -task2_premium_limit,
+
+        task2_premium_limit
+
+      ),
+
+      breaks = task2_premium_breaks,
+
+      labels = function(x) {
+
+        ifelse(
+
+          x == 0,
+
+          "0%",
+
+          sprintf("%+.0f%%", x)
+
+        )
+
+      },
+
+      name = "Relative Price Premium",
+
+      guide = guide_colorbar(
+
+        direction = "horizontal",
+
+        barwidth = grid::unit(10, "cm"),
+
+        barheight = grid::unit(0.45, "cm"),
+
+        title.position = "top",
+
+        title.hjust = 0.5,
+
+        label.position = "bottom"
+
+      )
+
+    ) +
+
+
+    # ------------------------------------------------
+    # Layer 4: Axis settings
+    # ------------------------------------------------
+
+    scale_x_discrete(
+
+      limits = task2_quantile_levels,
+
+      labels = c(
+
+        "P10" = "P10\nLower price",
+
+        "P25" = "P25",
+
+        "P50" = "P50\nMedian",
+
+        "P75" = "P75",
+
+        "P90" = "P90\nHigher price"
+
+      ),
+
+      position = "top",
+
+      drop = FALSE
+
+    ) +
+
+    scale_y_discrete(
+
+      drop = FALSE
+
+    ) +
+
+
+    # ------------------------------------------------
+    # Layer 5: Titles and captions
+    # ------------------------------------------------
+
+    labs(
+
+      title =
+
+        "Conditional Room Type Premium by Capacity and Price Quantile",
+
+      subtitle = paste0(
+
+        "Entire home/apt relative to Private room",
+
+        "\nNegative premium: Entire home/apt is cheaper",
+
+        " | Positive premium: Private room is cheaper",
+
+        if (interactive) {
+
+          "\nHover over cells for detailed price comparisons."
+
+        } else {
+
+          ""
+
+        }
+
+      ),
+
+      x = "Price Quantile",
+
+      y = "Maximum Accommodation Capacity",
+
+      caption = paste0(
+
+        "Figure 2.3. Relative price premium = (Entire-home quantile price / Private-room quantile price - 1) x 100%.",
+
+        "\nEach cell compares the same exact accommodation capacity and price quantile.",
+
+        "\nOnly groups with at least ",
+
+        task2_min_n,
+
+        " valid listings per room type are included.",
+
+        "\nEqual quantiles indicate comparable distribution positions, not matched listing characteristics."
+
+      )
+
+    ) +
+
+
+    # ------------------------------------------------
+    # Layer 6: Unified visual theme
+    # ------------------------------------------------
+
+    theme_airbnb() +
+
+    theme(
+
+      panel.grid = element_blank(),
+
+      axis.text.x = element_text(
+
+        face = "bold",
+
+        size = 11,
+
+        lineheight = 1.15
+
+      ),
+
+      axis.text.y = element_text(
+
+        face = "bold",
+
+        size = 11
+
+      ),
+
+      axis.title.x = element_text(
+
+        margin = margin(b = 10)
+
+      ),
+
+      axis.title.y = element_text(
+
+        margin = margin(r = 12)
+
+      ),
+
+      legend.position = "bottom",
+
+      legend.title = element_text(
+
+        face = "bold",
+
+        size = 11
+
+      ),
+
+      legend.text = element_text(
+
+        size = 10
+
+      ),
+
+      plot.caption = element_text(
+
+        size = 9,
+
+        lineheight = 1.25
+
+      )
+
+    )
+
+  return(p)
+
+}
+
+
+# ==================================================
+# 8. Create Static Figure 2.3
+# ==================================================
+
+fig23 <- make_figure23(
+
+  interactive = FALSE
+
+)
+
+
+# ==================================================
+# 9. Create Interactive Figure 2.3
+# ==================================================
+
+fig23_hover <- make_figure23(
+
+  interactive = TRUE
+
+)
+
+fig23_interactive <- make_task2_widget(
+
+  plot = fig23_hover,
+
+  width = 12,
+
+  height = 8
+
+)
+
+
+# ==================================================
+# 10. Display Interactive Figure 2.3
+# ==================================================
+
+fig23_interactive
+
+```
+
+```{r task3-data-preparation, include=FALSE}
+# ==================================================
+# 1. Analysis Settings
+# ==================================================
+
+task3_room_levels <- c(
+  "Entire home/apt",
+  "Private room"
+)
+
+task3_capacity_levels <- c(
+  "1-2",
+  "3-4",
+  "5-6",
+  "7+"
+)
+
+task3_min_benchmark_n <- 50L
+task3_min_region_n <- 20L
+
+task3_default_distance <- 5
+task3_default_tolerance <- 15
+
+
+# ==================================================
+# 2. Citywide Price Benchmarks
+# ==================================================
+
+task3_benchmark <- tokyo_analysis %>%
+  filter(
+    room_type %in% task3_room_levels
+  ) %>%
+  group_by(
+    room_type,
+    accommodates
+  ) %>%
+  summarise(
+    Benchmark_N = n(),
+    Benchmark_Price = median(price_local),
+    .groups = "drop"
+  ) %>%
+  filter(
+    Benchmark_N >= task3_min_benchmark_n,
+    is.finite(Benchmark_Price),
+    Benchmark_Price > 0
+  )
+
+
+# ==================================================
+# 3. Prepare Tokyo Geographic Boundaries
+# ==================================================
+
+task3_geo_sf <- geo_tokyo %>%
+  filter(
+    !is.na(area_id),
+    area_id != ""
+  ) %>%
+  sf::st_transform(3857)
+
+sf::st_geometry(task3_geo_sf) <-
+  sf::st_make_valid(
+    sf::st_geometry(task3_geo_sf)
+  )
+
+task3_geo_sf <- task3_geo_sf[
+  !sf::st_is_empty(task3_geo_sf),
+]
+
+
+# ==================================================
+# 4. Prepare City Core Reference Points
+# ==================================================
+
+task3_core_sf <- sf::st_as_sf(
+  core_points,
+  coords = c("Longitude", "Latitude"),
+  crs = 4326,
+  remove = FALSE
+) %>%
+  sf::st_transform(3857)
+
+task3_core_xy <- sf::st_coordinates(
+  task3_core_sf
+)
+
+task3_origin <- task3_core_xy[1, 1:2]
+
+task3_cores <- data.frame(
+  name = core_points$Location,
+
+  x = (
+    task3_core_xy[, 1] -
+      task3_origin[1]
+  ) / 1000,
+
+  y = -(
+    task3_core_xy[, 2] -
+      task3_origin[2]
+  ) / 1000
+)
+
+
+# ==================================================
+# 5. Convert Real Geographic Boundaries to SVG
+# ==================================================
+
+task3_ring_path <- function(ring) {
+
+  if (nrow(ring) < 3) {
+    return("")
+  }
+
+  xy <- cbind(
+    (ring[, 1] - task3_origin[1]) / 1000,
+    -(ring[, 2] - task3_origin[2]) / 1000
+  )
+
+  paste0(
+    "M ",
+    paste(
+      sprintf(
+        "%.4f,%.4f",
+        xy[, 1],
+        xy[, 2]
+      ),
+      collapse = " L "
+    ),
+    " Z"
+  )
+
+}
+
+
+task3_polygon_path <- function(g) {
+
+  if (inherits(g, "POLYGON")) {
+
+    return(
+      paste(
+        vapply(
+          g,
+          task3_ring_path,
+          character(1)
+        ),
+        collapse = " "
+      )
+    )
+
+  }
+
+  if (inherits(g, "MULTIPOLYGON")) {
+
+    return(
+      paste(
+        unlist(
+          lapply(
+            g,
+            function(polygon) {
+              vapply(
+                polygon,
+                task3_ring_path,
+                character(1)
+              )
+            }
+          )
+        ),
+        collapse = " "
+      )
+    )
+
+  }
+
+  if (inherits(g, "GEOMETRYCOLLECTION")) {
+
+    return(
+      paste(
+        vapply(
+          g,
+          task3_polygon_path,
+          character(1)
+        ),
+        collapse = " "
+      )
+    )
+
+  }
+
+  ""
+
+}
+
+
+# Geographic area names
+
+task3_area_names <- if (
+  "neighbourhood" %in% names(task3_geo_sf)
+) {
+
+  as.character(task3_geo_sf$neighbourhood)
+
+} else {
+
+  as.character(task3_geo_sf$area_id)
+
+}
+
+missing_names <-
+  is.na(task3_area_names) |
+  task3_area_names == ""
+
+task3_area_names[missing_names] <-
+  as.character(
+    task3_geo_sf$area_id
+  )[missing_names]
+
+
+task3_shapes <- data.frame(
+
+  area = as.character(
+    task3_geo_sf$area_id
+  ),
+
+  name = task3_area_names,
+
+  path = vapply(
+    sf::st_geometry(task3_geo_sf),
+    task3_polygon_path,
+    character(1)
+  )
+
+) %>%
+
+  filter(path != "")
+
+
+stopifnot(nrow(task3_shapes) > 0)
+
+
+task3_area_lookup <- task3_shapes %>%
+  select(area, name) %>%
+  distinct(
+    area,
+    .keep_all = TRUE
+  )
+
+
+# ==================================================
+# 6. Prepare Geographic Listing Data
+# ==================================================
+
+task3_data <- tokyo_geo %>%
+
+  filter(
+
+    room_type %in% task3_room_levels,
+
+    area_matched,
+
+    is.finite(distance_core_km),
+
+    area_id %in% task3_shapes$area
+
+  ) %>%
+
+  left_join(
+
+    task3_benchmark,
+
+    by = c(
+      "room_type",
+      "accommodates"
+    )
+
+  ) %>%
+
+  mutate(
+
+    RPI = if_else(
+
+      !is.na(Benchmark_Price) &
+        Benchmark_Price > 0,
+
+      price_local / Benchmark_Price,
+
+      NA_real_
+
+    ),
+
+    room = as.character(room_type),
+
+    cap = as.character(capacity_group),
+
+    area = as.character(area_id)
+
+  )
+
+
+task3_rpi_data <- task3_data %>%
+
+  filter(
+    is.finite(RPI),
+    RPI > 0
+  )
+
+
+stopifnot(
+  nrow(task3_data) > 0,
+  nrow(task3_rpi_data) > 0
+)
+
+
+# ==================================================
+# 7. Regional Statistics for Figure 3.1
+# ==================================================
+
+task3_map_summary <- task3_data %>%
+
+  group_by(
+    room,
+    cap,
+    area
+  ) %>%
+
+  summarise(
+
+    N = n(),
+
+    price = median(price_local),
+
+    nrpi = sum(
+      is.finite(RPI)
+    ),
+
+    rpi = if (
+      any(is.finite(RPI))
+    ) {
+
+      median(
+        RPI[is.finite(RPI)]
+      )
+
+    } else {
+
+      NA_real_
+
+    },
+
+    distance = median(distance_core_km),
+
+    .groups = "drop"
+
+  ) %>%
+
+  left_join(
+    task3_area_lookup,
+    by = "area"
+  )
+
+
+# ==================================================
+# 8. Regional Statistics for Figure 3.2
+# ==================================================
+
+task3_bubble_summary <- task3_rpi_data %>%
+
+  group_by(
+    room,
+    cap,
+    area
+  ) %>%
+
+  summarise(
+
+    N = n(),
+
+    rpi = median(RPI),
+
+    distance = median(distance_core_km),
+
+    price = median(price_local),
+
+    .groups = "drop"
+
+  ) %>%
+
+  filter(
+    N >= task3_min_region_n
+  ) %>%
+
+  left_join(
+    task3_area_lookup,
+    by = "area"
+  )
+
+
+# ==================================================
+# 9. Listing-level Interactive Filtering Data
+# ==================================================
+
+task3_candidate_data <- task3_rpi_data %>%
+
+  semi_join(
+
+    task3_bubble_summary %>%
+      select(room, cap, area),
+
+    by = c(
+      "room",
+      "cap",
+      "area"
+    )
+
+  ) %>%
+
+  transmute(
+
+    room,
+
+    cap,
+
+    area,
+
+    rpi = RPI,
+
+    distance = distance_core_km
+
+  )
+
+
+stopifnot(
+  nrow(task3_bubble_summary) > 0,
+  nrow(task3_candidate_data) > 0
+)
+
+
+# ==================================================
+# 10. Map Viewing Extents
+# ==================================================
+
+task3_bbox_to_view <- function(
+    bbox,
+    padding = 0.04
+) {
+
+  xmin <- (
+    unname(bbox["xmin"]) -
+      task3_origin[1]
+  ) / 1000
+
+  xmax <- (
+    unname(bbox["xmax"]) -
+      task3_origin[1]
+  ) / 1000
+
+  ymin <- -(
+    unname(bbox["ymax"]) -
+      task3_origin[2]
+  ) / 1000
+
+  ymax <- -(
+    unname(bbox["ymin"]) -
+      task3_origin[2]
+  ) / 1000
+
+  w <- xmax - xmin
+  h <- ymax - ymin
+
+  unname(
+    c(
+      xmin - w * padding,
+      ymin - h * padding,
+      w * (1 + 2 * padding),
+      h * (1 + 2 * padding)
+    )
+  )
+
+}
+
+
+task3_lonlat_view <- function(
+    xmin,
+    ymin,
+    xmax,
+    ymax
+) {
+
+  bounds <- sf::st_as_sfc(
+
+    sf::st_bbox(
+
+      c(
+        xmin = xmin,
+        ymin = ymin,
+        xmax = xmax,
+        ymax = ymax
+      ),
+
+      crs = sf::st_crs(4326)
+
+    )
+
+  )
+
+  task3_bbox_to_view(
+
+    sf::st_bbox(
+
+      sf::st_transform(
+        bounds,
+        3857
+      )
+
+    )
+
+  )
+
+}
+
+
+task3_map_view <- task3_lonlat_view(
+  139.55, 35.53,
+  139.94, 35.85
+)
+
+
+# ==================================================
+# 11. Fixed Visualization Scales
+# ==================================================
+
+task3_bubble_max <- max(task3_bubble_summary$N)
+
+stopifnot(
+  is.finite(task3_bubble_max),
+  task3_bubble_max > 0,
+  all(is.finite(task3_bubble_summary$distance)),
+  all(task3_bubble_summary$distance >= 0)
+)
+
+# Fixed 0-15 km axis: verify coverage for all segments.
+if (any(task3_bubble_summary$distance > 15)) {
+  stop("A supported region exceeds the fixed 15 km axis. Review the axis limit before plotting.")
+}
+
+```
+
+```{r task3-interactive-settings, include=FALSE}
+# ==================================================
+# 1. Shared Dropdown Control
+# ==================================================
+
+task3_select <- function(
+    role,
+    label,
+    choices,
+    selected
+) {
+
+  htmltools::tags$label(
+
+    class = "task3-control",
+
+    htmltools::tags$span(label),
+
+    htmltools::tags$select(
+
+      `data-role` = role,
+
+      lapply(
+
+        seq_along(choices),
+
+        function(i) {
+
+          htmltools::tags$option(
+
+            value = unname(
+              choices[i]
+            ),
+
+            selected = if (
+              unname(choices[i]) == selected
+            ) {
+
+              "selected"
+
+            } else {
+
+              NULL
+
+            },
+
+            names(choices)[i]
+
+          )
+
+        }
+
+      )
+
+    )
+
+  )
+
+}
+
+
+# ==================================================
+# 2. Shared Slider Control
+# ==================================================
+
+task3_slider <- function(
+    role,
+    label,
+    min,
+    max,
+    step,
+    value
+) {
+
+  htmltools::tags$label(
+
+    class = "task3-control task3-slider",
+
+    htmltools::tags$span(
+
+      label,
+
+      " ",
+
+      htmltools::tags$b(
+
+        `data-role` = paste0(
+          role,
+          "-value"
+        ),
+
+        value
+
+      )
+
+    ),
+
+    htmltools::tags$input(
+
+      type = "range",
+
+      `data-role` = role,
+
+      min = min,
+
+      max = max,
+
+      step = step,
+
+      value = value
+
+    )
+
+  )
+
+}
+
+
+# ==================================================
+# 3. Filter Choices
+# ==================================================
+
+task3_room_choices <- c(
+
+  "Entire home/apt" = "Entire home/apt",
+
+  "Private room" = "Private room"
+
+)
+
+task3_capacity_choices <- c(
+
+  "1-2 guests" = "1-2",
+
+  "3-4 guests" = "3-4",
+
+  "5-6 guests" = "5-6",
+
+  "7+ guests" = "7+"
+
+)
+
+
+# ==================================================
+# 4. Shared CSS Styles
+# ==================================================
+
+task3_css <- r"---(
+
+.task3-chart {
+
+  background: #FFF8EF;
+  color: #393D42;
+  font-family: Arial, sans-serif;
+  padding: 18px 20px;
+  border-radius: 6px;
+  margin: 12px 0 20px;
+  box-sizing: border-box;
+
+}
+
+.task3-chart .task3-title {
+
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 6px;
+
+}
+
+.task3-chart .task3-subtitle {
+
+  color: #666666;
+  font-size: 14px;
+  line-height: 1.5;
+
+}
+
+.task3-chart .task3-controls {
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 18px;
+  padding: 14px 0;
+
+}
+
+.task3-chart .task3-control {
+
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+
+}
+
+.task3-chart .task3-control select {
+
+  background: #FFF8EF;
+  color: #393D42;
+  border: 1px solid #B0C0D5;
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 13px;
+  min-width: 135px;
+
+}
+
+.task3-chart .task3-slider input {
+
+  width: 175px;
+  accent-color: #608EA6;
+  cursor: pointer;
+
+}
+
+.task3-chart .task3-svg {
+
+  display: block;
+  width: 100%;
+  background: #FFF8EF;
+  overflow: hidden;
+
+}
+
+.task3-chart .task3-legend {
+
+  margin: 12px auto 6px;
+  font-size: 12px;
+  line-height: 1.5;
+
+}
+
+.task3-chart .task3-gradient {
+
+  width: 280px;
+  max-width: 100%;
+  height: 15px;
+  border-radius: 3px;
+  margin: 5px auto;
+
+}
+
+.task3-chart .task3-legend-labels {
+
+  display: flex;
+  justify-content: space-between;
+  width: 280px;
+  max-width: 100%;
+  margin: 0 auto;
+
+}
+
+.task3-chart .task3-caption {
+
+  color: #777777;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 15px;
+
+}
+
+.task3-chart .task3-status {
+
+  color: #608EA6;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 8px 0;
+
+}
+
+.task3-chart .task3-tooltip {
+
+  display: none;
+  position: fixed;
+  pointer-events: none;
+  background: #FFF8EF;
+  border: 1px solid #B0C0D5;
+  border-radius: 8px;
+  color: #393D42;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  max-width: 320px;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.12);
+  z-index: 99999;
+
+}
+
+.task3-chart .task3-region {
+
+  transition:
+    fill 450ms ease-in-out,
+    stroke 150ms ease-out;
+
+  cursor: pointer;
+
+}
+
+.task3-chart .task3-bubble {
+
+  transition:
+    r 160ms ease-out,
+    fill 160ms ease-out,
+    stroke 160ms ease-out;
+
+  cursor: pointer;
+
+}
+
+.task3-chart .task3-area-label {
+
+  transition: opacity 220ms ease-out;
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .task3-chart .task3-region,
+  .task3-chart .task3-bubble,
+  .task3-chart .task3-area-label {
+
+    transition: none !important;
+
+  }
+
+}
+
+)---"
+
+
+# ==================================================
+# 5. Shared JavaScript Utilities
+# ==================================================
+
+task3_common_js <- r"---(
+
+const svg = root.querySelector(
+  '.task3-svg'
+);
+
+const tooltip = root.querySelector(
+  '.task3-tooltip'
+);
+
+const legend = root.querySelector(
+  '.task3-legend'
+);
+
+const status = root.querySelector(
+  '.task3-status'
+);
+
+const NS = 'http://www.w3.org/2000/svg';
+
+const C = {
+
+  cream: '#FFF8EF',
+
+  beige: '#F9E9D5',
+
+  pink: '#FDC8C6',
+
+  darkPink: '#DB8F9E',
+
+  yellow: '#FEEBB0',
+
+  green: '#C5DEB6',
+
+  mint: '#A8DAD7',
+
+  darkMint: '#76B5A1',
+
+  lightBlue: '#B0C0D5',
+
+  blue: '#608EA6',
+
+  text: '#393D42',
+
+  grid: '#E7DFD5',
+
+  missing: '#D9D9D9'
+
+};
+
+
+const reducedMotion = window.matchMedia(
+  '(prefers-reduced-motion: reduce)'
+).matches;
+
+
+function control(role) {
+
+  return root.querySelector(
+    '[data-role="' + role + '"]'
+  );
+
+}
+
+
+function value(role) {
+
+  return control(role).value;
+
+}
+
+
+function setAttrs(element, attrs) {
+
+  Object.entries(attrs).forEach(
+    function(pair) {
+
+      element.setAttribute(
+        pair[0],
+        pair[1]
+      );
+
+    }
+  );
+
+}
+
+
+function node(tag, attrs, parent, label) {
+
+  const e = document.createElementNS(
+    NS,
+    tag
+  );
+
+  setAttrs(
+    e,
+    attrs || {}
+  );
+
+  if (label !== undefined) {
+
+    e.textContent = label;
+
+  }
+
+  if (parent) {
+
+    parent.appendChild(e);
+
+  }
+
+  return e;
+
+}
+
+
+function fmt(n, digits = 0) {
+
+  if (
+    n === null ||
+    !Number.isFinite(Number(n))
+  ) {
+
+    return 'N/A';
+
+  }
+
+  return Number(n).toLocaleString(
+
+    'en-US',
+
+    {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    }
+
+  );
+
+}
+
+
+function money(n) {
+
+  return n === null
+
+    ? 'N/A'
+
+    : '\u00A5' + fmt(n, 0);
+
+}
+
+
+function percent(n) {
+
+  return fmt(n * 100, 1) + '%';
+
+}
+
+
+function clamp(v, lo, hi) {
+
+  return Math.max(
+    lo,
+    Math.min(hi, v)
+  );
+
+}
+
+
+function mix(a, b, t) {
+
+  t = clamp(t, 0, 1);
+
+  const aa = a.match(/[0-9a-f]{2}/gi)
+    .map(x => parseInt(x, 16));
+
+  const bb = b.match(/[0-9a-f]{2}/gi)
+    .map(x => parseInt(x, 16));
+
+  return 'rgb(' +
+
+    aa.map(
+
+      (x, i) => Math.round(
+
+        x + (bb[i] - x) * t
+
+      )
+
+    ).join(',') +
+
+    ')';
+
+}
+
+
+function hideTooltip() {
+
+  tooltip.style.display = 'none';
+
+}
+
+
+function showTooltip(event, lines) {
+
+  tooltip.replaceChildren();
+
+  lines.forEach(function(line, i) {
+
+    const div = document.createElement(
+      'div'
+    );
+
+    div.textContent = line;
+
+    if (i === 0) {
+
+      div.style.fontWeight = 'bold';
+
+      div.style.marginBottom = '4px';
+
+    }
+
+    tooltip.appendChild(div);
+
+  });
+
+  tooltip.style.display = 'block';
+
+  tooltip.style.left = Math.max(
+
+    8,
+
+    Math.min(
+
+      event.clientX + 14,
+
+      window.innerWidth -
+        tooltip.offsetWidth - 12
+
+    )
+
+  ) + 'px';
+
+  tooltip.style.top = Math.max(
+
+    8,
+
+    Math.min(
+
+      event.clientY + 14,
+
+      window.innerHeight -
+        tooltip.offsetHeight - 12
+
+    )
+
+  ) + 'px';
+
+}
+
+
+function bindTooltip(element, getLines) {
+
+  element.style.cursor = 'pointer';
+
+  function display(event) {
+
+    const lines =
+      typeof getLines === 'function'
+
+        ? getLines()
+
+        : getLines;
+
+    showTooltip(
+      event,
+      lines
+    );
+
+  }
+
+  element.addEventListener(
+    'pointerenter',
+    display
+  );
+
+  element.addEventListener(
+    'pointermove',
+    display
+  );
+
+  element.addEventListener(
+    'pointerleave',
+    hideTooltip
+  );
+
+}
+
+
+function gradientLegend(
+  title,
+  colors,
+  labels,
+  note
+) {
+
+  legend.replaceChildren();
+
+  const heading = document.createElement(
+    'div'
+  );
+
+  heading.textContent = title;
+
+  heading.style.textAlign = 'center';
+
+  heading.style.fontWeight = 'bold';
+
+  legend.appendChild(heading);
+
+
+  const gradient = document.createElement(
+    'div'
+  );
+
+  gradient.className = 'task3-gradient';
+
+  gradient.style.background =
+
+    'linear-gradient(to right,' +
+
+    colors.join(',') +
+
+    ')';
+
+  legend.appendChild(gradient);
+
+
+  const row = document.createElement(
+    'div'
+  );
+
+  row.className = 'task3-legend-labels';
+
+  labels.forEach(function(label) {
+
+    const span = document.createElement(
+      'span'
+    );
+
+    span.textContent = label;
+
+    row.appendChild(span);
+
+  });
+
+  legend.appendChild(row);
+
+
+  if (note) {
+
+    const foot = document.createElement(
+      'div'
+    );
+
+    foot.textContent = note;
+
+    foot.style.textAlign = 'center';
+
+    foot.style.color = '#666666';
+
+    foot.style.marginTop = '8px';
+
+    legend.appendChild(foot);
+
+  }
+
+}
+
+
+svg.addEventListener(
+  'pointerleave',
+  hideTooltip
+);
+
+)---"
+
+
+# ==================================================
+# 6. Shared HTML Figure Constructor
+# ==================================================
+
+task3_make_html <- function(
+    id,
+    title,
+    subtitle,
+    controls,
+    payload,
+    javascript,
+    caption,
+    svg_style
+) {
+
+  htmltools::browsable(
+
+    htmltools::tags$div(
+
+      id = id,
+
+      class = "task3-chart",
+
+      `data-payload` = as.character(
+
+        jsonlite::toJSON(
+
+          payload,
+
+          dataframe = "rows",
+
+          auto_unbox = TRUE,
+
+          digits = NA,
+
+          na = "null"
+
+        )
+
+      ),
+
+      htmltools::tags$style(
+
+        htmltools::HTML(
+          task3_css
+        )
+
+      ),
+
+      htmltools::tags$div(
+
+        class = "task3-title",
+
+        title
+
+      ),
+
+      htmltools::tags$div(
+
+        class = "task3-subtitle",
+
+        subtitle
+
+      ),
+
+      htmltools::tags$div(
+
+        class = "task3-controls",
+
+        controls
+
+      ),
+
+      htmltools::tags$div(
+
+        class = "task3-status"
+
+      ),
+
+      htmltools::tag(
+
+        "svg",
+
+        list(
+
+          xmlns =
+            "http://www.w3.org/2000/svg",
+
+          class = "task3-svg",
+
+          style = svg_style,
+
+          role = "img",
+
+          `aria-label` = title
+
+        )
+
+      ),
+
+      htmltools::tags$div(
+
+        class = "task3-legend"
+
+      ),
+
+      htmltools::tags$div(
+
+        class = "task3-caption",
+
+        caption
+
+      ),
+
+      htmltools::tags$div(
+
+        class = "task3-tooltip"
+
+      ),
+
+      htmltools::tags$script(
+
+        htmltools::HTML(
+
+          paste0(
+
+            "(function(){",
+
+            "const root = document.getElementById(",
+
+            jsonlite::toJSON(
+              id,
+              auto_unbox = TRUE
+            ),
+
+            ");",
+
+            "const D = JSON.parse(",
+
+            "root.getAttribute('data-payload'));",
+
+            task3_common_js,
+
+            javascript,
+
+            "})();"
+
+          )
+
+        )
+
+      )
+
+    )
+
+  )
+
+}
+```
+
+```{r task3-figure31, include=FALSE}
+# ==================================================
+# 1. Interactive Controls
+# ==================================================
+
+task3_map_controls <- htmltools::tagList(
+  task3_select("room", "Room Type", task3_room_choices, "Entire home/apt"),
+  task3_select("capacity", "Accommodation Capacity", task3_capacity_choices, "3-4")
+)
+
+# ==================================================
+# 2. Map Data
+# ==================================================
+
+task3_map_payload <- list(
+
+  shapes = task3_shapes,
+
+  stats = task3_map_summary,
+
+  cores = task3_cores,
+
+  view = task3_map_view,
+
+  minRegion = task3_min_region_n
+
+)
+
+
+# ==================================================
+# 3. Animated Map JavaScript
+# ==================================================
+
+task3_map_js <- r"---(
+
+// Persistent geographic elements
+
+const regionElements = [];
+
+const mapLayer = node(
+  'g',
+  {},
+  svg
+);
+
+const markerLayer = node(
+  'g',
+  {},
+  svg
+);
+
+let currentRecords = new Map();
+
+let currentRoom = '';
+
+let currentCapacity = '';
+
+
+
+
+// ==================================================
+// Create geographic paths only once
+// ==================================================
+
+D.shapes.forEach(function(shape) {
+
+  const path = node(
+
+    'path',
+
+    {
+
+      d: shape.path,
+
+      class: 'task3-region',
+
+      'data-area-id': shape.area,
+
+      fill: C.missing,
+
+      'fill-rule': 'evenodd',
+
+      stroke: C.cream,
+
+      'stroke-width': 1,
+
+      'vector-effect': 'non-scaling-stroke'
+
+    },
+
+    mapLayer
+
+  );
+
+
+  bindTooltip(
+
+    path,
+
+    function() {
+
+      const d = currentRecords.get(
+        shape.area
+      );
+
+      const lines = [shape.name];
+
+      if (!d) {
+
+        lines.push(
+
+          'Listings in selected segment: 0',
+
+          'No valid observations for this selection'
+
+        );
+
+        return lines;
+
+      }
+
+      lines.push(
+
+        'Number of listings: ' + fmt(d.N),
+
+        'Median nightly price: ' +
+
+          (
+            d.N >= D.minRegion
+
+              ? money(d.price)
+
+              : 'Insufficient sample'
+          ),
+
+        'Median RPI: ' +
+
+          (
+            d.nrpi >= D.minRegion && d.rpi !== null
+
+              ? fmt(d.rpi, 3)
+
+              : 'Insufficient sample or unavailable RPI' 
+          ),
+
+        'Median core distance: ' +
+          fmt(d.distance, 2) + ' km'
+
+      );
+
+      if (
+
+        d.nrpi >= D.minRegion &&
+
+        d.rpi !== null
+
+      ) {
+
+        const relative =
+          (d.rpi - 1) * 100;
+
+        lines.push(
+
+          'Relative to benchmark: ' +
+
+          (relative > 0 ? '+' : '') +
+
+          fmt(relative, 1) + '%'
+
+        );
+
+      }
+
+      return lines;
+
+    }
+
+  );
+
+
+  path.addEventListener(
+
+    'pointerenter',
+
+    function() {
+
+      path.setAttribute(
+        'stroke',
+        C.blue
+      );
+
+      path.setAttribute(
+        'stroke-width',
+        2
+      );
+
+    }
+
+  );
+
+
+  path.addEventListener(
+
+    'pointerleave',
+
+    function() {
+
+      path.setAttribute(
+        'stroke',
+        C.cream
+      );
+
+      path.setAttribute(
+        'stroke-width',
+        1
+      );
+
+    }
+
+  );
+
+
+  regionElements.push({
+
+    shape: shape,
+
+    element: path
+
+  });
+
+});
+
+
+// ==================================================
+// Regional fill color
+// ==================================================
+
+const rpiColors = ['#2E5D87', '#4F93C2', '#83C7DC', '#C9EDE8', '#FFF4D9', '#FDC567', '#F8924C', '#EF6F6C'];
+const rpiStops = [0, 0.125, 0.25, 0.375, 0.5, 2/3, 5/6, 1];
+function areaColor(d) {
+  if (!d || d.nrpi < D.minRegion || d.rpi === null) return C.missing;
+  const t = clamp((d.rpi - 0.5), 0, 1);
+  for (let i = 1; i < rpiStops.length; i++) {
+    if (t <= rpiStops[i]) {
+      return mix(rpiColors[i - 1], rpiColors[i],
+        (t - rpiStops[i - 1]) / (rpiStops[i] - rpiStops[i - 1]));
+    }
+  }
+  return rpiColors[rpiColors.length - 1];
+}
+
+// ==================================================
+// Draw reference station markers
+// ==================================================
+
+function drawCoreMarkers(extent) {
+
+  markerLayer.replaceChildren();
+
+  const unit = Math.max(
+
+    extent[2] / 1000,
+
+    extent[3] / 540
+
+  );
+
+  D.cores.forEach(function(d, i) {
+
+    const marker = node(
+
+      'g',
+
+      {
+
+        transform:
+
+          'translate(' +
+
+          d.x + ',' + d.y + ')'
+
+      },
+
+      markerLayer
+
+    );
+
+    node(
+
+      'circle',
+
+      {
+
+        cx: 0,
+
+        cy: 0,
+
+        r: 5.5 * unit,
+
+        fill: C.blue,
+
+        stroke: C.cream,
+
+        'stroke-width': 1.7 * unit
+
+      },
+
+      marker
+
+    );
+
+    node(
+
+      'path',
+
+      {
+
+        d:
+
+          'M' + (-3 * unit) + ',0 H' +
+
+          (3 * unit) +
+
+          ' M0,' + (-3 * unit) +
+
+          ' V' + (3 * unit),
+
+        stroke: C.cream,
+
+        'stroke-width': 1.5 * unit
+
+      },
+
+      marker
+
+    );
+
+
+      node(
+
+        'text',
+
+        {
+
+          x: 9 * unit,
+
+          y: (i % 2 === 0 ? -8 : 16) * unit,
+
+          fill: C.text,
+
+          stroke: C.cream,
+
+          'stroke-width': 3 * unit,
+
+          'paint-order': 'stroke',
+
+          'font-size': 13 * unit,
+
+          'font-weight': 'bold'
+
+        },
+
+        marker,
+
+        d.name
+
+      );
+
+
+    bindTooltip(
+
+      marker,
+
+      [
+
+        d.name,
+
+        'City-center reference point'
+
+      ]
+
+    );
+
+  });
+
+}
+
+
+
+
+// ==================================================
+// Update map legend
+// ==================================================
+
+function updateMapLegend() {
+  gradientLegend(
+    'Relative Price Index (RPI)',
+    rpiColors.map((color, i) => color + " " + (rpiStops[i] * 100) + "%"),
+    ['\u2264 0.50', '1.00', '\u2265 1.50'],
+    'Blue: below benchmark | Orange/red: above benchmark | Gray: no valid data, insufficient RPI support or unavailable RPI. Blue markers: city-center reference points.'
+  );
+}
+
+// ==================================================
+// Update persistent geographic elements
+// ==================================================
+
+function updateMap() {
+
+  hideTooltip();
+
+  currentRoom = value('room');
+
+  currentCapacity = value('capacity');
+
+
+
+  const records = D.stats.filter(
+
+    d =>
+
+      d.room === currentRoom &&
+
+      d.cap === currentCapacity
+
+  );
+
+  currentRecords = new Map(
+
+    records.map(
+
+      d => [d.area, d]
+
+    )
+
+  );
+
+
+  status.textContent =
+    currentRoom +
+    ' | ' + currentCapacity + ' guests' +
+    ' | Central Tokyo';
+
+
+  // CSS transitions animate the fill color
+  // without removing the existing paths.
+
+  regionElements.forEach(function(item) {
+
+    const d = currentRecords.get(
+      item.shape.area
+    );
+
+    item.element.style.fill =
+      areaColor(d);
+
+  });
+
+
+
+
+  updateMapLegend();
+
+}
+
+
+// ==================================================
+// Filter Events
+// ==================================================
+
+['room', 'capacity'].forEach(function(role) {
+
+  control(role).addEventListener(
+
+    'change',
+
+    updateMap
+
+  );
+
+});
+
+
+svg.setAttribute(
+
+  'preserveAspectRatio',
+
+  'xMidYMid meet'
+
+);
+
+
+// Fix the viewport to Central Tokyo; retain animated regional fill changes.
+svg.setAttribute('viewBox', D.view.join(' '));
+drawCoreMarkers(D.view);
+
+updateMap();
+
+)---"
+
+
+# ==================================================
+# 4. Create Interactive Figure 3.1
+# ==================================================
+
+fig31_interactive <- task3_make_html(
+
+  id = "task3-figure31",
+
+  title =
+    "Spatial Distribution of Relative Airbnb Prices",
+
+  subtitle = paste(
+
+    "Explore regional price differences in Central Tokyo relative to citywide benchmarks.",
+
+    "Switch room types and capacities to compare spatial pricing patterns."
+
+  ),
+
+  controls = task3_map_controls,
+
+  payload = task3_map_payload,
+
+  javascript = task3_map_js,
+
+  caption = paste(
+
+    "Figure 3.1. Geographic areas are colored by median listing-level RPI.",
+
+    "RPI benchmarks use citywide median prices for the same room type and exact capacity.",
+
+    "Gray indicates no valid observations, fewer than 20 RPI-supported listings, or unavailable RPI.",
+
+    "Color scales remain consistent across filter selections.",
+
+    "Color endpoints represent RPI values at or beyond 0.50 and 1.50; hover for exact values.",
+
+    "Map boundaries are obtained from the existing Tokyo GeoJSON dataset."
+
+  ),
+
+  svg_style = paste0(
+
+    "height:540px;",
+
+    "max-height:70vh;",
+
+    "min-height:340px;"
+
+  )
+
+)
+
+
+# ==================================================
+# 5. Display Figure 3.1
+# ==================================================
+
+fig31_interactive
+```
+
+```{r task3-figure32, include=FALSE}
+# ==================================================
+# 1. Interactive Controls
+# ==================================================
+
+task3_bubble_controls <- htmltools::tagList(
+  task3_select("room", "Room Type", task3_room_choices, "Entire home/apt"),
+  task3_select("capacity", "Accommodation Capacity", task3_capacity_choices, "3-4"),
+  task3_slider("distance", "Maximum Core Distance (km):",
+               min = 1, max = 12, step = 0.1, value = task3_default_distance),
+  task3_slider("tolerance", "Relative Price Tolerance (%):",
+               min = 5, max = 30, step = 1, value = task3_default_tolerance)
+)
+
+# ==================================================
+# 2. Interactive Bubble Plot Data
+# ==================================================
+
+task3_bubble_payload <- list(
+
+  stats = task3_bubble_summary,
+
+  listings = task3_candidate_data,
+
+  minRegion = task3_min_region_n,
+
+  globalMaxCount = task3_bubble_max
+
+)
+
+
+# ==================================================
+# 3. Animated Bubble Plot JavaScript
+# ==================================================
+
+task3_bubble_js <- r"---(
+
+// ==================================================
+// Animation settings
+// ==================================================
+
+const animationDuration = 160;
+
+const transitionTime = reducedMotion
+
+  ? 0
+
+  : animationDuration;
+
+
+let chart = null;
+
+let pendingFrame = null;
+
+
+// ==================================================
+// Fixed bubble scale
+// ==================================================
+
+function bubbleRadius(n) {
+
+  return n > 0
+
+    ? 45 * Math.sqrt(
+
+        n / D.globalMaxCount
+
+      )
+
+    : 3.5;
+
+}
+
+
+// ==================================================
+// Read current slider thresholds
+// ==================================================
+
+function readThresholds() {
+
+  const distance =
+    Number(value('distance'));
+
+  const tolerance =
+    Number(value('tolerance')) / 100;
+
+  return {
+
+    distance: distance,
+
+    tolerance: tolerance,
+
+    lower: 1 - tolerance,
+
+    upper: 1 + tolerance
+
+  };
+
+}
+
+
+// ==================================================
+// Initialize persistent chart elements
+// ==================================================
+
+function renderBubblePlot() {
+
+  hideTooltip();
+
+  svg.replaceChildren();
+
+  legend.replaceChildren();
+
+  chart = null;
+
+
+  const room = value('room');
+
+  const cap = value('capacity');
+
+
+
+
+  // Regional median positions remain unchanged
+  // while the sliders are being adjusted.
+
+  const records = D.stats
+
+    .filter(
+
+      d =>
+
+        d.room === room &&
+
+        d.cap === cap
+
+    )
+
+    .map(
+
+      d => ({
+
+        ...d,
+
+        candidate: 0,
+
+        budget: 0,
+
+        balanced: 0,
+
+        share: 0
+
+      })
+
+    );
+
+
+  const visible = records;
+
+
+  const byArea = new Map(
+
+    visible.map(
+
+      d => [d.area, d]
+
+    )
+
+  );
+
+
+  // Cache relevant individual listings.
+
+  const listings = D.listings.filter(
+
+    d =>
+
+      d.room === room &&
+
+      d.cap === cap &&
+
+      byArea.has(d.area)
+
+  );
+
+
+  // ==================================================
+  // Chart layout
+  // ==================================================
+
+  const W = 1100;
+
+  const H = 570;
+
+  const L = 100;
+
+  const R = 1050;
+
+  const T = 50;
+
+  const B = 475;
+
+
+  svg.setAttribute(
+
+    'viewBox',
+
+    '0 0 ' + W + ' ' + H
+
+  );
+
+
+  if (visible.length === 0) {
+
+    node(
+
+      'text',
+
+      {
+
+        x: W / 2,
+
+        y: H / 2,
+
+        'text-anchor': 'middle',
+
+        'font-size': 18,
+
+        fill: C.text
+
+      },
+
+      svg,
+
+      'No areas with sufficient sample support.'
+
+    );
+
+    status.textContent =
+
+      room + ' | ' + cap + ' guests';
+
+    return;
+
+  }
+
+
+  // ==================================================
+  // Fixed axes within the selected segment
+  // ==================================================
+
+  const xmax = 15;
+
+
+  const ymax = Math.max(
+
+    1.5,
+
+    Math.ceil(
+
+      Math.max(
+
+        1.30 * 1.10,
+
+        ...visible.map(
+          d => d.rpi * 1.12
+        )
+
+      ) * 2
+
+    ) / 2
+
+  );
+
+
+  function X(x) {
+
+    return L +
+
+      x / xmax * (R - L);
+
+  }
+
+
+  function Y(y) {
+
+    return B -
+
+      y / ymax * (B - T);
+
+  }
+
+
+  // ==================================================
+  // Persistent highlighted background regions
+  // ==================================================
+
+  const shadeLayer = node(
+
+    'g',
+
+    {
+      'pointer-events': 'none'
+    },
+
+    svg
+
+  );
+
+
+  const budgetZone = node(
+
+    'rect',
+
+    {
+
+      fill: C.mint,
+
+      opacity: 0.27
+
+    },
+
+    shadeLayer
+
+  );
+
+
+  const balancedZone = node(
+
+    'rect',
+
+    {
+
+      fill: C.green,
+
+      opacity: 0.48
+
+    },
+
+    shadeLayer
+
+  );
+
+
+  // ==================================================
+  // Static grid lines
+  // ==================================================
+
+  const gridLayer = node(
+
+    'g',
+
+    {
+      'pointer-events': 'none'
+    },
+
+    svg
+
+  );
+
+
+  const xStep = xmax <= 15
+
+    ? 3
+
+    : xmax <= 30
+
+      ? 5
+
+      : 10;
+
+
+  for (
+
+    let x = 0;
+
+    x <= xmax + 0.0001;
+
+    x += xStep
+
+  ) {
+
+    node(
+
+      'line',
+
+      {
+
+        x1: X(x),
+
+        x2: X(x),
+
+        y1: T,
+
+        y2: B,
+
+        stroke: C.grid
+
+      },
+
+      gridLayer
+
+    );
+
+    node(
+
+      'text',
+
+      {
+
+        x: X(x),
+
+        y: B + 22,
+
+        'text-anchor': 'middle',
+
+        'font-size': 13,
+
+        fill: C.text
+
+      },
+
+      gridLayer,
+
+      fmt(x)
+
+    );
+
+  }
+
+
+  const yStep = ymax <= 2
+
+    ? 0.25
+
+    : ymax <= 4
+
+      ? 0.5
+
+      : Math.ceil(ymax / 8);
+
+
+  for (
+
+    let y = 0;
+
+    y <= ymax + 0.0001;
+
+    y += yStep
+
+  ) {
+
+    node(
+
+      'line',
+
+      {
+
+        x1: L,
+
+        x2: R,
+
+        y1: Y(y),
+
+        y2: Y(y),
+
+        stroke: C.grid
+
+      },
+
+      gridLayer
+
+    );
+
+    node(
+
+      'text',
+
+      {
+
+        x: L - 12,
+
+        y: Y(y) + 4,
+
+        'text-anchor': 'end',
+
+        'font-size': 13,
+
+        fill: C.text
+
+      },
+
+      gridLayer,
+
+      fmt(y, 2)
+
+    );
+
+  }
+
+
+  // ==================================================
+  // Persistent reference lines
+  // ==================================================
+
+  const distanceLine = node(
+
+    'line',
+
+    {
+
+      y1: T,
+
+      y2: B,
+
+      stroke: C.blue,
+
+      'stroke-width': 1.7,
+
+      'stroke-dasharray': '6 5',
+
+      'pointer-events': 'none'
+
+    },
+
+    svg
+
+  );
+
+
+  const lowerLine = node(
+
+    'line',
+
+    {
+
+      x1: L,
+
+      x2: R,
+
+      stroke: C.blue,
+
+      'stroke-opacity': 0.45,
+
+      'stroke-dasharray': '5 5',
+
+      'pointer-events': 'none'
+
+    },
+
+    svg
+
+  );
+
+
+  const upperLine = node(
+
+    'line',
+
+    {
+
+      x1: L,
+
+      x2: R,
+
+      stroke: C.blue,
+
+      'stroke-opacity': 0.45,
+
+      'stroke-dasharray': '5 5',
+
+      'pointer-events': 'none'
+
+    },
+
+    svg
+
+  );
+
+
+  // Fixed market benchmark line.
+
+  node(
+
+    'line',
+
+    {
+
+      x1: L,
+
+      x2: R,
+
+      y1: Y(1),
+
+      y2: Y(1),
+
+      stroke: C.blue,
+
+      'stroke-width': 1.5,
+
+      'stroke-dasharray': '5 5',
+
+      opacity: 0.8,
+
+      'pointer-events': 'none'
+
+    },
+
+    svg
+
+  );
+
+
+  const distanceLabel = node(
+
+    'text',
+
+    {
+
+      y: T + 13,
+
+      'font-size': 12,
+
+      'font-weight': 'bold',
+
+      fill: C.blue,
+
+      'pointer-events': 'none'
+
+    },
+
+    svg
+
+  );
+
+
+  const lowerLabel = node(
+
+    'text',
+
+    {
+
+      x: R - 5,
+
+      'text-anchor': 'end',
+
+      'font-size': 11,
+
+      fill: C.blue,
+
+      'pointer-events': 'none'
+
+    },
+
+    svg
+
+  );
+
+
+  const upperLabel = node(
+
+    'text',
+
+    {
+
+      x: R - 5,
+
+      'text-anchor': 'end',
+
+      'font-size': 11,
+
+      fill: C.blue,
+
+      'pointer-events': 'none'
+
+    },
+
+    svg
+
+  );
+
+
+  node(
+
+    'text',
+
+    {
+
+      x: R - 5,
+
+      y: Y(1) - 7,
+
+      'text-anchor': 'end',
+
+      'font-size': 12,
+
+      fill: C.blue,
+
+      'pointer-events': 'none'
+
+    },
+
+    svg,
+
+    'Market benchmark: RPI = 1'
+
+  );
+
+
+  // ==================================================
+  // Persistent bubble elements
+  // ==================================================
+
+  const bubbleLayer = node(
+
+    'g',
+
+    {},
+
+    svg
+
+  );
+
+
+  const bubbleElements = new Map();
+
+
+  [...visible]
+
+    .sort(
+
+      (a, b) => b.N - a.N
+
+    )
+
+    .forEach(function(d) {
+
+      const bubble = node(
+
+        'circle',
+
+        {
+
+          cx: X(d.distance),
+
+          cy: Y(d.rpi),
+
+          r: 3.5,
+
+          class: 'task3-bubble',
+
+          fill: C.cream,
+
+          stroke: C.blue,
+
+          'stroke-width': 1.2,
+
+          'fill-opacity': 0.84
+
+        },
+
+        bubbleLayer
+
+      );
+
+      bubble.style.r = '3.5px';
+
+      bubble.style.transition =
+
+        'r ' + transitionTime + 'ms ease-out,' +
+
+        'fill ' + transitionTime + 'ms ease-out,' +
+
+        'stroke ' + transitionTime + 'ms ease-out';
+
+      // Dynamic tooltip reads the latest candidate
+      // statistics instead of the initial values.
+
+      bindTooltip(
+
+        bubble,
+
+        function() {
+
+          return [
+
+            d.name,
+
+            'Room type: ' + room,
+
+            'Capacity: ' + cap + ' guests',
+
+            'RPI-supported listings: ' +
+
+              fmt(d.N),
+
+            'Median nightly price: ' +
+
+              money(d.price),
+
+            'Median RPI: ' +
+
+              fmt(d.rpi, 3),
+
+            'Median core distance: ' +
+
+              fmt(d.distance, 2) + ' km',
+
+            'Qualifying listings: ' +
+
+              fmt(d.candidate) +
+
+              ' / ' + fmt(d.N) +
+
+              ' (' + percent(d.share) + ')',
+
+            'Budget central: ' +
+
+              fmt(d.budget),
+
+            'Balanced central: ' +
+
+              fmt(d.balanced)
+
+          ];
+
+        }
+
+      );
+
+      bubble.addEventListener(
+
+        'pointerenter',
+
+        function() {
+
+          bubble.style.stroke = C.text;
+
+          bubble.setAttribute(
+
+            'stroke-width',
+
+            2
+
+          );
+
+        }
+
+      );
+
+      bubble.addEventListener(
+
+        'pointerleave',
+
+        function() {
+
+          bubble.style.stroke =
+
+            d.candidate > 0
+
+              ? C.cream
+
+              : C.blue;
+
+          bubble.setAttribute(
+
+            'stroke-width',
+
+            1.2
+
+          );
+
+        }
+
+      );
+
+      bubbleElements.set(
+
+        d.area,
+
+        bubble
+
+      );
+
+    });
+
+
+  // ==================================================
+  // Persistent regional labels
+  // ==================================================
+
+  const labelLayer = node(
+
+    'g',
+
+    {
+      'pointer-events': 'none'
+    },
+
+    svg
+
+  );
+
+
+  const labelElements = new Map();
+
+
+  visible.forEach(function(d) {
+
+    const group = node(
+
+      'g',
+
+      {
+
+        class: 'task3-area-label'
+
+      },
+
+      labelLayer
+
+    );
+
+    group.style.opacity = '0';
+
+    const leader = node(
+
+      'line',
+
+      {
+
+        x1: X(d.distance),
+
+        y1: Y(d.rpi),
+
+        stroke: C.blue,
+
+        'stroke-opacity': 0.65
+
+      },
+
+      group
+
+    );
+
+    const text = node(
+
+      'text',
+
+      {
+
+        'font-size': 13,
+
+        'font-weight': 'bold',
+
+        fill: C.text,
+
+        stroke: C.cream,
+
+        'stroke-width': 3.5,
+
+        'paint-order': 'stroke'
+
+      },
+
+      group,
+
+      d.name
+
+    );
+
+    labelElements.set(
+
+      d.area,
+
+      {
+
+        group: group,
+
+        leader: leader,
+
+        text: text
+
+      }
+
+    );
+
+  });
+
+
+  // ==================================================
+  // Static axes and axis titles
+  // ==================================================
+
+  node(
+
+    'line',
+
+    {
+
+      x1: L,
+
+      x2: R,
+
+      y1: B,
+
+      y2: B,
+
+      stroke: C.text
+
+    },
+
+    svg
+
+  );
+
+
+  node(
+
+    'line',
+
+    {
+
+      x1: L,
+
+      x2: L,
+
+      y1: T,
+
+      y2: B,
+
+      stroke: C.text
+
+    },
+
+    svg
+
+  );
+
+
+  node(
+
+    'text',
+
+    {
+
+      x: (L + R) / 2,
+
+      y: B + 53,
+
+      'text-anchor': 'middle',
+
+      'font-size': 16,
+
+      'font-weight': 'bold',
+
+      fill: C.text
+
+    },
+
+    svg,
+
+    'Median Distance to Nearest City Core (km)'
+
+  );
+
+
+  node(
+
+    'text',
+
+    {
+
+      x: 25,
+
+      y: (T + B) / 2,
+
+      transform:
+
+        'rotate(-90,25,' +
+
+        ((T + B) / 2) + ')',
+
+      'text-anchor': 'middle',
+
+      'font-size': 16,
+
+      'font-weight': 'bold',
+
+      fill: C.text
+
+    },
+
+    svg,
+
+    'Median Relative Price Index (RPI)'
+
+  );
+
+
+  // ==================================================
+  // Fixed color legend
+  // ==================================================
+
+  gradientLegend(
+
+    'Share of Qualifying Listings',
+
+    [
+      C.lightBlue,
+      C.blue
+    ],
+
+    [
+      '0%',
+      '50%',
+      '100%'
+    ],
+
+    'Bubble area represents qualifying listing counts. ' +
+
+    'Hollow markers indicate zero candidates.'
+
+  );
+
+
+  // ==================================================
+  // Fixed bubble-size legend
+  // ==================================================
+
+  const sizeLegend =
+
+    document.createElementNS(
+      NS,
+      'svg'
+    );
+
+
+  sizeLegend.setAttribute(
+
+    'viewBox',
+
+    '0 0 350 140'
+
+  );
+
+
+  sizeLegend.style.display = 'block';
+
+  sizeLegend.style.width = '310px';
+
+  sizeLegend.style.maxWidth = '100%';
+
+  sizeLegend.style.margin = '6px auto';
+
+
+  node(
+
+    'text',
+
+    {
+
+      x: 175,
+
+      y: 14,
+
+      'text-anchor': 'middle',
+
+      'font-size': 12,
+
+      'font-weight': 'bold',
+
+      fill: C.text
+
+    },
+
+    sizeLegend,
+
+    'Number of Qualifying Listings'
+
+  );
+
+
+  const refs = Array.from(
+
+    new Set(
+
+      [
+
+        Math.max(
+
+          1,
+
+          Math.round(
+            D.globalMaxCount * 0.1
+          )
+
+        ),
+
+        Math.max(
+
+          1,
+
+          Math.round(
+            D.globalMaxCount * 0.5
+          )
+
+        ),
+
+        D.globalMaxCount
+
+      ]
+
+    )
+
+  );
+
+
+  refs.forEach(function(n, i) {
+
+    const x =
+
+      (i + 0.5) *
+
+      350 / refs.length;
+
+    node(
+
+      'circle',
+
+      {
+
+        cx: x,
+
+        cy: 69,
+
+        r: bubbleRadius(n),
+
+        fill: C.lightBlue,
+
+        stroke: C.blue
+
+      },
+
+      sizeLegend
+
+    );
+
+    node(
+
+      'text',
+
+      {
+
+        x: x,
+
+        y: 132,
+
+        'text-anchor': 'middle',
+
+        'font-size': 11,
+
+        fill: C.text
+
+      },
+
+      sizeLegend,
+
+      fmt(n)
+
+    );
+
+  });
+
+
+  legend.appendChild(sizeLegend);
+
+
+  // ==================================================
+  // Dynamic zone descriptions
+  // ==================================================
+
+  const zoneLegend =
+
+    document.createElement('div');
+
+
+  zoneLegend.style.display = 'flex';
+
+  zoneLegend.style.flexWrap = 'wrap';
+
+  zoneLegend.style.justifyContent =
+    'center';
+
+  zoneLegend.style.gap = '12px 24px';
+
+
+  function createZoneLegend(color) {
+
+    const item =
+      document.createElement('span');
+
+    const swatch =
+      document.createElement('span');
+
+    swatch.style.display =
+      'inline-block';
+
+    swatch.style.width = '12px';
+
+    swatch.style.height = '12px';
+
+    swatch.style.background = color;
+
+    swatch.style.marginRight = '6px';
+
+    const label =
+      document.createElement('span');
+
+    item.appendChild(swatch);
+
+    item.appendChild(label);
+
+    zoneLegend.appendChild(item);
+
+    return label;
+
+  }
+
+
+  const budgetLegend =
+
+    createZoneLegend(C.mint);
+
+
+  const balancedLegend =
+
+    createZoneLegend(C.green);
+
+
+  legend.appendChild(zoneLegend);
+
+
+  // ==================================================
+  // Store the persistent chart state
+  // ==================================================
+
+  chart = {
+
+    room,
+
+    cap,
+
+
+
+    visible,
+
+    byArea,
+
+    listings,
+
+    L,
+
+    R,
+
+    T,
+
+    B,
+
+    X,
+
+    Y,
+
+    budgetZone,
+
+    balancedZone,
+
+    distanceLine,
+
+    lowerLine,
+
+    upperLine,
+
+    distanceLabel,
+
+    lowerLabel,
+
+    upperLabel,
+
+    bubbleElements,
+
+    labelElements,
+
+    budgetLegend,
+
+    balancedLegend
+
+  };
+
+
+  updateThresholds();
+
+}
+
+
+// ==================================================
+// Update slider thresholds without rebuilding SVG
+// ==================================================
+
+function updateThresholds() {
+
+  const t = readThresholds();
+
+
+  control('distance-value').textContent =
+
+    t.distance.toFixed(1);
+
+
+  control('tolerance-value').textContent =
+
+    Math.round(
+      t.tolerance * 100
+    );
+
+
+  if (!chart) return;
+
+
+  hideTooltip();
+
+
+  const {
+
+    room,
+
+    cap,
+
+
+    visible,
+
+
+    listings,
+
+    byArea,
+
+    L,
+
+    R,
+
+    T,
+
+    B,
+
+    X,
+
+    Y
+
+  } = chart;
+
+
+  // ==================================================
+  // A. Move the distance reference line
+  // ==================================================
+
+  setAttrs(
+
+    chart.distanceLine,
+
+    {
+
+      x1: X(t.distance),
+
+      x2: X(t.distance)
+
+    }
+
+  );
+
+
+  chart.distanceLabel.setAttribute(
+
+    'x',
+
+    X(t.distance) + 7
+
+  );
+
+
+  chart.distanceLabel.textContent =
+
+    t.distance.toFixed(1) + ' km';
+
+
+  // ==================================================
+  // B. Move the price reference lines
+  // ==================================================
+
+  setAttrs(
+
+    chart.lowerLine,
+
+    {
+
+      y1: Y(t.lower),
+
+      y2: Y(t.lower)
+
+    }
+
+  );
+
+
+  setAttrs(
+
+    chart.upperLine,
+
+    {
+
+      y1: Y(t.upper),
+
+      y2: Y(t.upper)
+
+    }
+
+  );
+
+
+  chart.lowerLabel.setAttribute(
+
+    'y',
+
+    Y(t.lower) + 13
+
+  );
+
+
+  chart.lowerLabel.textContent =
+
+    'Lower: ' + fmt(t.lower, 2);
+
+
+  chart.upperLabel.setAttribute(
+
+    'y',
+
+    Y(t.upper) - 6
+
+  );
+
+
+  chart.upperLabel.textContent =
+
+    'Upper: ' + fmt(t.upper, 2);
+
+
+  // ==================================================
+  // C. Dynamically resize highlighted regions
+  // ==================================================
+
+  setAttrs(
+
+    chart.budgetZone,
+
+    {
+
+      x: L,
+
+      y: Y(t.lower),
+
+      width: X(t.distance) - L,
+
+      height: B - Y(t.lower)
+
+    }
+
+  );
+
+
+  setAttrs(
+
+    chart.balancedZone,
+
+    {
+
+      x: L,
+
+      y: Y(t.upper),
+
+      width: X(t.distance) - L,
+
+      height: Y(t.lower) - Y(t.upper)
+
+    }
+
+  );
+
+
+  // ==================================================
+  // D. Reset candidate counts
+  // ==================================================
+
+  visible.forEach(function(d) {
+
+    d.candidate = 0;
+
+    d.budget = 0;
+
+    d.balanced = 0;
+
+    d.share = 0;
+
+  });
+
+
+  // ==================================================
+  // E. Recalculate individual listing candidates
+  // ==================================================
+
+  listings.forEach(function(d) {
+
+    if (
+
+      d.distance <= t.distance &&
+
+      d.rpi <= t.upper
+
+    ) {
+
+      const region = byArea.get(
+        d.area
+      );
+
+      if (!region) return;
+
+      region.candidate++;
+
+      if (d.rpi < t.lower) {
+
+        region.budget++;
+
+      } else {
+
+        region.balanced++;
+
+      }
+
+    }
+
+  });
+
+
+  // ==================================================
+  // F. Animate bubble size and color
+  // ==================================================
+
+  visible.forEach(function(d) {
+
+    d.share = d.N > 0
+
+      ? d.candidate / d.N
+
+      : 0;
+
+    const bubble =
+
+      chart.bubbleElements.get(d.area);
+
+    const radius =
+
+      bubbleRadius(d.candidate);
+
+    const color = d.candidate > 0
+
+      ? mix(
+
+          C.lightBlue,
+
+          C.blue,
+
+          d.share
+
+        )
+
+      : C.cream;
+
+    // Set the final geometry attribute as a fallback.
+
+    bubble.setAttribute(
+
+      'r',
+
+      radius
+
+    );
+
+    // CSS transitions interpolate the visible radius.
+
+    bubble.style.r =
+
+      radius + 'px';
+
+    bubble.style.fill = color;
+
+    bubble.style.stroke =
+
+      d.candidate > 0
+
+        ? C.cream
+
+        : C.blue;
+
+  });
+
+
+  // ==================================================
+  // G. Fade area labels in and out
+  // ==================================================
+
+  const topAreas = [...visible]
+
+    .filter(
+
+      d => d.candidate > 0
+
+    )
+
+    .sort(
+
+      (a, b) =>
+
+        b.candidate - a.candidate ||
+
+        a.name.localeCompare(b.name)
+
+    )
+
+    .slice(0, 6);
+
+
+  const topIDs = new Set(
+
+    topAreas.map(
+
+      d => d.area
+
+    )
+
+  );
+
+
+  chart.labelElements.forEach(
+
+    function(item, area) {
+
+      if (!topIDs.has(area)) {
+
+        item.group.style.opacity = '0';
+
+      }
+
+    }
+
+  );
+
+
+  // Position labels with a simple collision check.
+
+  const occupied = [];
+
+
+  topAreas.forEach(function(d, i) {
+
+    const item =
+
+      chart.labelElements.get(d.area);
+
+    const px = X(d.distance);
+
+    const py = Y(d.rpi);
+
+    const radius = bubbleRadius(
+      d.candidate
+    );
+
+    const right =
+
+      px < R - 140 &&
+
+      (
+        i % 2 === 0 ||
+        px < L + 140
+      );
+
+    const tx = right
+
+      ? clamp(
+
+          px + radius + 10,
+
+          L + 8,
+
+          R - 100
+
+        )
+
+      : clamp(
+
+          px - radius - 10,
+
+          L + 100,
+
+          R - 8
+
+        );
+
+    let ty = clamp(
+
+      py - 10,
+
+      T + 14,
+
+      B - 12
+
+    );
+
+    const labelWidth =
+
+      Math.max(
+
+        45,
+
+        d.name.length * 7.5
+
+      );
+
+    const left =
+
+      right
+
+        ? tx
+
+        : tx - labelWidth;
+
+    const rightEdge =
+
+      right
+
+        ? tx + labelWidth
+
+        : tx;
+
+    function overlaps(y) {
+
+      return occupied.some(
+
+        box =>
+
+          left < box.right &&
+
+          rightEdge > box.left &&
+
+          Math.abs(y - box.y) < 18
+
+      );
+
+    }
+
+    let attempts = 0;
+
+    while (
+
+      overlaps(ty) &&
+
+      attempts < 12
+
+    ) {
+
+      ty = clamp(
+
+        ty + (
+
+          attempts % 2 === 0
+
+            ? 18 * (attempts + 1)
+
+            : -18 * (attempts + 1)
+
+        ),
+
+        T + 14,
+
+        B - 12
+
+      );
+
+      attempts++;
+
+    }
+
+    occupied.push({
+
+      left: left,
+
+      right: rightEdge,
+
+      y: ty
+
+    });
+
+    setAttrs(
+
+      item.leader,
+
+      {
+
+        x1: px,
+
+        y1: py,
+
+        x2: tx,
+
+        y2: ty
+
+      }
+
+    );
+
+    setAttrs(
+
+      item.text,
+
+      {
+
+        x: tx,
+
+        y: ty - 4,
+
+        'text-anchor': right
+
+          ? 'start'
+
+          : 'end'
+
+      }
+
+    );
+
+    item.group.style.opacity = '1';
+
+  });
+
+
+  // ==================================================
+  // H. Update candidate count status
+  // ==================================================
+
+  const totalCandidate = visible.reduce(
+
+    (sum, d) =>
+
+      sum + d.candidate,
+
+    0
+
+  );
+
+
+  status.textContent =
+
+    room +
+
+    ' | ' + cap + ' guests' +
+
+    ' | ' + visible.length +
+
+    ' displayed areas' +
+
+    ' | ' + fmt(totalCandidate) +
+
+    ' qualifying listings';
+
+
+  // ==================================================
+  // I. Update threshold descriptions
+  // ==================================================
+
+  chart.budgetLegend.textContent =
+
+    'Budget Central: distance \u2264 ' +
+
+    t.distance.toFixed(1) +
+
+    ' km, RPI < ' +
+
+    fmt(t.lower, 2);
+
+
+  chart.balancedLegend.textContent =
+
+    'Balanced Central: distance \u2264 ' +
+
+    t.distance.toFixed(1) +
+
+    ' km, RPI ' +
+
+    fmt(t.lower, 2) +
+
+    '\u2013' +
+
+    fmt(t.upper, 2);
+
+}
+
+
+// ==================================================
+// Synchronize slider updates with browser frames
+// ==================================================
+
+function scheduleUpdate() {
+
+  // Combine multiple input events into a single
+  // update per browser animation frame.
+
+  if (pendingFrame !== null) return;
+
+
+  pendingFrame = requestAnimationFrame(
+
+    function() {
+
+      pendingFrame = null;
+
+      updateThresholds();
+
+    }
+
+  );
+
+}
+
+
+// ==================================================
+// Segment selection events
+// ==================================================
+
+[
+
+  'room',
+
+  'capacity'
+
+].forEach(function(role) {
+
+  control(role).addEventListener(
+
+    'change',
+
+    function() {
+
+      if (pendingFrame !== null) {
+
+        cancelAnimationFrame(
+          pendingFrame
+        );
+
+        pendingFrame = null;
+
+      }
+
+      renderBubblePlot();
+
+    }
+
+  );
+
+});
+
+
+// ==================================================
+// Continuous slider events
+// ==================================================
+
+[
+
+  'distance',
+
+  'tolerance'
+
+].forEach(function(role) {
+
+  control(role).addEventListener(
+
+    'input',
+
+    scheduleUpdate
+
+  );
+
+});
+
+
+// Initial display
+
+renderBubblePlot();
+
+)---"
+
+
+# ==================================================
+# 4. Create Interactive Figure 3.2
+# ==================================================
+
+fig32_interactive <- task3_make_html(
+
+  id = "task3-figure32",
+
+  title =
+    "Location-Price Trade-off and Accommodation Value",
+
+  subtitle = paste(
+
+    "Explore regional prices and proximity to city centers.",
+
+    "Drag the sliders to observe animated changes in qualifying listings."
+
+  ),
+
+  controls = task3_bubble_controls,
+
+  payload = task3_bubble_payload,
+
+  javascript = task3_bubble_js,
+
+  caption = paste(
+
+    "Figure 3.2. Each bubble represents a geographic area with sufficient RPI-supported listings.",
+
+    "Bubble positions represent regional median distance and median RPI; the distance axis is fixed at 0-15 km.",
+
+    "Candidate counts and shares are calculated at the individual-listing level.",
+
+    "Bubble sizes use a consistent area scale across all filter selections.",
+
+    "Reference lines and highlighted zones update continuously during slider interactions.",
+
+    "Highlighted zones are adjustable reference conditions, not classifications of entire areas.",
+
+    "Straight-line distance does not represent actual travel time or transport accessibility."
+
+  ),
+
+  svg_style = "height:auto;"
+
+)
+
+
+# ==================================================
+# 5. Display Figure 3.2
+# ==================================================
+
+fig32_interactive
+```
+
+Interactive Data Visualization
+=====================================
+
+Task 1 — Room Type & Capacity {.dashboard-visual-row}
+-------------------------------------
+
+### Task 1 · Nightly Price Distribution
+
+<div class="dashboard-plot">
+
+```{r dashboard-chart-1}
+fig1_interactive
+```
+
+</div>
+
+<div class="dashboard-interactions">
+<strong>Interactive features</strong>
+<ul>
+  <li>Hover over mean or median markers to view room-type price statistics.</li>
+  <li>Use the chart toolbar to zoom in, zoom out, or reset the view.</li>
+</ul>
+</div>
+
+### Task 1 · Market Supply by Capacity
+
+<div class="dashboard-plot">
+
+```{r dashboard-chart-2}
+fig2_interactive
+```
+
+</div>
+
+<div class="dashboard-interactions">
+<strong>Interactive features</strong>
+<ul>
+  <li>Click Capacity order or Listings: high to low to animate the bar order.</li>
+  <li>Hover over a colored bar segment to view its room type, capacity, and listing statistics.</li>
+  <li>Drag the Zoom slider to enlarge the chart; scroll horizontally if needed.</li>
+</ul>
+</div>
+
+Task 2 — Cost & Room Type Premium {.dashboard-visual-row}
+-------------------------------------
+
+### Task 2 · Per-person Accommodation Costs
+
+<div class="dashboard-plot">
+
+```{r dashboard-chart-3}
+fig4_interactive
+```
+
+</div>
+
+<div class="dashboard-interactions">
+<strong>Interactive features</strong>
+<ul>
+  <li>Hover over either line to highlight its room type and turn the other series gray.</li>
+  <li>Hover over a marker to view listing counts, median prices, and per-person IQR.</li>
+  <li>Move the cursor away to restore both colors; use the toolbar to zoom or reset.</li>
+</ul>
+</div>
+
+### Task 2 · Conditional Room Type Premium
+
+<div class="dashboard-plot">
+
+```{r dashboard-chart-4}
+fig23_interactive
+```
+
+</div>
+
+<div class="dashboard-interactions">
+<strong>Interactive features</strong>
+<ul>
+  <li>Hover over a heatmap cell to compare both room types at that capacity and price quantile.</li>
+  <li>View exact nightly prices, listing counts, relative premium, and the cheaper room type.</li>
+  <li>Use the chart toolbar to zoom in, zoom out, or reset the view.</li>
+</ul>
+</div>
+
+Task 3 — Spatial Patterns {.dashboard-visual-row}
+-------------------------------------
+
+### Task 3 · Spatial Distribution of Relative Prices
+
+<div class="dashboard-plot">
+
+```{r dashboard-chart-5}
+fig31_interactive
+```
+
+</div>
+
+<div class="dashboard-interactions">
+<strong>Interactive features</strong>
+<ul>
+  <li>Select Room Type and Accommodation Capacity to update the map.</li>
+  <li>Hover over an area to view listing count, median nightly price, RPI, and core distance.</li>
+</ul>
+</div>
+
+### Task 3 · Location–Price Trade-off
+
+<div class="dashboard-plot">
+
+```{r dashboard-chart-6}
+fig32_interactive
+```
+
+</div>
+
+<div class="dashboard-interactions">
+<strong>Interactive features</strong>
+<ul>
+  <li>Select Room Type and Accommodation Capacity to update the bubbles.</li>
+  <li>Adjust Maximum Core Distance and Relative Price Tolerance to change the qualifying conditions.</li>
+  <li>Hover over a bubble to view regional price, distance, and qualifying listing counts and shares.</li>
+  <li>Watch the highlighted zones and candidate counts update as you drag the sliders.</li>
+</ul>
+</div>

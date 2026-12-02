@@ -1,0 +1,28 @@
+.q1-section { max-width:1200px; margin:28px auto; font:15px/1.7 "Segoe UI",Arial,sans-serif; color:#2E5D87; }
+.q1-section h2 { font-size:26px; line-height:1.35; border-bottom:2px solid #83C7DC; padding-bottom:16px; }
+.q1-section h3 { font-size:19px; margin:30px 0 12px; }
+.q1-map-view,.q1-heatmap-view { background:#fff; color:#2E5D87; font-family:"Segoe UI",Arial,sans-serif; }
+.q1-section .q1-map-view,.q1-section .q1-heatmap-view { border:1px solid #DCE7EF; border-radius:10px; padding:16px; }
+.q1-chart-note,.q1-support-key { font-size:12px!important; line-height:1.5; margin:8px 0 12px; color:#516F86; }
+.q1-map-view .leaflet-container { background:#F2F6F8; border-radius:8px; }
+.q1-map-controls { padding:12px; background:rgba(255,255,255,.97); border:1px solid #DCE7EF; border-radius:8px; box-shadow:0 2px 10px #2E5D8714; }
+.q1-map-controls label { display:block; font-size:11px; font-weight:600; color:#2E5D87; }
+.q1-map-controls select { display:block; width:185px; margin:4px 0 10px; }
+.q1-map-view select { padding:6px; background:white; color:#2E5D87; border:1px solid #AEC7D5; border-radius:4px; font-size:12px; }
+.q1-map-legend { max-width:230px; background:rgba(255,255,255,.96); padding:10px 13px; border-radius:8px; color:#2E5D87; font:11px/1.5 Arial,sans-serif; }
+.q1-gradient { height:9px; margin:5px 0; background:linear-gradient(90deg,#EDF6F7,#91C8D7 35%,#438BA8 70%,#244C73); }
+.q1-legend-ticks { display:flex; justify-content:space-between; }
+.q1-ring-key { display:flex; align-items:center; gap:9px; margin-top:8px; }
+.q1-ring { display:inline-block; border:1.6px solid #193E60; border-radius:50%; box-sizing:content-box; }
+.q1-ring.half { width:18.4px;height:18.4px; }.q1-ring.full { width:26px;height:26px; }
+.q1-area-control { margin-top:12px; font-size:12px; }
+.q1-detail { margin-top:10px; background:#F2F7FA; border-left:3px solid #83C7DC; border-radius:4px; padding:12px 16px; font:13px/1.7 "Segoe UI",Arial,sans-serif; min-height:48px; }
+.q1-detail strong { font-size:15px; }.q1-detail .q1-facilities { display:flex; flex-wrap:wrap; column-gap:24px; }
+.q1-support-key { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.q1-swatch { display:inline-block; width:14px;height:14px;border:1px solid #BBC8D1; }
+.q1-empty { background:#F2F4F6; }.q1-small { background:#CBD3DB; }
+.q1-section details { margin:18px 0; padding:12px; background:#F4F8FA; border-radius:6px; }.q1-section summary { cursor:pointer; }
+.q1-section .scroll { overflow:auto;max-height:400px; }.q1-section table { border-collapse:collapse;font-size:12px;width:100%; }
+.q1-section th,.q1-section td { padding:5px 9px;border-bottom:1px solid #DFE8ED;text-align:left; }
+#neighbourhood-price-factors .chart-stage { overflow:auto!important; }
+@media(max-width:700px) { .q1-section { margin:16px 8px; }.q1-map-controls { padding:6px; }.q1-map-controls select { width:155px; } }

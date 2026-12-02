@@ -1,0 +1,17 @@
+{
+  "source": "../Airbnb五城数据/clean/",
+  "city": "tokyo",
+  "snapshot": "2026-09-25",
+  "files": [
+    {
+      "file": "tokyo_part_b.csv.gz",
+      "bytes": 693421,
+      "sha256": "c328c95b65763a2a5cfee43b1245d3802d2c0a5cbc4bc40cef716c829848caa0"
+    },
+    {
+      "file": "tokyo_neighbourhoods.geojson",
+      "bytes": 114704,
+      "sha256": "80dade9f080446ea71d8a8b17eb0f927b36604966cd866fb7778ed645ae334de"
+    }
+  ]
+}

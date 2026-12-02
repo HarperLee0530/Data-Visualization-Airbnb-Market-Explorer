@@ -1,0 +1,2027 @@
+---
+title: "Part E | Airbnb Listing Price Analysis: From Tokyo to London"
+author: "Yumeng JIN (2430034033)"
+lang: en
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+# Load required R packages
+library(dplyr)
+library(ggplot2)
+library(readr)
+library(sf)
+library(scales)
+
+# Configure global R Markdown chunk options
+knitr::opts_chunk$set(
+  echo = FALSE,
+  message = FALSE,
+  warning = FALSE
+)
+
+# Define city and room type labels
+cities <- c("Tokyo", "London")
+rooms <- c("Entire home", "Private room")
+
+# Define the shared project color palette
+palette <- c(
+  blue = "#2E5D87",
+  medium_blue = "#4F93C2",
+  cyan = "#83C7DC",
+  mint = "#C9EDE8",
+  cream = "#FFF4D9",
+  orange = "#F8924C",
+  coral = "#EF6F6C"
+)
+
+# Assign colors to room types
+room_colors <- setNames(
+  unname(palette[c("blue", "orange")]),
+  rooms
+)
+
+# Escape special characters for HTML display
+escape <- function(x) {
+  as.character(htmltools::htmlEscape(x))
+}
+
+# Format prices in Japanese yen (JPY)
+format_jpy <- function(x) {
+  paste0("¥", comma(round(x)))
+}
+
+# Set a consistent visualization theme
+theme_set(
+  theme_minimal(
+    base_size = 13,
+    base_family = "system-ui, sans-serif"
+  ) +
+    theme(
+      panel.grid.minor = element_blank(),
+      strip.text = element_text(face = "bold"),
+      legend.position = "bottom"
+    )
+)
+
+# Simplify the Plotly toolbar
+chart_tools <- function(chart) {
+  plotly::config(
+    chart,
+    displaylogo = FALSE,
+    modeBarButtonsToRemove = c(
+      "lasso2d", "select2d", "autoScale2d"
+    )
+  )
+}
+
+# Locate the shared data directory using relative paths
+data_dir <- Sys.getenv("AIRBNB_DATA_DIR", unset = "../../data")
+
+# Select variables required for the three analytical tasks
+fields <- c(
+  "city", "area_id", "neighbourhood_cleansed",
+  "price_local", "price_jpy", "room_type",
+  "accommodates", "latitude", "longitude",
+  "bedrooms", "has_washer"
+)
+
+# Load the shared, preprocessed Airbnb listing dataset
+listings <- read_csv(
+  file.path(data_dir, "clean", "listings.csv.gz"),
+  col_select = all_of(fields),
+  col_types = cols(has_washer = col_logical()),
+  num_threads = 1,
+  show_col_types = FALSE
+) |>
+  # Retain valid listings in Tokyo and London
+  filter(
+    city %in% c("tokyo", "london"),
+    price_local > 0,
+    accommodates >= 1
+  ) |>
+  # Convert city and room type into categorical variables
+  mutate(
+    city = factor(
+      city,
+      levels = c("tokyo", "london"),
+      labels = cities
+    ),
+    room = factor(
+      room_type,
+      levels = c("Entire home/apt", "Private room"),
+      labels = rooms
+    )
+  )
+```
+
+```{=html}
+<style>
+.interaction-panel { margin: 12px 0 4px; padding: 12px 16px; border: 1px solid #C9EDE8; border-radius: 8px; background: #f6f8fb; }
+.interaction-controls { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: flex-end; }
+.interaction-controls label { display: grid; gap: 4px; min-width: 145px; margin: 0; }
+.interaction-controls label.checkbox-inline-control { display: flex; align-items: center; min-width: auto; }
+.interaction-controls label.checkbox-inline-control input { margin: 0 6px 0 0; }
+.interaction-controls input[type="range"] { accent-color: #2E5D87; }
+.interaction-controls select { padding: 4px 8px; border: 1px solid #aebccc; border-radius: 4px; background: white; }
+.interaction-summary { margin-top: 10px; color: #2E5D87; }
+.rpi-map-legend { padding: 9px 12px; line-height: 1.4; }
+.rpi-map-legend .rpi-scale { height: 9px; margin-top: 6px; }
+.rpi-map-legend .rpi-ticks { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.rpi-map-legend .rpi-no-sample { display: flex; align-items: center; gap: 6px; margin-top: 7px; white-space: nowrap; }
+.rpi-map-legend .rpi-swatch { width: 10px; height: 10px; background: #d9dfe5; display: inline-block; }
+
+#washer-unit-chart { --higher: #F8924C; --lower: #2E5D87; --equal: #c6cbd0; margin: 10px 0 14px; }
+#washer-unit-chart .washer-unit-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+#washer-unit-chart .washer-unit-legend span { display: inline-flex; align-items: center; gap: 6px; }
+#washer-unit-chart .washer-unit-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; }
+#washer-unit-chart .higher { background: var(--higher); }
+#washer-unit-chart .lower { background: var(--lower); }
+#washer-unit-chart .equal { background: var(--equal); }
+#washer-unit-chart .washer-unit-bedroom { margin: 14px 0; }
+#washer-unit-chart .washer-unit-row { display: grid; grid-template-columns: 4.5em minmax(0,1fr) 8em; gap: 8px; align-items: center; margin: 6px 0; }
+#washer-unit-chart .washer-unit-strip { display: grid; gap: 2px; }
+#washer-unit-chart .washer-tile { min-width: 0; height: 20px; border: 0; border-radius: 2px; padding: 0; }
+#washer-unit-chart .washer-tile:hover, #washer-unit-chart .washer-tile:focus-visible { outline: 2px solid #172735; outline-offset: 0; z-index: 1; }
+#washer-unit-chart .washer-unit-count { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#washer-unit-chart .washer-unit-detail { min-height: 2.8em; }
+@media (max-width: 525px) {
+  #washer-unit-chart .washer-unit-row { grid-template-columns: 3.6em minmax(0,1fr) 7em; gap: 5px; }
+  #washer-unit-chart .washer-unit-strip { gap: 1px; }
+}
+</style>
+```
+
+```{=html}
+<script>
+window.partELondonControls = function(el, fields, update) {
+  const panel = document.createElement("div");
+  panel.className = "interaction-panel";
+  const controls = document.createElement("div");
+  controls.className = "interaction-controls";
+  panel.append(controls);
+  const summary = document.createElement("div");
+  summary.className = "interaction-summary";
+  summary.setAttribute("aria-live", "polite");
+  panel.append(summary);
+  el.before(panel);
+
+  const inputs = {};
+  const refresh = function() {
+    const values = {};
+    fields.forEach(function(field) {
+      const input = inputs[field.key];
+      values[field.key] = field.type === "checkbox" ? input.checked : input.value;
+    });
+    update(values, summary, inputs);
+    fields.forEach(function(field) {
+      const value = inputs[field.key].value;
+      if (field.output) field.output.textContent = field.label + (field.separator || "：") +
+        (field.format ? field.format(value) : value + field.unit);
+    });
+  };
+  fields.forEach(function(field) {
+    const label = document.createElement("label");
+    const caption = document.createElement("span");
+    caption.textContent = field.label;
+    let input;
+    if (field.choices) {
+      input = document.createElement("select");
+      field.choices.forEach(function(choice) { input.add(new Option(choice.label, choice.value)); });
+    } else {
+      input = document.createElement("input");
+      input.type = field.type || "range";
+      if (field.type === "checkbox") {
+        label.className = "checkbox-inline-control";
+        input.checked = Boolean(field.value);
+      } else {
+        Object.assign(input, {min:field.min, max:field.max, step:field.step});
+        field.output = caption;
+      }
+    }
+    input.value = field.value;
+    inputs[field.key] = input;
+    if (field.type === "checkbox") label.append(input, caption);
+    else label.append(caption, input);
+    controls.append(label);
+    input.addEventListener(field.choices || field.type === "checkbox" ? "change" : "input", refresh);
+  });
+  refresh();
+};
+</script>
+```
+
+# Introduction
+
+The previous sections examined Airbnb pricing patterns in Tokyo, focusing on guest capacity, room type, location, and amenities. Building on these findings, Part E extends three selected tasks (A2, A3, and B2) to London to examine whether similar patterns can be observed and provide practical references for prospective Airbnb hosts in London.
+
+# Task 1. Guest Capacity, Room Type and Pricing 
+
+## Task Abstraction
+
+Part A identified that the nightly price per person generally decreases when guest capacity increases from one to two in Tokyo, but this pattern does not necessarily continue for larger groups.
+
+This task examines whether the same pattern can be observed in London and compares the price differences between entire homes and private rooms across guest capacities and price percentiles.
+
+## Data Selection and Processing
+
+To ensure sufficient sample sizes for comparison, a minimum of 50 listings is required for each room type within each city and guest capacity group. Groups that do not meet this requirement are excluded. The final analysis compares entire homes and private rooms with capacities of one to six guests in Tokyo and London.
+
+The analysis uses the preprocessed nightly listing prices in JPY. The nightly price per person at full occupancy is calculated as:
+
+$$
+P_{person} = \frac{P_{night}}{C}
+$$
+
+where $P_{night}$ is the nightly listing price in JPY and $C$ is the maximum guest capacity.
+
+```{r a2-data, include=FALSE}
+# Define guest capacities and price percentiles
+guest_options <- 1:6
+price_tiers <- c(10, 25, 50, 75, 90)
+
+# Calculate per-person price percentiles for each group
+a2_quantiles <- listings |>
+  filter(
+    !is.na(room),
+    accommodates %in% guest_options,
+    is.finite(price_jpy)
+  ) |>
+  reframe(
+    n = n(),
+    tier = price_tiers,
+    price = quantile(
+      price_jpy / accommodates,
+      price_tiers / 100,
+      names = FALSE
+    ),
+    .by = c(city, accommodates, room)
+  ) |>
+  # Retain groups with at least 50 listings in each room type
+  filter(n >= 50) |>
+  filter(n() == 2, .by = c(city, accommodates, tier))
+
+# Extract median per-person and nightly listing prices
+a2 <- a2_quantiles |>
+  filter(tier == 50) |>
+  transmute(
+    city,
+    accommodates,
+    room,
+    n,
+    per_person = price,
+    total = price * accommodates
+  )
+
+# Calculate relative price differences between room types
+a2_gap <- a2_quantiles |>
+  select(city, accommodates, tier, room, price) |>
+  tidyr::pivot_wider(
+    names_from = room,
+    values_from = price
+  ) |>
+  mutate(gap = `Entire home` / `Private room` - 1)
+
+# Calculate the price index using the one-guest group as the baseline
+a2_trend <- a2 |>
+  mutate(
+    index = 100 * per_person / per_person[accommodates == 1],
+    .by = c(city, room)
+  )
+
+# Set the upper limit of the JPY price axis
+amount_top <- 5000 * ceiling(max(a2_trend$per_person) / 5000)
+```
+
+## Figure 1. How do per-person prices vary with group size?
+
+**Interaction**
+
+Select a room type and adjust the guest capacity slider. The blue line represents Tokyo, while the orange line represents London.
+
+The default view uses the median per-person price for one guest as a baseline of 100 in each city and room type. For example, an index of 62 indicates a price 38% below the baseline.
+
+Switch to "Price in JPY" to view the median nightly price per person in Japanese yen. Hover over a data point to view detailed prices and the number of listings.
+
+```{r a2-line}
+# Assign colors to cities
+city_colors <- c(
+  "Tokyo" = palette[["blue"]],
+  "London" = palette[["orange"]]
+)
+
+# Define display labels
+city_labels <- setNames(cities, cities)
+room_labels <- setNames(rooms, rooms)
+
+# Initialize the interactive line chart
+a2_chart <- plotly::plot_ly(height = 400)
+
+# Add a line and markers for each city
+for (i in seq_along(cities)) {
+  city_name <- cities[i]
+
+  # Display entire homes by default
+  d <- filter(a2_trend, city == city_name, room == rooms[1])
+
+  a2_chart <- plotly::add_trace(
+    a2_chart,
+    type = "scatter",
+    mode = "lines+markers",
+    x = d$accommodates,
+    y = d$index,
+    name = unname(city_labels[city_name]),
+    connectgaps = FALSE,
+    hoverinfo = "text",
+    line = list(
+      color = unname(city_colors[city_name]),
+      width = 2.5
+    ),
+    marker = list(
+      size = 8,
+      symbol = c("circle", "diamond")[i],
+      color = unname(city_colors[city_name])
+    )
+  )
+}
+
+# Configure the axes, legend and layout
+a2_chart <- plotly::layout(
+  a2_chart,
+  xaxis = list(
+    title = "Guests at full occupancy",
+    dtick = 1,
+    range = c(0.5, max(guest_options) + 0.5)
+  ),
+  yaxis = list(
+    title = "Per-person price index (1 guest = 100)",
+    range = c(0, 110),
+    tickformat = ",.0f"
+  ),
+  legend = list(
+    orientation = "h",
+    x = 0,
+    y = 1.07,
+    yanchor = "bottom"
+  ),
+  margin = list(l = 85, r = 24, t = 54, b = 65),
+  hovermode = "closest"
+)
+
+# Implement interactive controls using JavaScript
+htmlwidgets::onRender(
+  chart_tools(a2_chart),
+  "function(el, x, data) {
+
+    // Prevent duplicate interaction panels
+    if (el.previousElementSibling &&
+        el.previousElementSibling.classList.contains('interaction-panel')) return;
+
+    // Define currency and number formats
+    const jpy = new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'JPY'
+    });
+
+    const number = new Intl.NumberFormat('en-US');
+    const capacity = data.capacity;
+
+    // Define room type options
+    const choices = data.rooms.map(room => ({
+      value: room,
+      label: data.roomLabels[room]
+    }));
+
+    // Create interactive controls
+    window.partELondonControls(el, [
+      {
+        key: 'room',
+        label: 'Room type',
+        choices: choices,
+        value: data.rooms[0]
+      },
+      {
+        key: 'metric',
+        label: 'Display',
+        choices: [
+          {value: 'index', label: 'Price index'},
+          {value: 'per_person', label: 'Price in JPY'}
+        ],
+        value: 'index'
+      },
+      {
+        key: 'group',
+        label: 'Guests',
+        separator: ': ',
+        min: 1,
+        max: capacity.length,
+        step: 1,
+        value: 2,
+        unit: ''
+      }
+    ], function(values, summary) {
+
+      // Filter data by the selected room type
+      const guests = Number(values.group);
+      const rows = data.rows.filter(row => row.room === values.room);
+
+      // Construct price series for both cities
+      const series = data.cities.map(city => capacity.map(n =>
+        rows.find(row => row.city === city && row.accommodates === n)
+      ));
+
+      const [tokyo, london] = series.map(city => city[guests - 1]);
+      const relative = values.metric === 'index';
+
+      // Describe changes relative to the one-guest baseline
+      const change = row => row.index === 100
+        ? 'One-guest baseline'
+        : Math.abs(100 - row.index).toFixed(1) + '% ' +
+          (row.index < 100 ? 'below' : 'above') +
+          ' the one-guest price';
+
+      // Generate a dynamic comparison summary
+      const readouts = [tokyo, london].map((row, i) =>
+        data.cityLabels[data.cities[i]] + ': ' +
+        (row
+          ? (relative ? change(row) : jpy.format(row.per_person)) +
+            ' (n = ' + number.format(row.n) + ')'
+          : 'Insufficient data')
+      );
+
+      // Calculate the monetary price difference between cities
+      const delta = london && tokyo
+        ? london.per_person - tokyo.per_person
+        : null;
+
+      if (!relative && delta !== null) {
+        readouts.push(
+          delta === 0
+            ? 'Same price in both cities'
+            : (delta > 0 ? 'London' : 'Tokyo') +
+              ' costs ' + jpy.format(Math.abs(delta)) +
+              ' more per person per night'
+        );
+      }
+
+      summary.textContent = readouts.join('  |  ');
+
+      // Highlight the selected guest capacity
+      const shapes = [{
+        type: 'rect',
+        xref: 'x',
+        yref: 'paper',
+        x0: guests - 0.21,
+        x1: guests + 0.21,
+        y0: 0,
+        y1: 1,
+        fillcolor: data.highlight,
+        line: {width: 0},
+        layer: 'below'
+      }];
+
+      // Add a reference line at index 100
+      if (relative) {
+        shapes.push({
+          type: 'line',
+          xref: 'paper',
+          yref: 'y',
+          x0: 0,
+          x1: 1,
+          y0: 100,
+          y1: 100,
+          line: {
+            color: '#80919d',
+            width: 1,
+            dash: 'dot'
+          },
+          layer: 'below'
+        });
+      }
+
+      // Update chart data, markers, tooltips and axes
+      Plotly.Fx.unhover(el);
+
+      Plotly.update(el, {
+        x: series.map(() => capacity),
+
+        y: series.map(d =>
+          d.map(row => row ? row[values.metric] : null)
+        ),
+
+        'marker.size': series.map(() =>
+          capacity.map(n => n === guests ? 14 : 8)
+        ),
+
+        text: series.map(d => d.map(row =>
+          row
+            ? data.cityLabels[row.city] + ' · ' +
+              data.roomLabels[row.room] + ' · ' +
+              row.accommodates +
+              (row.accommodates === 1 ? ' guest' : ' guests') +
+              '<br>Total per night: ' + jpy.format(row.total) +
+              '<br>Per person per night: ' + jpy.format(row.per_person) +
+              '<br>' + change(row) +
+              '<br>Listings: ' + number.format(row.n)
+            : ''
+        ))
+      }, {
+        shapes: shapes,
+
+        'yaxis.title': relative
+          ? 'Per-person price index (1 guest = 100)'
+          : 'Median nightly price per person (JPY)',
+
+        'yaxis.range': relative
+          ? [0, 110]
+          : [0, data.amountTop]
+      });
+    });
+  }",
+
+  # Pass processed data and configuration to JavaScript
+  data = list(
+    cities = cities,
+    rooms = rooms,
+    capacity = guest_options,
+    highlight = palette[["mint"]],
+    amountTop = amount_top,
+    cityLabels = as.list(city_labels),
+    roomLabels = as.list(room_labels),
+    rows = jsonlite::toJSON(a2_trend, digits = NA) |>
+      jsonlite::fromJSON(simplifyVector = FALSE)
+  )
+)
+```
+
+## Figure 2. Room-type price gaps by percentile in Tokyo and London
+
+**Interaction**
+
+The default view displays all five price percentiles. Use the drop-down menu to select a specific percentile.
+
+Positive values indicate that entire homes are more expensive than private rooms. Negative values indicate that entire homes are less expensive.
+
+Hover over or click a cell to compare the price gaps in Tokyo and London at the same guest capacity and price percentile.
+
+```{r a2-heat}
+# Construct a complete grid of cities, capacities and percentiles
+gap_grid <- tidyr::expand_grid(
+  tier = price_tiers,
+  city = factor(cities, levels = cities),
+  accommodates = guest_options
+) |>
+  left_join(
+    a2_gap,
+    by = c("tier", "city", "accommodates")
+  ) |>
+  # Generate percentage labels and hover information
+  mutate(
+    label = if_else(
+      is.na(gap),
+      "—",
+      sprintf("%+.1f%%", gap * 100)
+    ),
+    tip = if_else(
+      is.na(gap),
+      "Insufficient data",
+      sprintf(
+        "%s · %d %s · P%d<br>Entire home: %s per person per night<br>Private room: %s per person per night<br>Price gap: %s",
+        unname(city_labels[as.character(city)]),
+        accommodates,
+        if_else(accommodates == 1, "guest", "guests"),
+        tier,
+        format_jpy(`Entire home`),
+        format_jpy(`Private room`),
+        label
+      )
+    )
+  )
+
+# Define a function to generate different heatmap views
+heat_view <- function(row_keys, height) {
+  d <- row_keys |>
+    mutate(y = row_number()) |>
+    left_join(gap_grid, by = c("city", "tier")) |>
+    arrange(y, accommodates)
+
+  rows <- split(d, d$y)
+
+  # Extract values for each heatmap row
+  row_values <- function(field) {
+    unname(lapply(rows, function(row) {
+      if (is.na(row$tier[1])) {
+        return(rep(NA, length(guest_options)))
+      }
+      row[[field]]
+    }))
+  }
+
+  # Exclude the separator row from cell annotations
+  cells <- filter(d, !is.na(tier))
+
+  # Return heatmap values, labels and annotations
+  list(
+    z = row_values("gap"),
+    tips = row_values("tip"),
+    rowTiers = row_keys$tier,
+    ticks = seq_len(nrow(row_keys)),
+    tickLabels = row_keys$label,
+    height = height,
+    cells = lapply(seq_len(nrow(cells)), function(i) {
+      list(
+        x = cells$accommodates[i],
+        y = cells$y[i],
+        text = cells$label.y[i],
+        showarrow = FALSE,
+        captureevents = FALSE,
+        font = list(color = "#20364a", size = 13)
+      )
+    })
+  )
+}
+
+# Arrange all percentiles by city with a blank separator row
+overview_rows <- bind_rows(
+  tibble(
+    city = cities[1],
+    tier = price_tiers,
+    label = paste0(
+      city_labels[[cities[1]]], " · P", price_tiers
+    )
+  ),
+  tibble(
+    city = NA_character_,
+    tier = NA_real_,
+    label = ""
+  ),
+  tibble(
+    city = cities[2],
+    tier = price_tiers,
+    label = paste0(
+      city_labels[[cities[2]]], " · P", price_tiers
+    )
+  )
+)
+
+# Generate the overview and individual percentile views
+views <- c(
+  list(all = heat_view(overview_rows, 510)),
+  setNames(
+    lapply(price_tiers, function(tier_value) {
+      heat_view(
+        tibble(
+          city = cities,
+          tier = tier_value,
+          label = unname(city_labels[cities])
+        ),
+        260
+      )
+    }),
+    paste0("P", price_tiers)
+  )
+)
+
+# Set the initial view and symmetric color scale limits
+initial <- views[["all"]]
+
+gap_limit <- ceiling(
+  2 * max(abs(gap_grid$gap), na.rm = TRUE)
+) / 2
+
+# Create the interactive heatmap
+gap_chart <- plotly::plot_ly(
+  x = guest_options,
+  y = initial$ticks,
+  height = initial$height
+) |>
+  plotly::add_heatmap(
+    z = do.call(rbind, initial$z),
+    zmin = -gap_limit,
+    zmax = gap_limit,
+    text = do.call(rbind, initial$tips),
+    hoverinfo = "text",
+    hovertemplate = "%{text}<extra></extra>",
+    hoverongaps = FALSE,
+    colorscale = list(
+      list(0, palette[["cyan"]]),
+      list(0.5, palette[["cream"]]),
+      list(1, palette[["orange"]])
+    ),
+    colorbar = list(
+      title = "Price gap",
+      tickformat = ".0%"
+    ),
+    xgap = 2,
+    ygap = 2
+  ) |>
+  # Configure annotations, axes and layout
+  plotly::layout(
+    annotations = initial$cells,
+    margin = list(l = 88, r = 65, b = 60, t = 20),
+    xaxis = list(
+      title = "Guests at full occupancy",
+      dtick = 1,
+      range = c(0.5, max(guest_options) + 0.5)
+    ),
+    yaxis = list(
+      title = "",
+      tickmode = "array",
+      tickvals = initial$ticks,
+      ticktext = initial$tickLabels,
+      range = c(length(initial$ticks) + 0.5, 0.5)
+    )
+  )
+
+# Prepare paired price gaps for Tokyo and London
+comparisons <- gap_grid |>
+  select(city, tier, accommodates, label) |>
+  tidyr::pivot_wider(
+    names_from = city,
+    values_from = label
+  )
+
+# Implement interactive percentile selection and cell inspection
+htmlwidgets::onRender(
+  chart_tools(gap_chart),
+  "function(el, x, data) {
+
+    // Prevent duplicate interaction panels
+    if (el.previousElementSibling &&
+        el.previousElementSibling.classList.contains('interaction-panel')) return;
+
+    // Define percentile selection options
+    const names = {
+      all: 'Overview · All percentiles',
+      P10: 'P10 · Low end',
+      P25: 'P25 · Lower quartile',
+      P50: 'P50 · Median',
+      P75: 'P75 · Upper quartile',
+      P90: 'P90 · High end'
+    };
+
+    const choices = Object.keys(names).map(tier => ({
+      value: tier,
+      label: names[tier]
+    }));
+
+    // Index comparisons by percentile and guest capacity
+    const lookup = new Map(
+      data.comparisons.map(row => [
+        row.tier + ':' + row.accommodates, row
+      ])
+    );
+
+    let active = data.views.all;
+    let selected = null;
+    let summaryElement;
+
+    // Display the corresponding price gaps in both cities
+    const showComparison = function() {
+      if (!selected) {
+        summaryElement.textContent = data.showHints
+          ? 'Hover over or select a cell to compare Tokyo and London at the same group size and percentile.'
+          : '';
+        return;
+      }
+
+      const row = lookup.get(
+        selected.tier + ':' + selected.guests
+      );
+
+      if (!row) return;
+
+      summaryElement.textContent =
+        'P' + row.tier + ' · ' + row.accommodates +
+        (row.accommodates === 1 ? ' guest' : ' guests') +
+        ' | Entire home vs. private room: Tokyo ' +
+        row['Tokyo'] + '; London ' + row['London'] + '.';
+    };
+
+    // Identify the selected percentile and guest capacity
+    const inspectCell = function(event) {
+      const point = event.points[0];
+
+      if (!point) return;
+
+      const tier = active.rowTiers[Number(point.y) - 1];
+
+      if (tier == null) return;
+
+      selected = {
+        tier: tier,
+        guests: Number(point.x)
+      };
+
+      showComparison();
+    };
+
+    // Enable hover and click interactions
+    el.on('plotly_hover', inspectCell);
+    el.on('plotly_click', inspectCell);
+
+    // Create the percentile selection control
+    window.partELondonControls(el, [
+      {
+        key: 'tier',
+        label: 'Price percentile',
+        choices: choices,
+        value: 'all'
+      }
+    ], function(values, summary) {
+
+      // Update the active heatmap view
+      summaryElement = summary;
+      active = data.views[values.tier];
+
+      if (selected && values.tier !== 'all') {
+        selected.tier = Number(values.tier.slice(1));
+      }
+
+      showComparison();
+
+      // Update chart height, values and axis labels
+      el.style.height = active.height + 'px';
+      Plotly.Fx.unhover(el);
+
+      Plotly.update(el, {
+        y: [active.ticks],
+        z: [active.z],
+        text: [active.tips]
+      }, {
+        annotations: active.cells,
+        height: active.height,
+        'yaxis.tickvals': active.ticks,
+        'yaxis.ticktext': active.tickLabels,
+        'yaxis.range': [
+          active.ticks.length + 0.5, 0.5
+        ]
+      });
+    });
+  }",
+
+  # Pass heatmap views and comparison data to JavaScript
+  data = list(
+    views = views,
+    showHints = !identical(knitr::opts_current$get("show_interaction_hints"), FALSE),
+    comparisons = jsonlite::toJSON(comparisons) |>
+      jsonlite::fromJSON(simplifyVector = FALSE)
+  )
+)
+```
+
+# Task 2. Distance, Relative Pricing and Neighbourhood Selection 
+
+## Task Abstraction
+
+Part A identified that neighbourhoods farther from the city centre generally have lower relative listing prices in Tokyo.
+
+This task examines whether a similar pattern exists in London. It also helps prospective Airbnb hosts identify neighbourhoods for further investigation based on distance and relative listing prices.
+
+## Data Selection and Processing
+
+The analysis focuses on entire homes and private rooms with a maximum capacity of two guests in Tokyo and London.
+
+To compare relative prices across cities and room types, the Relative Price Index (RPI) is calculated for each listing:
+
+$$
+RPI_i = \frac{P_i}{M_{c,r}}
+$$
+
+where $P_i$ is the nightly listing price of listing $i$ and $M_{c,r}$ is the median nightly listing price for the same city and room type among two-guest listings.
+
+An RPI of 1.00 represents the corresponding median price. An RPI of 0.90 indicates a listing price 10% below this median.
+
+A minimum of 50 listings is required to establish each city–room type price baseline. Groups that do not meet this requirement are excluded.
+
+Three major railway stations are selected as reference points in each city.
+
+| Tokyo            | London           |
+|------------------|------------------|
+| Tokyo Station    | King's Cross     |
+| Shinjuku Station | Waterloo         |
+| Shibuya Station  | Liverpool Street |
+
+The Haversine formula is used to calculate the geographical distance between each listing and its nearest reference station.
+
+Listings with missing or invalid spatial information are excluded from the spatial analysis.
+
+The remaining listings are grouped by city, neighbourhood and room type. Groups with fewer than 20 listings are excluded. The median distance and median RPI are calculated for each retained group.
+
+```{r a3-data, include=FALSE}
+# Define reference railway stations and their coordinates
+stations <- tibble::tribble(
+  ~city, ~station, ~lat, ~lon,
+  "Tokyo", "Tokyo Station", 35.6813, 139.7667,
+  "Tokyo", "Shinjuku Station", 35.6900, 139.7010,
+  "Tokyo", "Shibuya Station", 35.6585, 139.7013,
+  "London", "King’s Cross", 51.5322, -0.1236,
+  "London", "Waterloo", 51.5031, -0.1132,
+  "London", "Liverpool Street", 51.5184, -0.0817
+)
+
+# Calculate geographical distance using the Haversine formula
+distance_km <- function(lat, lon, ref_lat, ref_lon) {
+  radians <- pi / 180
+
+  h <- sin((ref_lat - lat) * radians / 2)^2 +
+    cos(lat * radians) *
+    cos(ref_lat * radians) *
+    sin((ref_lon - lon) * radians / 2)^2
+
+  6371 * 2 * asin(sqrt(pmin(h, 1)))
+}
+
+# Prepare data for distance and relative price analysis
+a3 <- listings |>
+  # Select entire homes and private rooms for two guests
+  filter(
+    !is.na(room),
+    accommodates == 2
+  ) |>
+  # Retain city-room type groups with at least 50 listings
+  filter(
+    n() >= 50,
+    .by = c(city, room)
+  ) |>
+  # Calculate the relative price index using local currency
+  mutate(
+    rpi = price_local / median(price_local),
+    .by = c(city, room)
+  ) |>
+  # Exclude listings with missing or invalid spatial information
+  filter(
+    is.finite(latitude),
+    is.finite(longitude),
+    !is.na(area_id),
+    !is.na(neighbourhood_cleansed)
+  ) |>
+  # Calculate the distance to the nearest reference station
+  group_by(city) |>
+  group_modify(function(d, key) {
+    refs <- filter(
+      stations,
+      city == as.character(key$city)
+    )
+
+    distances <- lapply(seq_len(nrow(refs)), function(i) {
+      distance_km(
+        d$latitude,
+        d$longitude,
+        refs$lat[i],
+        refs$lon[i]
+      )
+    })
+
+    mutate(d, km = do.call(pmin, distances))
+  }) |>
+  ungroup() |>
+  # Calculate neighbourhood-level median distance and RPI
+  summarise(
+    n = n(),
+    distance = median(km),
+    rpi = median(rpi),
+    .by = c(city, room, area_id, neighbourhood_cleansed)
+  ) |>
+  # Retain neighbourhood-room type groups with sufficient listings
+  filter(n >= 20)
+
+# Extract neighbourhood-level data for London
+london_a3 <- filter(a3, city == "London")
+
+# Identify candidate neighbourhoods under the reference criteria
+candidates <- london_a3 |>
+  filter(
+    room == rooms[1],
+    distance <= 5,
+    rpi <= 1
+  ) |>
+  arrange(distance)
+
+# Load London neighbourhood boundaries
+borders <- st_read(
+  file.path(data_dir, "clean", "neighbourhoods.geojson"),
+  quiet = TRUE
+) |>
+  filter(city == "london")
+```
+
+## Figure 3. Distance and relative prices in Tokyo and London
+
+**Interaction**
+
+Each point represents a neighbourhood and room type combination. The horizontal axis shows the median distance to the nearest reference station. The vertical axis shows the median relative price index (RPI).
+
+The dashed horizontal line at 1.00 represents the corresponding city and room type price baseline.
+
+Hover over a point to view the neighbourhood name, room type, median distance, median RPI and number of listings.
+
+```{r a3-scatter}
+# Calculate Pearson correlations for entire homes in each city
+a3_pearson <- a3 |>
+  filter(room == rooms[1]) |>
+  summarise(
+    r = cor(distance, rpi, method = "pearson"),
+    .by = city
+  )
+
+# Prepare neighbourhood-level data and tooltip information
+area_points <- a3 |>
+  mutate(
+    city = factor(
+      unname(city_labels[as.character(city)]),
+      levels = unname(city_labels[cities])
+    ),
+    room = factor(
+      unname(room_labels[as.character(room)]),
+      levels = unname(room_labels[rooms])
+    ),
+    tip = sprintf(
+      "%s · %s<br>%s · 2 guests<br>Median distance: %.2f km<br>Relative price index: %.2f<br>Listings: %s",
+      city,
+      escape(neighbourhood_cleansed),
+      room,
+      distance,
+      rpi,
+      comma(n)
+    )
+  )
+
+# Create a scatter plot of distance and relative prices
+chart <- ggplot(
+  area_points,
+  aes(distance, rpi, color = room, shape = room)
+) +
+  # Add a horizontal reference line at RPI = 1
+  geom_hline(
+    yintercept = 1,
+    linetype = "dashed",
+    color = "#5d6463"
+  ) +
+  # Represent each neighbourhood-room type combination
+  geom_point(
+    aes(text = tip),
+    alpha = 0.78,
+    size = 2.5
+  ) +
+  # Display Tokyo and London in separate panels
+  facet_wrap(
+    vars(city),
+    nrow = 1
+  ) +
+  # Configure the relative price index axis
+  scale_y_continuous(
+    breaks = seq(0.5, 2, by = 0.25),
+    labels = label_number()
+  ) +
+  # Apply the predefined room type colors
+  scale_color_manual(
+    values = setNames(
+      unname(room_colors[rooms]),
+      unname(room_labels[rooms])
+    )
+  ) +
+  # Configure axis and legend labels
+  labs(
+    x = "Median distance to the nearest reference station (km)",
+    y = "Relative price index",
+    color = NULL,
+    shape = NULL
+  )
+
+# Convert the ggplot chart into an interactive Plotly chart
+comparison_chart <- plotly::ggplotly(
+  chart,
+  tooltip = "text",
+  height = 390
+) |>
+  plotly::layout(
+    margin = list(l = 70)
+  )
+
+# Display the interactive scatter plot
+chart_tools(comparison_chart)
+```
+
+## Figure 4. Find London neighbourhoods within your distance and price limits
+
+**Interaction**
+
+Select a room type and set upper limits for the neighbourhood's median distance to the nearest reference station and median relative price index (RPI). The RPI cap is displayed as a percentage above or below the London median for the selected room type, with 1.00 corresponding to the London median.
+
+Blue represents neighbourhood median prices below the London median for the selected room type. Cream represents prices near the median, while warm colours represent prices above the median. Grey indicates insufficient data.
+
+Neighbourhoods that meet both criteria are highlighted. Other neighbourhoods with sufficient data are faded.
+
+Clicking on a neighbourhood displays its median distance, median RPI and number of listings.
+
+```{r a3-map}
+# Define RPI breakpoints and corresponding color positions
+rpi_ticks <- c(0.50, 0.67, 0.83, 1.00, 1.20, 1.50)
+
+color_positions <- seq(
+  0, 1,
+  length.out = length(rpi_ticks)
+)
+
+# Create a continuous color scale for relative prices
+rpi_colors <- leaflet::colorNumeric(
+  unname(palette[c(
+    "blue", "medium_blue", "cyan",
+    "cream", "orange", "coral"
+  )]),
+  domain = c(0, 1),
+  na.color = "#d9dfe5"
+)
+
+# Generate colors for the map legend
+legend_scale <- rpi_colors(
+  seq(0, 1, length.out = 41)
+)
+
+# Construct the custom RPI legend
+rpi_legend <- htmltools::tags$div(
+  htmltools::tags$strong("Median price vs. London median"),
+
+  htmltools::tags$div(
+    class = "rpi-scale",
+    `aria-hidden` = "true",
+    style = paste0(
+      "background: linear-gradient(to right, ",
+      paste(legend_scale, collapse = ", "),
+      ")"
+    )
+  ),
+
+  htmltools::tags$div(
+    class = "rpi-ticks",
+    lapply(
+      c("−50%", "−33%", "−17%", "0%", "+20%", "+50%"),
+      htmltools::tags$span
+    )
+  ),
+
+  htmltools::tags$div(
+    class = "rpi-no-sample",
+    htmltools::tags$span(
+      class = "rpi-swatch",
+      `aria-hidden` = "true"
+    ),
+    "Insufficient data"
+  )
+)
+
+# Prepare neighbourhood-level data and assign fill colors
+map_rows <- london_a3 |>
+  select(area_id, room, distance, rpi, n) |>
+  mutate(
+    room = as.character(room),
+    fill = rpi_colors(
+      approx(
+        rpi_ticks,
+        color_positions,
+        xout = rpi,
+        rule = 2
+      )$y
+    )
+  )
+
+# Associate neighbourhood names with spatial identifiers
+map_names <- setNames(
+  borders$neighbourhood,
+  borders$area_id
+)
+
+# Extract the geographical extent of London
+map_bounds <- st_bbox(borders)
+
+# Merge shared boundaries to avoid overlapping borders
+community_edges <- st_geometry(borders) |>
+  st_transform(27700) |>
+  st_boundary() |>
+  st_union() |>
+  st_transform(4326)
+
+# Select London's reference railway stations
+refs <- filter(stations, city == "London")
+
+# Initialize the interactive Leaflet map
+map <- leaflet::leaflet(
+  height = 480,
+  options = leaflet::leafletOptions(
+    scrollWheelZoom = FALSE
+  )
+) |>
+  # Add neighbourhood polygons
+  leaflet::addPolygons(
+    data = borders,
+    layerId = ~area_id,
+    group = "communities",
+    stroke = FALSE,
+    smoothFactor = 0,
+    fillColor = "#e5e9ee",
+    fillOpacity = 0.9
+  ) |>
+  # Add shared neighbourhood boundaries
+  leaflet::addPolylines(
+    data = community_edges,
+    layerId = "community-edges",
+    color = "#FFFFFF",
+    opacity = 0.92,
+    weight = 1.15,
+    smoothFactor = 0,
+    options = leaflet::pathOptions(
+      interactive = FALSE
+    )
+  ) |>
+  # Mark the reference railway stations
+  leaflet::addCircleMarkers(
+    data = refs,
+    lng = ~lon,
+    lat = ~lat,
+    radius = 5,
+    color = palette[["blue"]],
+    fillColor = "white",
+    fillOpacity = 1,
+    weight = 2,
+    label = ~paste("Reference station:", station)
+  ) |>
+  # Fit the initial map view to London
+  leaflet::fitBounds(
+    unname(map_bounds["xmin"]),
+    unname(map_bounds["ymin"]),
+    unname(map_bounds["xmax"]),
+    unname(map_bounds["ymax"])
+  ) |>
+  # Add the custom color legend
+  leaflet::addControl(
+    html = as.character(rpi_legend),
+    position = "bottomright",
+    className = "info legend rpi-map-legend",
+    layerId = "rpi-map-legend"
+  )
+
+# Implement interactive neighbourhood filtering
+htmlwidgets::onRender(
+  map,
+  "function(el, x, data) {
+
+    // Prevent duplicate interaction panels
+    if (el.previousElementSibling &&
+        el.previousElementSibling.classList.contains('interaction-panel')) return;
+
+    const map = this;
+
+    // Retrieve neighbourhood polygon layers
+    const layers = Object.keys(data.names).map(key => [
+      key,
+      map.layerManager.getLayer('shape', key)
+    ]);
+
+    // Define room type options
+    const choices = data.rooms.map(value => ({
+      value: value,
+      label: data.roomLabels[value]
+    }));
+
+    // Index data by room type and neighbourhood
+    const rows = new Map(
+      data.rows.map(row => [
+        row.room + '|' + row.area_id, row
+      ])
+    );
+
+    // Create room type, distance and price controls
+    window.partELondonControls(el, [
+      {
+        key: 'room',
+        label: 'Room type (2 guests)',
+        choices: choices,
+        value: data.rooms[0]
+      },
+      {
+        key: 'distance',
+        label: 'Maximum median distance',
+        separator: ': ',
+        min: 1,
+        max: 25,
+        step: 0.5,
+        value: 3,
+        unit: ' km'
+      },
+      {
+        key: 'price',
+        label: 'Median RPI cap',
+        separator: ': ',
+        min: 0.5,
+        max: 2,
+        step: 0.05,
+        value: 1,
+
+        // Express the price limit relative to the London median
+        format: function(value) {
+          const change = Math.round((Number(value) - 1) * 100);
+
+          if (change === 0) {
+            return 'at the London median';
+          }
+
+          return Math.abs(change) + '% ' +
+            (change > 0 ? 'above' : 'below') +
+            ' the London median';
+        }
+      }
+    ], function(values, summary) {
+
+      const matches = [];
+      map.closePopup();
+
+      // Evaluate each neighbourhood against the selected limits
+      layers.forEach(function([key, layer]) {
+
+        const row = rows.get(values.room + '|' + key);
+
+        const pass = row &&
+          row.distance <= Number(values.distance) &&
+          row.rpi <= Number(values.price);
+
+        const label = data.names[key] || key;
+
+        if (pass) matches.push(label);
+
+        // Highlight matching neighbourhoods and fade other areas
+        layer.setStyle({
+          fillColor: row ? row.fill : '#d9dfe5',
+          fillOpacity: pass ? 0.98 : (row ? 0.13 : 0.50)
+        });
+
+        // Construct neighbourhood popup content
+        const detail = document.createElement('div');
+        const heading = document.createElement('strong');
+
+        heading.textContent = label;
+        detail.append(heading);
+
+        // Display statistics for the selected room type
+        const fields = row ? [
+          'Median distance: ' + row.distance.toFixed(2) + ' km',
+          'Median RPI: ' + row.rpi.toFixed(2),
+          'Listings: ' + row.n.toLocaleString('en-GB')
+        ] : ['Insufficient data for this room type'];
+
+        fields.forEach(function(text) {
+          const line = document.createElement('div');
+          line.textContent = text;
+          detail.append(line);
+        });
+
+        // Update or create the neighbourhood popup
+        if (layer.getPopup()) {
+          layer.setPopupContent(detail);
+        } else {
+          layer.bindPopup(detail);
+        }
+      });
+
+      // Display the number and names of matching neighbourhoods
+      summary.textContent = matches.length
+        ? matches.length + ' matching ' +
+          (matches.length === 1
+            ? 'neighbourhood: '
+            : 'neighbourhoods: ') +
+          matches.slice(0, 5).join(', ') +
+          (matches.length > 5 ? ', and more.' : '.')
+        : 'No matching neighbourhoods. Try increasing the maximum median distance or median RPI cap.';
+    });
+  }",
+
+  # Pass neighbourhood data and room type labels to JavaScript
+  data = list(
+    rooms = rooms,
+    roomLabels = as.list(room_labels),
+    names = as.list(map_names),
+    rows = jsonlite::toJSON(map_rows, digits = NA) |>
+      jsonlite::fromJSON(simplifyVector = FALSE)
+  )
+)
+```
+
+The coordinates of the three London reference stations are approximate locations. The Tokyo reference stations are consistent with those used in Task A3.
+
+# Task 3. Washer Availability and Local Price Comparison
+
+## Task Abstraction
+
+Part B identified that homes with a washer listed tend to have higher median listing prices in most comparable groups in Tokyo.
+
+This task examines whether the same pattern exists in London. It also compares prices for homes in the same neighbourhood and bedroom category by whether a washer is listed.
+
+## Data Selection and Processing
+
+The analysis focuses on entire homes with a maximum capacity of two guests in Tokyo and London. Listings with missing area identifiers, bedroom counts or washer information are excluded. Listings with missing or non-finite JPY prices are also excluded.
+
+Listings are grouped by city, neighbourhood and number of bedrooms. Each group is divided into two categories: washer listed and washer not listed.
+
+A minimum of five listings is required for each category. Groups that do not meet this requirement are excluded.
+
+The median nightly listing price is calculated for each category. The relative price gap is calculated as:
+
+$$
+G = \frac{M_w - M_n}{M_n} \times 100\%
+$$
+
+where $M_w$ is the median price of homes with a washer listed and $M_n$ is the median price of homes without a washer listed.
+
+The proportion of comparable groups with a positive price gap is calculated for each city and bedroom count.
+
+The London price comparison uses the 25th, 50th and 75th percentiles of nightly listing prices in GBP.
+
+"Washer not listed" indicates that a washer is not mentioned in the amenities list.
+
+```{r b2-data, include=FALSE}
+# Prepare comparable groups for washer-related price analysis
+pairs <- listings |>
+  # Select entire homes for two guests with valid information
+  filter(
+    room == rooms[1],
+    accommodates == 2,
+    !is.na(area_id),
+    !is.na(bedrooms),
+    !is.na(has_washer),
+    is.finite(price_jpy)
+  ) |>
+  # Calculate listing counts and price statistics
+  summarise(
+    n = n(),
+    price = median(price_jpy),
+    local_median = median(price_local),
+    p25 = quantile(price_local, 0.25),
+    p75 = quantile(price_local, 0.75),
+    .by = c(
+      city,
+      area_id,
+      neighbourhood_cleansed,
+      bedrooms,
+      has_washer
+    )
+  ) |>
+  # Place both washer categories in the same row
+  tidyr::pivot_wider(
+    names_from = has_washer,
+    values_from = c(
+      n,
+      price,
+      local_median,
+      p25,
+      p75
+    )
+  ) |>
+  # Retain groups with at least five listings in each category
+  filter(
+    n_TRUE >= 5,
+    n_FALSE >= 5
+  ) |>
+  # Calculate the relative difference in median listing prices
+  mutate(
+    relative_gap = round(price_TRUE / price_FALSE - 1, 12)
+  )
+
+# Calculate the proportion of groups with positive price gaps
+b2_counts <- pairs |>
+  summarise(
+    higher = sum(relative_gap > 0),
+    total = n(),
+    .by = c(city, bedrooms)
+  ) |>
+  mutate(
+    share = higher / total
+  )
+
+# Define available bedroom options
+bedroom_options <- sort(unique(pairs$bedrooms))
+
+# Use one bedroom as the default option when available
+default_bedrooms <- if (1 %in% bedroom_options) {
+  1
+} else {
+  first(bedroom_options)
+}
+
+# Format relative price gaps as percentages
+format_gap <- function(x) {
+  sprintf("%+.1f%%", 100 * x)
+}
+```
+
+## Figure 5. In how many neighbourhoods are washer-listed homes more expensive?
+
+**Interaction**
+
+Each tile represents a comparable group defined by neighbourhood and bedroom count.
+
+Orange indicates a higher median listing price for homes with a washer listed. Blue indicates a lower median listing price. Grey indicates equal median prices.
+
+Tiles in each row are arranged in descending order of relative price gaps. The proportion of groups with positive price gaps is displayed on the right.
+
+Hovering over or clicking a tile displays the neighbourhood name, relative price gap, median listing prices and sample sizes for both washer categories.
+
+```{r b2-unit}
+# Define HTML tags and bedroom labels
+tags <- htmltools::tags
+
+bedroom_label <- function(n) {
+  paste(n, ifelse(n == 1, "bedroom", "bedrooms"))
+}
+
+# Generate unit chart rows for each bedroom count
+b2_strip_rows <- lapply(bedroom_options, function(bedroom) {
+
+  # Generate a separate row for each city
+  city_rows <- lapply(cities, function(city_name) {
+
+    # Sort comparable groups by relative price gap
+    d <- filter(
+      pairs,
+      city == city_name,
+      bedrooms == bedroom
+    ) |>
+      arrange(desc(relative_gap), neighbourhood_cleansed)
+
+    # Extract the number and proportion of positive price gaps
+    summary <- filter(
+      b2_counts,
+      city == city_name,
+      bedrooms == bedroom
+    )
+
+    # Create one tile for each comparable group
+    tiles <- lapply(seq_len(nrow(d)), function(i) {
+
+      # Generate detailed information for tile interactions
+      note <- sprintf(
+        "%s · %s · %s | Price gap: %s | Washer listed: %s (%d listings); washer not listed: %s (%d listings)",
+        city_labels[[city_name]],
+        d$neighbourhood_cleansed[i],
+        bedroom_label(bedroom),
+        format_gap(d$relative_gap[i]),
+        format_jpy(d$price_TRUE[i]),
+        d$n_TRUE[i],
+        format_jpy(d$price_FALSE[i]),
+        d$n_FALSE[i]
+      )
+
+      # Classify each group according to its relative price gap
+      type <- if (d$relative_gap[i] > 0) {
+        "higher"
+      } else if (d$relative_gap[i] < 0) {
+        "lower"
+      } else {
+        "equal"
+      }
+
+      # Create an interactive tile
+      tags$button(
+        type = "button",
+        class = paste("washer-tile", type),
+        `aria-label` = note,
+        `data-summary` = note
+      )
+    })
+
+    # Construct the city row with tiles and summary statistics
+    tags$div(
+      class = "washer-unit-row",
+
+      tags$span(city_labels[[city_name]]),
+
+      tags$div(
+        class = "washer-unit-strip",
+        style = paste0(
+          "grid-template-columns: repeat(",
+          max(b2_counts$total),
+          ", minmax(0,1fr))"
+        ),
+        tiles
+      ),
+
+      tags$span(
+        class = "washer-unit-count",
+        sprintf(
+          "%d/%d · %.1f%%",
+          summary$higher,
+          summary$total,
+          summary$share * 100
+        )
+      )
+    )
+  })
+
+  # Combine city rows within each bedroom category
+  tags$div(
+    class = "washer-unit-bedroom",
+    tags$h4(bedroom_label(bedroom)),
+    city_rows
+  )
+})
+
+# Assemble the unit chart and its interactive components
+htmltools::tagList(
+
+  tags$div(
+    id = "washer-unit-chart",
+
+    # Create the color legend
+    tags$div(
+      class = "washer-unit-legend",
+
+      tags$span(
+        tags$i(class = "higher"),
+        "Washer-listed homes cost more"
+      ),
+
+      tags$span(
+        tags$i(class = "lower"),
+        "Washer-listed homes cost less"
+      ),
+
+      # Display the equal-price category when applicable
+      if (any(pairs$relative_gap == 0)) {
+        tags$span(
+          tags$i(class = "equal"),
+          "Same price"
+        )
+      }
+    ),
+
+    # Display all bedroom categories and city rows
+    b2_strip_rows,
+
+    # Create a dynamic detail panel
+    tags$div(
+      class = "interaction-summary washer-unit-detail",
+      `aria-live` = "polite",
+      if (!identical(knitr::opts_current$get("show_interaction_hints"), FALSE)) {
+        "Select a tile to see both median prices and listing counts for that neighbourhood."
+      }
+    )
+  ),
+
+  # Implement tile interactions using JavaScript
+  tags$script(htmltools::HTML("
+    (() => {
+
+      // Locate the chart and its detail panel
+      const chart = document.getElementById('washer-unit-chart');
+      const detail = chart.querySelector('.washer-unit-detail');
+
+      // Display detailed information for the selected tile
+      const show = event => {
+        detail.textContent = event.currentTarget.dataset.summary;
+      };
+
+      // Enable hover, keyboard focus and click interactions
+      chart.querySelectorAll('.washer-tile').forEach(tile => {
+        ['pointerenter', 'focus', 'click'].forEach(type =>
+          tile.addEventListener(type, show)
+        );
+      });
+
+    })();
+  "))
+)
+```
+
+## Figure 6. Compare nightly prices in a London neighbourhood
+
+**Interaction**
+
+The chart provides three interactive controls: bedroom count, neighbourhood and reference price.
+
+The two horizontal bands represent the middle 50% of nightly listing prices in GBP for the two washer categories. The dots indicate median prices. The number of listings is displayed on the left.
+
+The vertical dashed line represents the selected reference price. The summary indicates whether this price falls below, within or above each price range.
+
+The available neighbourhoods update with the bedroom count. All neighbourhoods and bedroom categories use the same price axis and reference price range, so the same nightly price appears at the same position across selections.
+
+```{r b2-benchmark}
+# Extract comparable price statistics for London
+london_benchmarks <- pairs |>
+  filter(city == "London") |>
+  arrange(bedrooms, neighbourhood_cleansed) |>
+  select(
+    area_id,
+    neighbourhood_cleansed,
+    bedrooms,
+    starts_with("p25_"),
+    starts_with("p75_"),
+    local_median_TRUE,
+    local_median_FALSE,
+    n_TRUE,
+    n_FALSE
+  )
+
+# Define available bedroom options
+benchmark_bedrooms <- sort(unique(london_benchmarks$bedrooms))
+
+# Use common price limits and tick marks covering all displayed quartiles.
+benchmark_quartiles <- unlist(
+  select(london_benchmarks, starts_with("p25_"), starts_with("p75_")),
+  use.names = FALSE
+)
+benchmark_ticks <- pretty(range(benchmark_quartiles), n = 6)
+benchmark_range <- range(benchmark_ticks)
+
+# Select the default bedroom count
+benchmark_initial <- filter(
+  london_benchmarks,
+  bedrooms == default_bedrooms
+)
+
+# Use Haringey as the default neighbourhood when available
+if ("Haringey" %in% benchmark_initial$neighbourhood_cleansed) {
+  benchmark_initial <- filter(
+    benchmark_initial,
+    neighbourhood_cleansed == "Haringey"
+  )
+}
+
+benchmark_initial <- slice_head(benchmark_initial, n = 1)
+
+# Define washer category labels and colors
+benchmark_labels <- c(
+  "Washer listed",
+  "Washer not listed"
+)
+
+benchmark_colours <- unname(palette[c("orange", "blue")])
+
+# Initialize the interactive price benchmarking chart
+benchmark_chart <- plotly::plot_ly(height = 310)
+
+# Add a price interval and median marker for each washer category
+for (i in seq_along(benchmark_labels)) {
+
+  suffix <- c("TRUE", "FALSE")[i]
+  d <- benchmark_initial
+
+  # Extract the lower quartile, median and upper quartile
+  prices <- c(
+    d[[paste0("p25_", suffix)]],
+    d[[paste0("local_median_", suffix)]],
+    d[[paste0("p75_", suffix)]]
+  )
+
+  benchmark_chart <- plotly::add_trace(
+    benchmark_chart,
+    type = "scatter",
+    mode = "lines+markers",
+    x = prices,
+    y = rep(i, 3),
+    name = benchmark_labels[i],
+    showlegend = FALSE,
+    hoverinfo = "text",
+    line = list(
+      color = scales::alpha(benchmark_colours[i], 0.52),
+      width = 10
+    ),
+    marker = list(
+      color = benchmark_colours[i],
+      size = c(0, 15, 0)
+    )
+  )
+}
+
+# Configure axes and chart layout
+benchmark_chart <- plotly::layout(
+  benchmark_chart,
+  xaxis = list(
+    title = "Nightly listing price (GBP)",
+    range = benchmark_range,
+    fixedrange = TRUE,
+    tickmode = "array",
+    tickvals = benchmark_ticks,
+    tickprefix = "£",
+    tickformat = ",.0f",
+    zeroline = FALSE
+  ),
+  yaxis = list(
+    title = "",
+    range = c(2.5, 0.5),
+    tickmode = "array",
+    tickvals = 1:2,
+    ticktext = benchmark_labels,
+    showgrid = FALSE,
+    zeroline = FALSE
+  ),
+  margin = list(l = 142, r = 24, t = 45, b = 67),
+  hovermode = "closest"
+)
+
+# Implement interactive price benchmarking
+htmlwidgets::onRender(
+  chart_tools(benchmark_chart),
+  "function(el, x, data) {
+
+    // Prevent duplicate interaction panels
+    if (el.previousElementSibling &&
+        el.previousElementSibling.classList.contains('interaction-panel')) return;
+
+    // Define GBP currency formatting
+    const gbp = new Intl.NumberFormat('en-GB', {
+      style: 'currency',
+      currency: 'GBP'
+    });
+
+    const labels = data.labels;
+
+    // Extract neighbourhoods for the initial bedroom count
+    const initialRows = data.rows.filter(
+      row => row.bedrooms === data.initialBedrooms
+    );
+
+    // Generate neighbourhood selection options
+    const choicesFor = rows => rows.map(row => ({
+      value: row.area_id,
+      label: row.neighbourhood_cleansed
+    }));
+
+    let visibleBedrooms = data.initialBedrooms;
+
+    // Create bedroom, neighbourhood and reference price controls
+    window.partELondonControls(el, [
+      {
+        key: 'bedrooms',
+        label: 'Bedrooms',
+        choices: data.bedrooms.map(n => ({
+          value: String(n),
+          label: n + (n === 1 ? ' bedroom' : ' bedrooms')
+        })),
+        value: String(data.initialBedrooms)
+      },
+      {
+        key: 'area',
+        label: 'London neighbourhood',
+        choices: choicesFor(initialRows),
+        value: data.initialArea
+      },
+      {
+        key: 'reference',
+        label: 'Reference price',
+        separator: ': ',
+        min: data.priceRange[0],
+        max: data.priceRange[1],
+        step: 5,
+        value: 150,
+        unit: '',
+        format: value => gbp.format(Number(value)) + ' per night'
+      }
+    ], function(values, summary, inputs) {
+
+      // Filter neighbourhoods by the selected bedroom count
+      const bedrooms = Number(values.bedrooms);
+
+      const areas = data.rows.filter(
+        row => row.bedrooms === bedrooms
+      );
+
+      // Update neighbourhood options when the bedroom count changes
+      if (bedrooms !== visibleBedrooms) {
+
+        visibleBedrooms = bedrooms;
+
+        const oldArea = inputs.area.value;
+
+        inputs.area.replaceChildren(
+          ...choicesFor(areas).map(
+            c => new Option(c.label, c.value)
+          )
+        );
+
+        // Retain the previous neighbourhood when possible
+        const available =
+          areas.find(row => row.area_id === oldArea) ||
+          areas.find(row => row.area_id === data.initialArea) ||
+          areas[0];
+
+        inputs.area.value = available.area_id;
+      }
+
+      // Retrieve price statistics for the selected neighbourhood
+      const row = areas.find(
+        d => d.area_id === inputs.area.value
+      );
+
+      if (!row) return;
+
+      // Extract the price intervals and medians for both categories
+      const bands = ['TRUE', 'FALSE'].map(suffix => ({
+        low: row['p25_' + suffix],
+        middle: row['local_median_' + suffix],
+        high: row['p75_' + suffix],
+        n: row['n_' + suffix]
+      }));
+
+      const reference = Number(inputs.reference.value);
+
+      // Compare the reference price with each interquartile range
+      const comparison = bands.map((band, i) => {
+
+        const position = reference < band.low
+          ? 'below the range'
+          : reference > band.high
+            ? 'above the range'
+            : 'within the range';
+
+        return labels[i] + ': ' + position +
+          ' (median ' + gbp.format(band.middle) + ')';
+      });
+
+      // Display the dynamic price comparison summary
+      summary.textContent =
+        row.neighbourhood_cleansed + ' | ' +
+        gbp.format(reference) +
+        ' per night → ' +
+        comparison.join('; ') + '.';
+
+      // Generate detailed hover information
+      const tips = bands.map((band, i) => {
+
+        const tip = labels[i] +
+          '<br>Middle 50%: ' +
+          gbp.format(band.low) + '–' +
+          gbp.format(band.high) +
+          '<br>Median: ' +
+          gbp.format(band.middle) +
+          '<br>Listings: ' +
+          band.n.toLocaleString('en-US');
+
+        return [tip, tip, tip];
+      });
+
+      // Update price intervals, labels and the reference price line
+      Plotly.Fx.unhover(el);
+
+      Plotly.update(el, {
+        x: bands.map(b => [
+          b.low,
+          b.middle,
+          b.high
+        ]),
+        text: tips
+      }, {
+        'yaxis.ticktext': bands.map((band, i) =>
+          labels[i] + '<br>' +
+          band.n.toLocaleString('en-US') +
+          ' listings'
+        ),
+
+        // Draw the vertical reference price line
+        shapes: [{
+          type: 'line',
+          xref: 'x',
+          yref: 'paper',
+          x0: reference,
+          x1: reference,
+          y0: 0,
+          y1: 1,
+          line: {
+            color: '#45586a',
+            width: 1.4,
+            dash: 'dash'
+          },
+          layer: 'below'
+        }],
+
+        // Display the reference price above the chart
+        annotations: [{
+          xref: 'x',
+          yref: 'paper',
+          x: reference,
+          y: 1.05,
+          text: gbp.format(reference),
+          showarrow: false,
+          font: {
+            color: '#45586a',
+            size: 13
+          }
+        }]
+      });
+    });
+  }",
+
+  # Pass benchmarking data and default options to JavaScript
+  data = list(
+    bedrooms = benchmark_bedrooms,
+    initialBedrooms = default_bedrooms,
+    initialArea = benchmark_initial$area_id[[1]],
+    labels = benchmark_labels,
+    priceRange = benchmark_range,
+    rows = jsonlite::toJSON(london_benchmarks, digits = NA) |>
+      jsonlite::fromJSON(simplifyVector = FALSE)
+  )
+)
+```

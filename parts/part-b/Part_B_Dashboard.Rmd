@@ -1,0 +1,163 @@
+---
+title: "Li Kexin 2430025021"
+output:
+  flexdashboard::flex_dashboard:
+    orientation: rows
+    vertical_layout: scroll
+    theme: cosmo
+    self_contained: true
+    source_code: embed
+params:
+  minimum_area_n: 20
+  minimum_group_n: 5
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE,message=FALSE,warning=FALSE,out.width="100%",fig.align="center")
+source("R/analyse.R",local=TRUE,encoding="UTF-8")
+source("R/q1_spatial.R",local=TRUE,encoding="UTF-8")
+b<-run_part_b(minimum_area_n=params$minimum_area_n,minimum_group_n=params$minimum_group_n)
+num<-function(x) format(round(x),big.mark=",",trim=TRUE,scientific=FALSE)
+pct<-function(x) sprintf("%.1f%%",100*x)
+tab<-function(x) knitr::kable(x,format="html",row.names=FALSE,digits=2)
+areas<-b$areas$table
+ranked<-areas |> filter(shown) |> arrange(desc(median))
+w<-b$washer$shown
+m<-b$model$diagnostics
+q1 <- q1_prepare(b$base,areas,sf::st_read("data/tokyo_neighbourhoods.geojson",quiet=TRUE),
+                 params$minimum_area_n,params$minimum_group_n)
+q1_price <- function(area,bedroom,equipment) q1_value(q1,area,bedroom,equipment)
+q1_count <- function(area,bedroom,equipment) q1_value(q1,area,bedroom,equipment,"n")
+source("R/q2_equipment.R",local=TRUE,encoding="UTF-8")
+q2 <- q2_prepare(b$base,params$minimum_area_n,params$minimum_group_n)
+q2_kitchen <- q2 |> filter(equipment=="Kitchen")
+q2_washer <- q2 |> filter(equipment=="Washer")
+q2_largest <- q2 |> slice_max(pct,n=1,with_ties=FALSE)
+# Use the original model neighbourhood support table, retaining the same threshold, complete cases and included areas.
+area_high <- readr::read_csv("tables/task08_area_support.csv",show_col_types=FALSE) |>
+  filter(in_model) |>
+  mutate(share=high/n) |>
+  arrange(share,neighbourhood_cleansed)
+stopifnot(sum(area_high$n)==m$fit_n,nrow(area_high)==m$areas,
+          all(area_high$high<=area_high$n))
+overall_high <- sum(area_high$high)/sum(area_high$n)
+area_high$label <- factor(area_high$neighbourhood_cleansed,
+                         levels=area_high$neighbourhood_cleansed)
+# Colours compare each neighbourhood share with the pooled model-sample share.
+area_chart <- ggplot(area_high,aes(x=share,y=label)) +
+  geom_col(aes(fill=if_else(share > overall_high,"Above reference","At or below reference")),width=.65) +
+  scale_fill_manual(values=c("Above reference"="#F8924C","At or below reference"="#83C7DC"),name=NULL) +
+  geom_vline(xintercept=overall_high,linetype="dashed",colour="#EF6F6C") +
+  geom_text(aes(label=paste0(scales::percent(share,accuracy=.1),
+                            " (",high,"/",n,")")),
+            hjust=-.12,size=3.4,colour="#2E5D87") +
+  scale_x_continuous(limits=c(0,1),breaks=seq(0,1,.2),
+                     labels=scales::label_percent(),expand=expansion(mult=c(0,.02))) +
+  labs(title="Observed high-price share by neighbourhood",
+       subtitle=paste0("Same model sample: n=",m$fit_n," | High price > JPY ",m$q75),
+       x="Observed high-price share",y=NULL,
+       caption=paste0("Labels: share (high-price listings / all listings).
+Dashed line: model-sample share = ",
+                      scales::percent(overall_high,accuracy=.1),
+                      ". Unadjusted descriptive proportions.")) + b_theme()
+area_high_top <- area_high |> slice_max(share,n=1,with_ties=FALSE)
+area_high_bottom <- area_high |> slice_min(share,n=1,with_ties=FALSE)
+area_high_reference <- area_high |> filter(neighbourhood_cleansed==m$reference_area)
+```
+
+<style>
+.navbar-brand { display:none!important; }
+
+.chart-stage { overflow:auto; min-width:0; }
+.q1-map-view .leaflet { height:540px!important; min-height:540px!important; flex:none!important; width:100%!important; }
+.dashboard-row > .chart-wrapper { min-width:0!important; width:0!important; flex:1 1 0!important; }
+.chart-stage .html-widget { max-width:100%; }
+.chart-stage img { max-width:100%; height:auto; }
+.chart-stage .q1-heatmap-view { width:100%; min-width:0; }
+.q2-dumbbell-panel { width:100%; min-width:0; }
+.q2-dumbbell-panel .html-widget { width:100%!important; max-width:100%!important; }
+</style>
+
+Li Kexin 2430025021
+=====================================
+
+Row {data-height=930}
+-------------------------------------
+
+### Neighbourhood × bedrooms × facility records {data-width=650}
+
+```{r heatmap}
+q1_heatmap(q1)
+```
+
+Row {#equipment-row data-height=1360}
+-------------------------------------
+
+### Kitchen / washer: paired median prices {data-width=650}
+
+```{r paired}
+q2_dumbbell(q2,params$minimum_group_n)
+```
+
+### Kitchen / washer: median price differences {data-width=650}
+
+```{r differences}
+q2_difference(q2) |> plotly::style(textposition="none") |> plotly::layout(height=1100)
+```
+
+Row {data-height=650}
+-------------------------------------
+
+### Observed high-price share by neighbourhood
+
+```{r high-share, fig.width=12, fig.height=9}
+print(area_chart)
+```
+
+### Adjusted high-price probability differences
+
+```{r adjusted, fig.width=12, fig.height=10}
+print(b$model$chart)
+```
+
+Li Kexin map
+=====================================
+
+### Geographic prices and facility records
+
+```{r map}
+q1_map(q1)
+```
+
+```{js, echo=FALSE}
+function fitDumbbells(){
+ document.querySelectorAll('.q2-dumbbell-panel .js-plotly-plot').forEach(function(p){
+  if(!p.layout || !p.data || !p.offsetWidth)return;
+  var width=p.parentElement.clientWidth;
+  if(!p._nativeDumbbell){
+   p._nativeDumbbell=true;
+   var layout=JSON.parse(JSON.stringify(p.layout));
+   layout.width=width;layout.autosize=false;layout.height=Math.round(layout.height*.6);
+   layout.margin={l:110,r:12,t:72,b:38};
+   layout.xaxis.domain=[0,.38];layout.xaxis2.domain=[.62,1];
+   ['xaxis','xaxis2','yaxis','yaxis2'].forEach(function(k){layout[k].tickfont.size=9;});
+   layout.annotations.forEach(function(a){if(a.font)a.font.size*=.6; if(a.yshift)a.yshift*=.6;});
+   layout.annotations[1].x=.19;layout.annotations[2].x=.81;
+   var title=typeof layout.title==='string'?layout.title:layout.title.text;
+   layout.title={text:title.replace(' within ','<br>within '),font:{size:12,color:'#2E5D87'},x:.5,xanchor:'center',y:.99};
+   if(layout.legend&&layout.legend.font)layout.legend.font.size*=.6;
+   var traces=p.data.map(function(t){var d=JSON.parse(JSON.stringify(t));if(d.textfont)d.textfont.size*=.6;if(d.marker&&typeof d.marker.size==='number')d.marker.size*=.6;return d;});
+   Plotly.react(p,traces,layout,p._context);
+  }else if(Math.abs(p.layout.width-width)>1){Plotly.relayout(p,{width:width});}
+ });
+}
+$(function(){setTimeout(fitDumbbells,800);});
+$(document).on('change','#q2-dumbbell-equipment',function(){setTimeout(fitDumbbells,120);});
+$(window).on('resize',function(){setTimeout(fitDumbbells,150);});
+$(document).on('shown.bs.tab',function(){
+ var t=$('.navbar-nav li.active a').first().text();
+ if(t){$('.navbar-brand').contents().filter(function(){return this.nodeType===3;}).first().replaceWith(t);document.title=t;}
+ setTimeout(function(){window.dispatchEvent(new Event('resize'));document.querySelectorAll('.leaflet').forEach(function(el){var w=HTMLWidgets.find('#'+el.id);if(w&&w.getMap)w.getMap().invalidateSize();});},100);
+});
+```
+

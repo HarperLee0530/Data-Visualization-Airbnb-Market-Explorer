@@ -1,0 +1,601 @@
+area_id,bedroom_key,equipment,n,median,neighbourhood,shown
+tokyo//Minato%20Ku,0,K+ W+,11,25555,Minato Ku,TRUE
+tokyo//Minato%20Ku,0,K+ W-,1,,Minato Ku,FALSE
+tokyo//Minato%20Ku,0,K- W+,2,,Minato Ku,FALSE
+tokyo//Minato%20Ku,0,K- W-,0,,Minato Ku,FALSE
+tokyo//Minato%20Ku,0,Unknown,0,,Minato Ku,FALSE
+tokyo//Minato%20Ku,1,K+ W+,154,31361.5,Minato Ku,TRUE
+tokyo//Minato%20Ku,1,K+ W-,4,,Minato Ku,FALSE
+tokyo//Minato%20Ku,1,K- W+,16,16960,Minato Ku,TRUE
+tokyo//Minato%20Ku,1,K- W-,4,,Minato Ku,FALSE
+tokyo//Minato%20Ku,1,Unknown,0,,Minato Ku,FALSE
+tokyo//Minato%20Ku,2,K+ W+,0,,Minato Ku,FALSE
+tokyo//Minato%20Ku,2,K+ W-,0,,Minato Ku,FALSE
+tokyo//Minato%20Ku,2,K- W+,0,,Minato Ku,FALSE
+tokyo//Minato%20Ku,2,K- W-,0,,Minato Ku,FALSE
+tokyo//Minato%20Ku,2,Unknown,0,,Minato Ku,FALSE
+tokyo//Minato%20Ku,3,K+ W+,0,,Minato Ku,FALSE
+tokyo//Minato%20Ku,3,K+ W-,0,,Minato Ku,FALSE
+tokyo//Minato%20Ku,3,K- W+,0,,Minato Ku,FALSE
+tokyo//Minato%20Ku,3,K- W-,0,,Minato Ku,FALSE
+tokyo//Minato%20Ku,3,Unknown,0,,Minato Ku,FALSE
+tokyo//Minato%20Ku,4,K+ W+,0,,Minato Ku,FALSE
+tokyo//Minato%20Ku,4,K+ W-,0,,Minato Ku,FALSE
+tokyo//Minato%20Ku,4,K- W+,0,,Minato Ku,FALSE
+tokyo//Minato%20Ku,4,K- W-,0,,Minato Ku,FALSE
+tokyo//Minato%20Ku,4,Unknown,0,,Minato Ku,FALSE
+tokyo//Shibuya%20Ku,0,K+ W+,52,19939.065000000002,Shibuya Ku,TRUE
+tokyo//Shibuya%20Ku,0,K+ W-,1,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,0,K- W+,8,25125,Shibuya Ku,TRUE
+tokyo//Shibuya%20Ku,0,K- W-,3,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,0,Unknown,0,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,1,K+ W+,386,19995.9,Shibuya Ku,TRUE
+tokyo//Shibuya%20Ku,1,K+ W-,37,22836.33,Shibuya Ku,TRUE
+tokyo//Shibuya%20Ku,1,K- W+,69,19799.9,Shibuya Ku,TRUE
+tokyo//Shibuya%20Ku,1,K- W-,19,22400,Shibuya Ku,TRUE
+tokyo//Shibuya%20Ku,1,Unknown,0,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,2,K+ W+,3,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,2,K+ W-,0,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,2,K- W+,0,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,2,K- W-,0,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,2,Unknown,0,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,3,K+ W+,0,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,3,K+ W-,0,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,3,K- W+,0,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,3,K- W-,0,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,3,Unknown,0,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,4,K+ W+,0,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,4,K+ W-,0,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,4,K- W+,0,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,4,K- W-,0,,Shibuya Ku,FALSE
+tokyo//Shibuya%20Ku,4,Unknown,0,,Shibuya Ku,FALSE
+tokyo//Chiyoda%20Ku,0,K+ W+,5,18624,Chiyoda Ku,TRUE
+tokyo//Chiyoda%20Ku,0,K+ W-,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,0,K- W+,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,0,K- W-,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,0,Unknown,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,1,K+ W+,21,17150,Chiyoda Ku,TRUE
+tokyo//Chiyoda%20Ku,1,K+ W-,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,1,K- W+,1,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,1,K- W-,5,40000,Chiyoda Ku,TRUE
+tokyo//Chiyoda%20Ku,1,Unknown,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,2,K+ W+,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,2,K+ W-,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,2,K- W+,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,2,K- W-,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,2,Unknown,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,3,K+ W+,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,3,K+ W-,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,3,K- W+,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,3,K- W-,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,3,Unknown,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,4,K+ W+,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,4,K+ W-,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,4,K- W+,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,4,K- W-,0,,Chiyoda Ku,FALSE
+tokyo//Chiyoda%20Ku,4,Unknown,0,,Chiyoda Ku,FALSE
+tokyo//Taito%20Ku,0,K+ W+,9,15900,Taito Ku,TRUE
+tokyo//Taito%20Ku,0,K+ W-,1,,Taito Ku,FALSE
+tokyo//Taito%20Ku,0,K- W+,1,,Taito Ku,FALSE
+tokyo//Taito%20Ku,0,K- W-,1,,Taito Ku,FALSE
+tokyo//Taito%20Ku,0,Unknown,0,,Taito Ku,FALSE
+tokyo//Taito%20Ku,1,K+ W+,246,18874.165,Taito Ku,TRUE
+tokyo//Taito%20Ku,1,K+ W-,27,15497,Taito Ku,TRUE
+tokyo//Taito%20Ku,1,K- W+,83,14808,Taito Ku,TRUE
+tokyo//Taito%20Ku,1,K- W-,42,20400,Taito Ku,TRUE
+tokyo//Taito%20Ku,1,Unknown,0,,Taito Ku,FALSE
+tokyo//Taito%20Ku,2,K+ W+,0,,Taito Ku,FALSE
+tokyo//Taito%20Ku,2,K+ W-,0,,Taito Ku,FALSE
+tokyo//Taito%20Ku,2,K- W+,0,,Taito Ku,FALSE
+tokyo//Taito%20Ku,2,K- W-,0,,Taito Ku,FALSE
+tokyo//Taito%20Ku,2,Unknown,0,,Taito Ku,FALSE
+tokyo//Taito%20Ku,3,K+ W+,0,,Taito Ku,FALSE
+tokyo//Taito%20Ku,3,K+ W-,0,,Taito Ku,FALSE
+tokyo//Taito%20Ku,3,K- W+,0,,Taito Ku,FALSE
+tokyo//Taito%20Ku,3,K- W-,0,,Taito Ku,FALSE
+tokyo//Taito%20Ku,3,Unknown,0,,Taito Ku,FALSE
+tokyo//Taito%20Ku,4,K+ W+,0,,Taito Ku,FALSE
+tokyo//Taito%20Ku,4,K+ W-,0,,Taito Ku,FALSE
+tokyo//Taito%20Ku,4,K- W+,0,,Taito Ku,FALSE
+tokyo//Taito%20Ku,4,K- W-,0,,Taito Ku,FALSE
+tokyo//Taito%20Ku,4,Unknown,0,,Taito Ku,FALSE
+tokyo//Shinjuku%20Ku,0,K+ W+,121,14588,Shinjuku Ku,TRUE
+tokyo//Shinjuku%20Ku,0,K+ W-,21,20709,Shinjuku Ku,TRUE
+tokyo//Shinjuku%20Ku,0,K- W+,19,19000,Shinjuku Ku,TRUE
+tokyo//Shinjuku%20Ku,0,K- W-,0,,Shinjuku Ku,FALSE
+tokyo//Shinjuku%20Ku,0,Unknown,0,,Shinjuku Ku,FALSE
+tokyo//Shinjuku%20Ku,1,K+ W+,805,18250,Shinjuku Ku,TRUE
+tokyo//Shinjuku%20Ku,1,K+ W-,65,16645,Shinjuku Ku,TRUE
+tokyo//Shinjuku%20Ku,1,K- W+,130,17976,Shinjuku Ku,TRUE
+tokyo//Shinjuku%20Ku,1,K- W-,63,21237,Shinjuku Ku,TRUE
+tokyo//Shinjuku%20Ku,1,Unknown,1,,Shinjuku Ku,FALSE
+tokyo//Shinjuku%20Ku,2,K+ W+,1,,Shinjuku Ku,FALSE
+tokyo//Shinjuku%20Ku,2,K+ W-,0,,Shinjuku Ku,FALSE
+tokyo//Shinjuku%20Ku,2,K- W+,0,,Shinjuku Ku,FALSE
+tokyo//Shinjuku%20Ku,2,K- W-,3,,Shinjuku Ku,FALSE
+tokyo//Shinjuku%20Ku,2,Unknown,0,,Shinjuku Ku,FALSE
+tokyo//Shinjuku%20Ku,3,K+ W+,0,,Shinjuku Ku,FALSE
+tokyo//Shinjuku%20Ku,3,K+ W-,0,,Shinjuku Ku,FALSE
+tokyo//Shinjuku%20Ku,3,K- W+,0,,Shinjuku Ku,FALSE
+tokyo//Shinjuku%20Ku,3,K- W-,0,,Shinjuku Ku,FALSE
+tokyo//Shinjuku%20Ku,3,Unknown,0,,Shinjuku Ku,FALSE
+tokyo//Shinjuku%20Ku,4,K+ W+,0,,Shinjuku Ku,FALSE
+tokyo//Shinjuku%20Ku,4,K+ W-,0,,Shinjuku Ku,FALSE
+tokyo//Shinjuku%20Ku,4,K- W+,0,,Shinjuku Ku,FALSE
+tokyo//Shinjuku%20Ku,4,K- W-,0,,Shinjuku Ku,FALSE
+tokyo//Shinjuku%20Ku,4,Unknown,0,,Shinjuku Ku,FALSE
+tokyo//Chuo%20Ku,0,K+ W+,3,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,0,K+ W-,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,0,K- W+,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,0,K- W-,4,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,0,Unknown,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,1,K+ W+,79,17500,Chuo Ku,TRUE
+tokyo//Chuo%20Ku,1,K+ W-,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,1,K- W+,1,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,1,K- W-,4,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,1,Unknown,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,2,K+ W+,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,2,K+ W-,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,2,K- W+,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,2,K- W-,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,2,Unknown,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,3,K+ W+,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,3,K+ W-,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,3,K- W+,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,3,K- W-,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,3,Unknown,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,4,K+ W+,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,4,K+ W-,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,4,K- W+,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,4,K- W-,0,,Chuo Ku,FALSE
+tokyo//Chuo%20Ku,4,Unknown,0,,Chuo Ku,FALSE
+tokyo//Meguro%20Ku,0,K+ W+,5,23159.1,Meguro Ku,TRUE
+tokyo//Meguro%20Ku,0,K+ W-,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,0,K- W+,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,0,K- W-,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,0,Unknown,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,1,K+ W+,7,17159.1,Meguro Ku,TRUE
+tokyo//Meguro%20Ku,1,K+ W-,1,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,1,K- W+,5,16500,Meguro Ku,TRUE
+tokyo//Meguro%20Ku,1,K- W-,1,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,1,Unknown,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,2,K+ W+,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,2,K+ W-,1,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,2,K- W+,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,2,K- W-,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,2,Unknown,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,3,K+ W+,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,3,K+ W-,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,3,K- W+,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,3,K- W-,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,3,Unknown,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,4,K+ W+,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,4,K+ W-,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,4,K- W+,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,4,K- W-,0,,Meguro Ku,FALSE
+tokyo//Meguro%20Ku,4,Unknown,0,,Meguro Ku,FALSE
+tokyo//Sumida%20Ku,0,K+ W+,50,15925.285,Sumida Ku,TRUE
+tokyo//Sumida%20Ku,0,K+ W-,7,8715,Sumida Ku,TRUE
+tokyo//Sumida%20Ku,0,K- W+,0,,Sumida Ku,FALSE
+tokyo//Sumida%20Ku,0,K- W-,0,,Sumida Ku,FALSE
+tokyo//Sumida%20Ku,0,Unknown,0,,Sumida Ku,FALSE
+tokyo//Sumida%20Ku,1,K+ W+,554,16417.5,Sumida Ku,TRUE
+tokyo//Sumida%20Ku,1,K+ W-,52,11500,Sumida Ku,TRUE
+tokyo//Sumida%20Ku,1,K- W+,117,13645,Sumida Ku,TRUE
+tokyo//Sumida%20Ku,1,K- W-,5,13500,Sumida Ku,TRUE
+tokyo//Sumida%20Ku,1,Unknown,0,,Sumida Ku,FALSE
+tokyo//Sumida%20Ku,2,K+ W+,6,17932,Sumida Ku,TRUE
+tokyo//Sumida%20Ku,2,K+ W-,2,,Sumida Ku,FALSE
+tokyo//Sumida%20Ku,2,K- W+,0,,Sumida Ku,FALSE
+tokyo//Sumida%20Ku,2,K- W-,0,,Sumida Ku,FALSE
+tokyo//Sumida%20Ku,2,Unknown,0,,Sumida Ku,FALSE
+tokyo//Sumida%20Ku,3,K+ W+,0,,Sumida Ku,FALSE
+tokyo//Sumida%20Ku,3,K+ W-,0,,Sumida Ku,FALSE
+tokyo//Sumida%20Ku,3,K- W+,0,,Sumida Ku,FALSE
+tokyo//Sumida%20Ku,3,K- W-,0,,Sumida Ku,FALSE
+tokyo//Sumida%20Ku,3,Unknown,0,,Sumida Ku,FALSE
+tokyo//Sumida%20Ku,4,K+ W+,0,,Sumida Ku,FALSE
+tokyo//Sumida%20Ku,4,K+ W-,0,,Sumida Ku,FALSE
+tokyo//Sumida%20Ku,4,K- W+,0,,Sumida Ku,FALSE
+tokyo//Sumida%20Ku,4,K- W-,0,,Sumida Ku,FALSE
+tokyo//Sumida%20Ku,4,Unknown,0,,Sumida Ku,FALSE
+tokyo//Koto%20Ku,0,K+ W+,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,0,K+ W-,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,0,K- W+,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,0,K- W-,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,0,Unknown,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,1,K+ W+,49,15511.5,Koto Ku,TRUE
+tokyo//Koto%20Ku,1,K+ W-,5,14600,Koto Ku,TRUE
+tokyo//Koto%20Ku,1,K- W+,30,13825.835,Koto Ku,TRUE
+tokyo//Koto%20Ku,1,K- W-,3,,Koto Ku,FALSE
+tokyo//Koto%20Ku,1,Unknown,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,2,K+ W+,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,2,K+ W-,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,2,K- W+,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,2,K- W-,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,2,Unknown,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,3,K+ W+,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,3,K+ W-,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,3,K- W+,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,3,K- W-,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,3,Unknown,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,4,K+ W+,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,4,K+ W-,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,4,K- W+,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,4,K- W-,0,,Koto Ku,FALSE
+tokyo//Koto%20Ku,4,Unknown,0,,Koto Ku,FALSE
+tokyo//Setagaya%20Ku,0,K+ W+,104,14511,Setagaya Ku,TRUE
+tokyo//Setagaya%20Ku,0,K+ W-,1,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,0,K- W+,7,10955.13,Setagaya Ku,TRUE
+tokyo//Setagaya%20Ku,0,K- W-,0,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,0,Unknown,0,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,1,K+ W+,135,16000,Setagaya Ku,TRUE
+tokyo//Setagaya%20Ku,1,K+ W-,11,19206,Setagaya Ku,TRUE
+tokyo//Setagaya%20Ku,1,K- W+,8,13100.5,Setagaya Ku,TRUE
+tokyo//Setagaya%20Ku,1,K- W-,1,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,1,Unknown,0,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,2,K+ W+,0,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,2,K+ W-,1,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,2,K- W+,0,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,2,K- W-,0,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,2,Unknown,0,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,3,K+ W+,0,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,3,K+ W-,0,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,3,K- W+,0,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,3,K- W-,0,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,3,Unknown,0,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,4,K+ W+,0,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,4,K+ W-,0,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,4,K- W+,0,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,4,K- W-,0,,Setagaya Ku,FALSE
+tokyo//Setagaya%20Ku,4,Unknown,0,,Setagaya Ku,FALSE
+tokyo//Nakano%20Ku,0,K+ W+,3,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,0,K+ W-,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,0,K- W+,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,0,K- W-,1,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,0,Unknown,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,1,K+ W+,168,14955.33,Nakano Ku,TRUE
+tokyo//Nakano%20Ku,1,K+ W-,12,12852.415,Nakano Ku,TRUE
+tokyo//Nakano%20Ku,1,K- W+,12,13914.165,Nakano Ku,TRUE
+tokyo//Nakano%20Ku,1,K- W-,4,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,1,Unknown,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,2,K+ W+,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,2,K+ W-,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,2,K- W+,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,2,K- W-,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,2,Unknown,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,3,K+ W+,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,3,K+ W-,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,3,K- W+,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,3,K- W-,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,3,Unknown,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,4,K+ W+,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,4,K+ W-,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,4,K- W+,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,4,K- W-,0,,Nakano Ku,FALSE
+tokyo//Nakano%20Ku,4,Unknown,0,,Nakano Ku,FALSE
+tokyo//Bunkyo%20Ku,0,K+ W+,4,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,0,K+ W-,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,0,K- W+,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,0,K- W-,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,0,Unknown,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,1,K+ W+,78,15438.735,Bunkyo Ku,TRUE
+tokyo//Bunkyo%20Ku,1,K+ W-,6,11982.5,Bunkyo Ku,TRUE
+tokyo//Bunkyo%20Ku,1,K- W+,11,11880,Bunkyo Ku,TRUE
+tokyo//Bunkyo%20Ku,1,K- W-,38,14170,Bunkyo Ku,TRUE
+tokyo//Bunkyo%20Ku,1,Unknown,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,2,K+ W+,1,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,2,K+ W-,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,2,K- W+,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,2,K- W-,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,2,Unknown,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,3,K+ W+,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,3,K+ W-,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,3,K- W+,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,3,K- W-,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,3,Unknown,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,4,K+ W+,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,4,K+ W-,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,4,K- W+,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,4,K- W-,0,,Bunkyo Ku,FALSE
+tokyo//Bunkyo%20Ku,4,Unknown,0,,Bunkyo Ku,FALSE
+tokyo//Suginami%20Ku,0,K+ W+,2,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,0,K+ W-,0,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,0,K- W+,3,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,0,K- W-,0,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,0,Unknown,0,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,1,K+ W+,148,14712.5,Suginami Ku,TRUE
+tokyo//Suginami%20Ku,1,K+ W-,12,13750,Suginami Ku,TRUE
+tokyo//Suginami%20Ku,1,K- W+,7,13800,Suginami Ku,TRUE
+tokyo//Suginami%20Ku,1,K- W-,6,17334,Suginami Ku,TRUE
+tokyo//Suginami%20Ku,1,Unknown,0,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,2,K+ W+,2,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,2,K+ W-,0,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,2,K- W+,0,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,2,K- W-,0,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,2,Unknown,0,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,3,K+ W+,0,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,3,K+ W-,0,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,3,K- W+,0,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,3,K- W-,0,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,3,Unknown,0,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,4,K+ W+,0,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,4,K+ W-,0,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,4,K- W+,0,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,4,K- W-,0,,Suginami Ku,FALSE
+tokyo//Suginami%20Ku,4,Unknown,0,,Suginami Ku,FALSE
+tokyo//Toshima%20Ku,0,K+ W+,23,14649,Toshima Ku,TRUE
+tokyo//Toshima%20Ku,0,K+ W-,4,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,0,K- W+,5,15786,Toshima Ku,TRUE
+tokyo//Toshima%20Ku,0,K- W-,1,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,0,Unknown,0,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,1,K+ W+,496,14712.5,Toshima Ku,TRUE
+tokyo//Toshima%20Ku,1,K+ W-,48,13050,Toshima Ku,TRUE
+tokyo//Toshima%20Ku,1,K- W+,79,14367.33,Toshima Ku,TRUE
+tokyo//Toshima%20Ku,1,K- W-,31,12545,Toshima Ku,TRUE
+tokyo//Toshima%20Ku,1,Unknown,0,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,2,K+ W+,0,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,2,K+ W-,0,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,2,K- W+,0,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,2,K- W-,0,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,2,Unknown,0,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,3,K+ W+,0,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,3,K+ W-,0,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,3,K- W+,0,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,3,K- W-,0,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,3,Unknown,0,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,4,K+ W+,0,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,4,K+ W-,0,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,4,K- W+,0,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,4,K- W-,0,,Toshima Ku,FALSE
+tokyo//Toshima%20Ku,4,Unknown,0,,Toshima Ku,FALSE
+tokyo//Mitaka%20Shi,0,K+ W+,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,0,K+ W-,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,0,K- W+,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,0,K- W-,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,0,Unknown,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,1,K+ W+,20,14203,Mitaka Shi,TRUE
+tokyo//Mitaka%20Shi,1,K+ W-,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,1,K- W+,1,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,1,K- W-,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,1,Unknown,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,2,K+ W+,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,2,K+ W-,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,2,K- W+,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,2,K- W-,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,2,Unknown,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,3,K+ W+,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,3,K+ W-,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,3,K- W+,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,3,K- W-,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,3,Unknown,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,4,K+ W+,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,4,K+ W-,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,4,K- W+,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,4,K- W-,0,,Mitaka Shi,FALSE
+tokyo//Mitaka%20Shi,4,Unknown,0,,Mitaka Shi,FALSE
+tokyo//Katsushika%20Ku,0,K+ W+,1,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,0,K+ W-,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,0,K- W+,3,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,0,K- W-,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,0,Unknown,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,1,K+ W+,65,14826.33,Katsushika Ku,TRUE
+tokyo//Katsushika%20Ku,1,K+ W-,12,14040,Katsushika Ku,TRUE
+tokyo//Katsushika%20Ku,1,K- W+,30,18700,Katsushika Ku,TRUE
+tokyo//Katsushika%20Ku,1,K- W-,20,13225.5,Katsushika Ku,TRUE
+tokyo//Katsushika%20Ku,1,Unknown,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,2,K+ W+,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,2,K+ W-,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,2,K- W+,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,2,K- W-,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,2,Unknown,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,3,K+ W+,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,3,K+ W-,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,3,K- W+,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,3,K- W-,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,3,Unknown,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,4,K+ W+,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,4,K+ W-,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,4,K- W+,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,4,K- W-,0,,Katsushika Ku,FALSE
+tokyo//Katsushika%20Ku,4,Unknown,0,,Katsushika Ku,FALSE
+tokyo//Shinagawa%20Ku,0,K+ W+,15,21400,Shinagawa Ku,TRUE
+tokyo//Shinagawa%20Ku,0,K+ W-,6,12444.5,Shinagawa Ku,TRUE
+tokyo//Shinagawa%20Ku,0,K- W+,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,0,K- W-,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,0,Unknown,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,1,K+ W+,78,12912,Shinagawa Ku,TRUE
+tokyo//Shinagawa%20Ku,1,K+ W-,10,10576,Shinagawa Ku,TRUE
+tokyo//Shinagawa%20Ku,1,K- W+,26,15557.165,Shinagawa Ku,TRUE
+tokyo//Shinagawa%20Ku,1,K- W-,41,15120,Shinagawa Ku,TRUE
+tokyo//Shinagawa%20Ku,1,Unknown,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,2,K+ W+,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,2,K+ W-,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,2,K- W+,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,2,K- W-,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,2,Unknown,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,3,K+ W+,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,3,K+ W-,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,3,K- W+,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,3,K- W-,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,3,Unknown,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,4,K+ W+,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,4,K+ W-,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,4,K- W+,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,4,K- W-,0,,Shinagawa Ku,FALSE
+tokyo//Shinagawa%20Ku,4,Unknown,0,,Shinagawa Ku,FALSE
+tokyo//Nerima%20Ku,0,K+ W+,4,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,0,K+ W-,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,0,K- W+,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,0,K- W-,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,0,Unknown,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,1,K+ W+,20,14484.2,Nerima Ku,TRUE
+tokyo//Nerima%20Ku,1,K+ W-,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,1,K- W+,7,13500,Nerima Ku,TRUE
+tokyo//Nerima%20Ku,1,K- W-,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,1,Unknown,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,2,K+ W+,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,2,K+ W-,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,2,K- W+,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,2,K- W-,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,2,Unknown,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,3,K+ W+,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,3,K+ W-,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,3,K- W+,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,3,K- W-,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,3,Unknown,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,4,K+ W+,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,4,K+ W-,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,4,K- W+,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,4,K- W-,0,,Nerima Ku,FALSE
+tokyo//Nerima%20Ku,4,Unknown,0,,Nerima Ku,FALSE
+tokyo//Arakawa%20Ku,0,K+ W+,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,0,K+ W-,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,0,K- W+,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,0,K- W-,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,0,Unknown,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,1,K+ W+,50,13674.5,Arakawa Ku,TRUE
+tokyo//Arakawa%20Ku,1,K+ W-,5,4936,Arakawa Ku,TRUE
+tokyo//Arakawa%20Ku,1,K- W+,4,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,1,K- W-,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,1,Unknown,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,2,K+ W+,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,2,K+ W-,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,2,K- W+,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,2,K- W-,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,2,Unknown,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,3,K+ W+,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,3,K+ W-,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,3,K- W+,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,3,K- W-,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,3,Unknown,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,4,K+ W+,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,4,K+ W-,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,4,K- W+,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,4,K- W-,0,,Arakawa Ku,FALSE
+tokyo//Arakawa%20Ku,4,Unknown,0,,Arakawa Ku,FALSE
+tokyo//Kita%20Ku,0,K+ W+,8,14049,Kita Ku,TRUE
+tokyo//Kita%20Ku,0,K+ W-,0,,Kita Ku,FALSE
+tokyo//Kita%20Ku,0,K- W+,0,,Kita Ku,FALSE
+tokyo//Kita%20Ku,0,K- W-,1,,Kita Ku,FALSE
+tokyo//Kita%20Ku,0,Unknown,0,,Kita Ku,FALSE
+tokyo//Kita%20Ku,1,K+ W+,163,13392,Kita Ku,TRUE
+tokyo//Kita%20Ku,1,K+ W-,6,11600.5,Kita Ku,TRUE
+tokyo//Kita%20Ku,1,K- W+,17,12670,Kita Ku,TRUE
+tokyo//Kita%20Ku,1,K- W-,12,9713.615,Kita Ku,TRUE
+tokyo//Kita%20Ku,1,Unknown,0,,Kita Ku,FALSE
+tokyo//Kita%20Ku,2,K+ W+,1,,Kita Ku,FALSE
+tokyo//Kita%20Ku,2,K+ W-,0,,Kita Ku,FALSE
+tokyo//Kita%20Ku,2,K- W+,0,,Kita Ku,FALSE
+tokyo//Kita%20Ku,2,K- W-,0,,Kita Ku,FALSE
+tokyo//Kita%20Ku,2,Unknown,0,,Kita Ku,FALSE
+tokyo//Kita%20Ku,3,K+ W+,1,,Kita Ku,FALSE
+tokyo//Kita%20Ku,3,K+ W-,0,,Kita Ku,FALSE
+tokyo//Kita%20Ku,3,K- W+,0,,Kita Ku,FALSE
+tokyo//Kita%20Ku,3,K- W-,0,,Kita Ku,FALSE
+tokyo//Kita%20Ku,3,Unknown,0,,Kita Ku,FALSE
+tokyo//Kita%20Ku,4,K+ W+,1,,Kita Ku,FALSE
+tokyo//Kita%20Ku,4,K+ W-,0,,Kita Ku,FALSE
+tokyo//Kita%20Ku,4,K- W+,0,,Kita Ku,FALSE
+tokyo//Kita%20Ku,4,K- W-,0,,Kita Ku,FALSE
+tokyo//Kita%20Ku,4,Unknown,0,,Kita Ku,FALSE
+tokyo//Edogawa%20Ku,0,K+ W+,1,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,0,K+ W-,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,0,K- W+,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,0,K- W-,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,0,Unknown,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,1,K+ W+,63,13000,Edogawa Ku,TRUE
+tokyo//Edogawa%20Ku,1,K+ W-,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,1,K- W+,20,9780,Edogawa Ku,TRUE
+tokyo//Edogawa%20Ku,1,K- W-,5,14588,Edogawa Ku,TRUE
+tokyo//Edogawa%20Ku,1,Unknown,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,2,K+ W+,1,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,2,K+ W-,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,2,K- W+,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,2,K- W-,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,2,Unknown,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,3,K+ W+,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,3,K+ W-,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,3,K- W+,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,3,K- W-,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,3,Unknown,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,4,K+ W+,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,4,K+ W-,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,4,K- W+,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,4,K- W-,0,,Edogawa Ku,FALSE
+tokyo//Edogawa%20Ku,4,Unknown,0,,Edogawa Ku,FALSE
+tokyo//Itabashi%20Ku,0,K+ W+,2,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,0,K+ W-,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,0,K- W+,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,0,K- W-,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,0,Unknown,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,1,K+ W+,82,13650,Itabashi Ku,TRUE
+tokyo//Itabashi%20Ku,1,K+ W-,18,10479.25,Itabashi Ku,TRUE
+tokyo//Itabashi%20Ku,1,K- W+,33,12266.67,Itabashi Ku,TRUE
+tokyo//Itabashi%20Ku,1,K- W-,6,11932.5,Itabashi Ku,TRUE
+tokyo//Itabashi%20Ku,1,Unknown,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,2,K+ W+,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,2,K+ W-,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,2,K- W+,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,2,K- W-,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,2,Unknown,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,3,K+ W+,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,3,K+ W-,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,3,K- W+,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,3,K- W-,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,3,Unknown,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,4,K+ W+,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,4,K+ W-,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,4,K- W+,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,4,K- W-,0,,Itabashi Ku,FALSE
+tokyo//Itabashi%20Ku,4,Unknown,0,,Itabashi Ku,FALSE
+tokyo//Ota%20Ku,0,K+ W+,51,9648,Ota Ku,TRUE
+tokyo//Ota%20Ku,0,K+ W-,1,,Ota Ku,FALSE
+tokyo//Ota%20Ku,0,K- W+,1,,Ota Ku,FALSE
+tokyo//Ota%20Ku,0,K- W-,2,,Ota Ku,FALSE
+tokyo//Ota%20Ku,0,Unknown,0,,Ota Ku,FALSE
+tokyo//Ota%20Ku,1,K+ W+,204,12402,Ota Ku,TRUE
+tokyo//Ota%20Ku,1,K+ W-,6,13500,Ota Ku,TRUE
+tokyo//Ota%20Ku,1,K- W+,18,13954.5,Ota Ku,TRUE
+tokyo//Ota%20Ku,1,K- W-,6,8292.5,Ota Ku,TRUE
+tokyo//Ota%20Ku,1,Unknown,0,,Ota Ku,FALSE
+tokyo//Ota%20Ku,2,K+ W+,1,,Ota Ku,FALSE
+tokyo//Ota%20Ku,2,K+ W-,0,,Ota Ku,FALSE
+tokyo//Ota%20Ku,2,K- W+,0,,Ota Ku,FALSE
+tokyo//Ota%20Ku,2,K- W-,0,,Ota Ku,FALSE
+tokyo//Ota%20Ku,2,Unknown,0,,Ota Ku,FALSE
+tokyo//Ota%20Ku,3,K+ W+,0,,Ota Ku,FALSE
+tokyo//Ota%20Ku,3,K+ W-,0,,Ota Ku,FALSE
+tokyo//Ota%20Ku,3,K- W+,0,,Ota Ku,FALSE
+tokyo//Ota%20Ku,3,K- W-,0,,Ota Ku,FALSE
+tokyo//Ota%20Ku,3,Unknown,0,,Ota Ku,FALSE
+tokyo//Ota%20Ku,4,K+ W+,0,,Ota Ku,FALSE
+tokyo//Ota%20Ku,4,K+ W-,0,,Ota Ku,FALSE
+tokyo//Ota%20Ku,4,K- W+,0,,Ota Ku,FALSE
+tokyo//Ota%20Ku,4,K- W-,0,,Ota Ku,FALSE
+tokyo//Ota%20Ku,4,Unknown,0,,Ota Ku,FALSE
+tokyo//Adachi%20Ku,0,K+ W+,7,15180,Adachi Ku,TRUE
+tokyo//Adachi%20Ku,0,K+ W-,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,0,K- W+,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,0,K- W-,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,0,Unknown,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,1,K+ W+,73,9559,Adachi Ku,TRUE
+tokyo//Adachi%20Ku,1,K+ W-,3,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,1,K- W+,65,11993.33,Adachi Ku,TRUE
+tokyo//Adachi%20Ku,1,K- W-,1,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,1,Unknown,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,2,K+ W+,3,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,2,K+ W-,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,2,K- W+,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,2,K- W-,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,2,Unknown,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,3,K+ W+,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,3,K+ W-,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,3,K- W+,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,3,K- W-,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,3,Unknown,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,4,K+ W+,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,4,K+ W-,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,4,K- W+,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,4,K- W-,0,,Adachi Ku,FALSE
+tokyo//Adachi%20Ku,4,Unknown,0,,Adachi Ku,FALSE

@@ -1,0 +1,194 @@
+---
+title: "东京 Airbnb：地理位置与设备如何关联房源价格？"
+subtitle: "Part B "
+lang: zh-CN
+output:
+  html_document:
+    self_contained: true
+    theme: null
+    mathjax: null
+    highlight: null
+params:
+  minimum_area_n: 20
+  minimum_group_n: 5
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE,message=FALSE,warning=TRUE,out.width="100%",fig.align="center")
+source("R/analyse.R",local=TRUE,encoding="UTF-8")
+source("R/q1_spatial.R",local=TRUE,encoding="UTF-8")
+b<-run_part_b(minimum_area_n=params$minimum_area_n,minimum_group_n=params$minimum_group_n)
+num<-function(x) format(round(x),big.mark=",",trim=TRUE,scientific=FALSE)
+pct<-function(x) sprintf("%.1f%%",100*x)
+tab<-function(x) knitr::kable(x,format="html",row.names=FALSE,digits=2)
+areas<-b$areas$table
+ranked<-areas |> filter(shown) |> arrange(desc(median))
+w<-b$washer$shown
+m<-b$model$diagnostics
+```
+
+
+<div class="q1-section">
+
+## 问题一 · 哪些区域价格更高？这些空间差异如何随卧室数和设备记录类别而变化？ {#b05}
+
+保留原始样本：**每晚价格为正、恰好可容纳两人的整套房源**。共有 **`r nrow(ranked)` 个区域**达到原定的至少 `r params$minimum_area_n` 套房源门槛。总体价格中位数最高的是 **`r ranked$neighbourhood[1]`（`r num(ranked$median[1])` 日元）**，最低的是 **`r tail(ranked$neighbourhood,1)`（`r num(tail(ranked$median,1))` 日元）**。以下两图将地理差异与具体卧室数及厨房／洗衣机联合记录联系起来。
+
+```{r q1-data, include=FALSE}
+q1 <- q1_prepare(b$base,areas,sf::st_read("data/tokyo_neighbourhoods.geojson",quiet=TRUE),
+                 params$minimum_area_n,params$minimum_group_n)
+readr::write_csv(q1$cells,"tables/task05_bedroom_equipment_cells.csv",na="")
+readr::write_csv(q1$map_rows,"tables/task05_map_facilities.csv",na="")
+q1_price <- function(area,bedroom,equipment) q1_value(q1,area,bedroom,equipment)
+q1_count <- function(area,bedroom,equipment) q1_value(q1,area,bedroom,equipment,"n")
+```
+
+### 图 1 · 地理价格分布与设备记录
+
+默认地图用颜色表示各区域的价格中位数。**切换到设备占比后，按图例从蓝色到红色表示比例由低到高，不再表示价格由低到高。** 各项比例以相应的已知记录数为分母。可选择具体卧室数，比较该类别下的空间分布；地图颜色菜单可切换为厨房已记录、洗衣机已记录或两者均已记录的占比。点击区域或使用区域选择器，可查看准确价格、百分比及分母。地图可离线使用。
+
+```{r chart05-map}
+q1_map(q1)
+```
+
+**地图读法。** 各卧室选项使用固定的价格色阶，并与图 2 共用。设备占比使用固定的 0–100% 色阶。每次只通过颜色比较一个指标：价格或所选设备占比。所有卧室合计的区域中位数要求至少 `r params$minimum_area_n` 套房源；具体卧室类别要求至少 `r params$minimum_group_n` 套，且该区域仍须满足原定的总体门槛。设备占比还要求至少 `r params$minimum_group_n` 条已知记录。灰色表示样本不足或没有记录，不表示低价格或零占比。选择器保留全部 62 个区域。
+
+### 图 2 · 区域 × 卧室数 × 厨房／洗衣机记录
+
+热力图替代箱线图。**行表示区域；列由具体卧室数和厨房／洗衣机联合记录类别交叉组成；颜色表示子组每晚价格中位数，单位为日元。** 默认并排展示零卧室和一卧室房源。每种卧室类别包含四组：两项设备均已记录、仅厨房已记录、仅洗衣机已记录、两项均未记录。菜单还包含其他已观察到的卧室数及设备记录未知的类别。
+
+```{r chart05-heatmap}
+q1_heatmap(q1)
+```
+
+**设计依据。** 图 1 通过地理位置保留空间关系。两图统一使用八档价格区间，由蓝、青、浅黄过渡到橙、珊瑚红，表示价格从低到高；颜色不是任意地区分类，也不表示偏离某个中心值。通过下拉菜单分别比较价格与设备占比；悬停提示提供准确数值和样本量。图 2 使用对齐的类别位置与相同价格色阶，同时比较多个因素。行顺序固定按区域总体中位数排列，不随选择重新排序，以支持稳定比较。浅灰表示空单元格，深灰表示少于 `r params$minimum_group_n` 套房源的单元格；两者均不赋予数值价格。悬停显示各单元格样本量。这是交叉分类的价格热力图，不是相关系数矩阵。
+
+**观察与结论。** 地理差距取决于卧室和设备类别。对于**两项设备均已记录的一卧室房源**，港区中位数为 **`r num(q1_price("Minato Ku",1,"K+ W+"))` 日元**（n=`r q1_count("Minato Ku",1,"K+ W+")`），新宿区为 **`r num(q1_price("Shinjuku Ku",1,"K+ W+"))` 日元**（n=`r q1_count("Shinjuku Ku",1,"K+ W+")`）。但对于**洗衣机已记录、厨房未记录的一卧室房源**，港区中位数为 **`r num(q1_price("Minato Ku",1,"K- W+"))` 日元**（n=`r q1_count("Minato Ku",1,"K- W+")`），新宿区为 **`r num(q1_price("Shinjuku Ku",1,"K- W+"))` 日元**（n=`r q1_count("Shinjuku Ku",1,"K- W+")`）。因此，两区的价格排序在这一设备记录类别中发生反转。
+
+卧室数也会改变空间差距的大小。在**两项设备均已记录**的房源中，涩谷区零卧室房源中位数比新宿区**高 `r sprintf("%.1f",100*(q1_price("Shibuya Ku",0,"K+ W+")/q1_price("Shinjuku Ku",0,"K+ W+")-1))`%**（`r num(q1_price("Shibuya Ku",0,"K+ W+"))` 与 `r num(q1_price("Shinjuku Ku",0,"K+ W+"))` 日元；n=`r q1_count("Shibuya Ku",0,"K+ W+")` 与 `r q1_count("Shinjuku Ku",0,"K+ W+")`），而一卧室房源中位数**高 `r sprintf("%.1f",100*(q1_price("Shibuya Ku",1,"K+ W+")/q1_price("Shinjuku Ku",1,"K+ W+")-1))`%**（`r num(q1_price("Shibuya Ku",1,"K+ W+"))` 与 `r num(q1_price("Shinjuku Ku",1,"K+ W+"))` 日元；n=`r q1_count("Shibuya Ku",1,"K+ W+")` 与 `r q1_count("Shinjuku Ku",1,"K+ W+")`）。**区域总体中位数只是起点：空间价格差异在不同卧室和设备记录类别中并不一致。**
+
+**解释边界。** 整个基础样本中仅有 `r sum(b$base$bedrooms>=2,na.rm=TRUE)` 套房源包含两个或更多卧室，因此对应热力图单元格大多样本不足。基础样本包含 `r q1$unknown` 条设备记录未知的房源，单独展示，不归入“未记录”。“未记录”表示设备未出现在记录中，不代表确认实际不存在。这些是描述性的子组中位数，没有不确定性区间，也没有调整其他属性；即使达到门槛，小样本组仍可能不稳定。图表展示观察到的模式差异，不代表设备的因果溢价或正式的统计交互作用。
+
+<details><summary>查看各子组样本量与展示的价格中位数</summary><div class="scroll">
+
+```{r table05, results='asis'}
+tab(q1$cells |> filter(n>0) |> select(neighbourhood,bedroom_key,equipment,n,median,shown))
+```
+
+</div></details>
+
+</div>
+
+## 问题二 · 在可比区域分组内，厨房和洗衣机记录对应的价格差异是否不同？ {#b07}
+
+```{r q2-data, include=FALSE}
+source("R/q2_equipment.R",local=TRUE,encoding="UTF-8")
+q2 <- q2_prepare(b$base,params$minimum_area_n,params$minimum_group_n)
+readr::write_csv(q2,"tables/task07_equipment_comparisons.csv",na="")
+q2_kitchen <- q2 |> filter(equipment=="Kitchen")
+q2_washer <- q2 |> filter(equipment=="Washer")
+q2_largest <- q2 |> slice_max(pct,n=1,with_ties=FALSE)
+```
+
+在每个**“区域 × 具体卧室数 × 另一设备记录”**单元内，分别计算所选设备已记录和未记录房源的价格中位数。比较厨房时保持洗衣机记录状态一致，比较洗衣机时保持厨房记录状态一致。区域基础样本至少为 `r params$minimum_area_n` 套，且**每个端点至少包含 `r params$minimum_group_n` 套房源**。最终得到 **`r nrow(q2_kitchen)` 个厨房比较单元**和 **`r nrow(q2_washer)` 个洗衣机比较单元**。保留原哑铃图设计；其设备选择器与差异图下拉菜单均默认选择 Kitchen（厨房），两者可独立切换。
+
+```{r chart07, fig.alt="Dumbbell chart retaining bedroom facets and paired median prices, with kitchen or washer selection and the other equipment record held constant."}
+q2_dumbbell(q2,params$minimum_group_n)
+```
+
+**缺失数据与解释。** 基础样本中有 `r sum(is.na(b$base$has_kitchen)|is.na(b$base$has_washer))` 套房源的设备记录未知，`r sum(is.na(b$base$bedrooms))` 套的卧室数未知。这些记录不参与比较，也不归入“未记录”。未记录不代表实际不存在。行标签中的 **other=TRUE/FALSE，在选择 Kitchen 时表示洗衣机已记录／未记录；选择 Washer 时则表示厨房已记录／未记录**。比较保持区域、房间类型、容纳人数、卧室数及另一设备记录一致，但仍可能反映装修、面积或其他未测量因素的差异。结果描述的是关联。
+
+**设计依据：哑铃图。** 比较同一区域、相同卧室数及另一设备状态下的两个价格中位数。点的位置编码价格，连接线长度表示日元差额。保留原有蓝色和橙色的**类别配色**，区分“已记录”和“未记录”，而不是数值大小，符合表达性原则。两端点共用线性价格轴，便于准确比较，符合有效性原则。黄色连线强化配对关系，按卧室数分面保留原有空间分组。端点样本量标签揭示组间规模不平衡；悬停还显示两组价格、样本量和带方向的差异。
+
+<details><summary>查看各比较单元的日元差额与百分比差异</summary><div class="scroll">
+
+```{r table07, results='asis'}
+tab(q2 |> arrange(equipment,desc(pct)) |>
+      select(equipment,neighbourhood_cleansed,bedrooms,other_state,n_yes,n_no,med_yes,med_no,yen,pct))
+```
+
+</div></details>
+
+### 在可比区域分组内，厨房或洗衣机记录对应的价格中位数差异有多大？
+
+哑铃图保留两个实际价格中位数；下面的交互条形图显示其**相对差异**。选择 Kitchen 或 Washer，将使用与相应哑铃图视图一致的比较单元。差异（%）= 100 ×（已记录组中位数 / 未记录组中位数 − 1）。悬停可查看两组样本量、价格中位数及日元差额。
+
+```{r equipment-difference, fig.alt="Interactive kitchen or washer percentage differences within the same neighbourhood, bedroom count and other-equipment state; coral bars are non-negative and blue bars are negative."}
+q2_difference(q2)
+```
+
+**设计依据：差异图。** 条形是图形标记，水平长度表示百分比差异的大小，零线两侧表示正负方向。珊瑚红表示非负差异，蓝色表示负差异。这些类别颜色表示方向，而非连续色阶。百分比便于比较不同价格基准的区域，共同的零参考线减少了读者自行计算哑铃两端差额的需要。下拉菜单保留厨房／洗衣机切换，悬停提供准确值。每行是独立分层，不代表整个区域的汇总估计。
+
+**观察与结论。** 在 **`r nrow(q2_kitchen)` 个厨房比较单元**中，`r sum(q2_kitchen$pct>0)` 个差异为正，`r sum(q2_kitchen$pct<0)` 个为负，`r sum(q2_kitchen$pct==0)` 个中位数相等。在 **`r nrow(q2_washer)` 个洗衣机比较单元**中，对应数量为 `r sum(q2_washer$pct>0)`、`r sum(q2_washer$pct<0)` 和 `r sum(q2_washer$pct==0)`。最大的正向相对差异为 **`r sprintf("%.1f",q2_largest$pct)`%**，对应 **`r q2_largest$neighbourhood_cleansed`** 中的 `r ifelse(q2_largest$equipment=="Kitchen","厨房","洗衣机")` 记录比较；该组为 `r q2_largest$bedrooms` 卧室，另一设备状态为 `r ifelse(q2_largest$other_state,"已记录","未记录")`。已记录和未记录组分别有 `r q2_largest$n_yes` 与 `r q2_largest$n_no` 套房源。**设备对应的价格差异随观察到的比较单元而变化，并不意味着统一的溢价。** 两图均未展示不确定性区间，小样本组可能不稳定；区域间差异不是对地理交互作用的正式检验，也不证明安装设备会引起价格变化。
+
+## 问题三 · 综合考虑区域、卧室数与设备，哪些条件与高价格相关？ {#b08}
+
+以基础样本价格的第 75 百分位数 **`r num(m$q75)` 日元**为门槛。价格**严格高于该值**的房源归入高价组，共 `r num(m$high_n)` 套（`r pct(m$high_n/m$base_n)`）。恰好等于门槛的 `r m$ties_at_q75` 套均归入非高价组，因此高价占比不一定恰好为 25%。门槛在模型样本筛选之前确定。
+
+以是否高价为结果变量拟合二项逻辑回归：`high ~ area + bedroom + kitchen + washer`。房间类型和容纳人数已固定为可容纳两人的整套房源。保留完整记录后，各区域至少需要 `r params$minimum_area_n` 套房源，且高价与非高价组各不少于五套。最终样本包含 **`r num(m$fit_n)` 套房源、`r m$areas` 个区域及 `r num(m$hosts)` 位房东**。本分析并非第 15 题所讨论的“价格翻倍与高评分之间的关联”。
+
+### 哪些区域的实际高价房源占比更高？
+
+此图通过原模型样本中各区域的**实际高价房源占比**继续考察地理位置与高价格。先看未经调整的“区域内高价占比”，再通过下一张区间图查看调整后“相对新宿区的概率差异”。
+
+```{r area-high-share-data, include=FALSE}
+# Use the original model neighbourhood support table, retaining the same threshold, complete cases and included areas.
+area_high <- readr::read_csv("tables/task08_area_support.csv",show_col_types=FALSE) |>
+  filter(in_model) |>
+  mutate(share=high/n) |>
+  arrange(share,neighbourhood_cleansed)
+stopifnot(sum(area_high$n)==m$fit_n,nrow(area_high)==m$areas,
+          all(area_high$high<=area_high$n))
+overall_high <- sum(area_high$high)/sum(area_high$n)
+area_high$label <- factor(area_high$neighbourhood_cleansed,
+                         levels=area_high$neighbourhood_cleansed)
+# Alternating palette colours separate rows; only bar length encodes the share.
+area_chart <- ggplot(area_high,aes(x=share,y=label)) +
+  geom_col(fill=rep(c("#83C7DC","#C9EDE8","#FDC567","#F8924C"),length.out=nrow(area_high)),width=.65) +
+  geom_vline(xintercept=overall_high,linetype="dashed",colour="#EF6F6C") +
+  geom_text(aes(label=paste0(scales::percent(share,accuracy=.1),
+                            " (",high,"/",n,")")),
+            hjust=-.12,size=3.4,colour="#2E5D87") +
+  scale_x_continuous(limits=c(0,1),breaks=seq(0,1,.2),
+                     labels=scales::label_percent(),expand=expansion(mult=c(0,.02))) +
+  labs(title="Observed high-price share by neighbourhood",
+       subtitle=paste0("Same model sample: n=",m$fit_n," | High price > JPY ",m$q75),
+       x="Observed high-price share",y=NULL,
+       caption=paste0("Labels: share (high-price listings / all listings).
+Dashed line: model-sample share = ",
+                      scales::percent(overall_high,accuracy=.1),
+                      ". Unadjusted descriptive proportions.")) + b_theme()
+save_chart(area_chart,"task08_area_high_share",12,9)
+save_table(area_high |> select(-label),"task08_area_high_share")
+area_high_top <- area_high |> slice_max(share,n=1,with_ties=FALSE)
+area_high_bottom <- area_high |> slice_min(share,n=1,with_ties=FALSE)
+area_high_reference <- area_high |> filter(neighbourhood_cleansed==m$reference_area)
+```
+
+```{r chart08-area-high-share, fig.alt="Horizontal bars ranking model neighbourhoods by observed high-price share, labelled with shares, high-price counts and total listing counts."}
+knitr::include_graphics("figures/task08_area_high_share.png")
+```
+
+**计算与解释。** 各区域占比等于价格严格高于 `r num(m$q75)` 日元的房源数，除以该区域模型样本量。仅使用原模型的 `r m$areas` 个区域与 `r num(m$fit_n)` 套完整记录，保持每区至少 20 套、高价与非高价组各至少五套的门槛。括号内标注“高价房源数 / 总房源数”。红色虚线为模型样本整体高价占比 `r pct(overall_high)`，不是各区域占比的简单平均，也不一定等于 25%。
+
+**设计依据：占比条形图。** 比较各区域实际高价占比。等宽条形以长度和端点位置编码占比。所有条形均从零开始，坐标范围为 0–100%，避免截断坐标轴夸大差异；按占比排序便于识别高低值。青色、薄荷色、黄色和橙色交替区分相邻条形，只有长度编码占比；珊瑚红虚线标记整体参考水平。直接标注比例及分子／分母，便于准确读取，也避免让读者误以为小样本占比同样稳定。
+
+**观察与结论。** 实际高价占比最高的是 **`r area_high_top$neighbourhood_cleansed`（`r pct(area_high_top$share)`）**，最低的是 **`r area_high_bottom$neighbourhood_cleansed`（`r pct(area_high_bottom$share)`）**；新宿区为 `r pct(area_high_reference$share)`。
+
+### 调整地区、卧室数和设备后，哪些条件与高价相关？
+
+```{r chart08, fig.alt="Adjusted probability differences for high-price status with host-clustered 95% intervals and a zero-difference reference line."}
+knitr::include_graphics("figures/task08.png")
+```
+
+每个点表示平均预测概率差异，单位为百分点；水平线为按房东聚类计算的 95% 区间。区域与模型样本量最大的 **`r m$reference_area`** 比较，同时保持其他变量的分布一致。厨房和洗衣机比较“已记录”与“未记录”，仅在两种状态各至少有五套房源的区域内求平均。卧室数比较一卧室与零卧室，仅纳入两类别样本量均充足的区域，并只对零卧室和一卧室房源求平均。不同条件的标准化样本不同，应结合表中的 `n_standardized` 解读，不能直接将其当作因果效应排序。
+
+```{r table08, results='asis'}
+tab(b$model$table |> select(condition,comparison,n_standardized,estimate,lo95,hi95))
+```
+
+**设计依据：点区间图。** 同时评估调整后关联的方向、大小和不确定性。点表示估计值，水平线端点表示 95% 区间。共同的百分点轴和零参考线支持准确比较，符合有效性原则。区间越宽，估计精度越低；跨越零的区间意味着方向尚不确定，避免只展示点估计造成过度确定的印象。蓝色点表示地区比较，珊瑚红点表示设备／卧室数比较，黄色线表示不确定性区间；颜色不编码效应大小。区域与设备／卧室分面展示，并在组内排序，便于查找且保留比较类型，符合表达性原则。
+
+**模型局限。** 区域比较来自加性模型的标准化预测，而非逐套房源的精确匹配。卧室数以线性项进入模型，其他未记录因素仍可能影响价格。区间反映给定样本和模型条件下的不确定性，未作多重比较校正。概率差异既不是回归系数，也不是优势比；计算代码保留在 `R/task08.R` 中。
+
+**观察与结论。** 调整后，港区和涩谷区的高价概率分别比新宿区高约 **`r sprintf("%.1f",b$model$table$estimate[b$model$table$condition=="Minato Ku"])` 和 `r sprintf("%.1f",b$model$table$estimate[b$model$table$condition=="Shibuya Ku"])` 个百分点**，两区区间均完全位于零线右侧。北区低约 **`r sprintf("%.1f",abs(b$model$table$estimate[b$model$table$condition=="Kita Ku"]))` 个百分点**，区间位于零线左侧。虽然厨房、洗衣机与一卧室的点估计均为正，但三者区间均跨越零，尚不足以支持一致的正向关联。**本样本中部分区域的高价差异更明确，而设备与卧室数的证据较不确定。这些结果是关联，不支持因果推断。**

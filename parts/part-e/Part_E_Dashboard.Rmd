@@ -1,0 +1,206 @@
+---
+title: "Yumeng JIN 2430034033"
+lang: en-GB
+output:
+  flexdashboard::flex_dashboard:
+    orientation: rows
+    vertical_layout: scroll
+    theme: flatly
+    self_contained: true
+    source_code: null
+    mathjax: null
+---
+
+```{r load-report, include=FALSE}
+# Specify the main R Markdown source file
+report_source <- "Part_E.Rmd"
+
+# Read the source file for shared HTML, CSS and JavaScript
+report_lines <- readLines(
+  report_source,
+  encoding = "UTF-8"
+)
+
+# Create a temporary R script
+report_code <- tempfile(fileext = ".R")
+
+# Extract R code chunks from the main source file
+knitr::purl(
+  report_source,
+  output = report_code,
+  documentation = 1,
+  quiet = TRUE
+)
+
+# Register the extracted code chunks for reuse
+knitr::read_chunk(report_code)
+
+# Remove the temporary R script
+unlink(report_code)
+```
+
+```{r setup, include=FALSE}
+```
+
+```{r shared-widget-ui, results='asis'}
+# Reuse the report's control styles and the shared JavaScript control builder.
+ui_start <- match("<style>", report_lines)
+ui_end <- match("</script>", report_lines)
+stopifnot(!is.na(ui_start), !is.na(ui_end), ui_end > ui_start)
+widget_ui <- report_lines[seq.int(ui_start, ui_end)]
+cat(widget_ui[!startsWith(widget_ui, "```")], sep = "\n")
+```
+
+```{=html}
+<style>
+.navbar-inverse {
+  background-color: #2E5D87;
+  border-color: #244a6b;
+}
+.navbar-inverse .navbar-brand { display: none; }
+.navbar-inverse .navbar-nav > li > a,
+.navbar-inverse .navbar-toggle {
+  color: #fff;
+}
+.navbar-inverse .navbar-nav > li > a:hover,
+.navbar-inverse .navbar-nav > li > a:focus,
+.navbar-inverse .navbar-nav > .open > a,
+.navbar-inverse .navbar-nav > .open > a:hover,
+.navbar-inverse .navbar-nav > .open > a:focus,
+.navbar-inverse .navbar-toggle:hover,
+.navbar-inverse .navbar-toggle:focus {
+  color: #fff;
+  background-color: #3d6f99;
+}
+.navbar-inverse .navbar-nav > .active > a,
+.navbar-inverse .navbar-nav > .active > a:hover,
+.navbar-inverse .navbar-nav > .active > a:focus {
+  color: #fff;
+  background-color: #244a6b;
+}
+.chart-wrapper .chart-notes { color: #304a5f; }
+.chart-stage blockquote { font-size: 13px; margin: 8px 0 0; }
+.chart-stage .interaction-panel { margin-top: 6px; }
+.chart-stage .interaction-summary:empty { display: none; }
+#task-2-london-neighbourhood-map .chart-shim {
+  display: flex;
+  flex-direction: column;
+}
+#task-2-london-neighbourhood-map .chart-shim > .interaction-panel {
+  flex: 0 0 auto;
+}
+#task-2-london-neighbourhood-map .chart-shim > .leaflet {
+  flex: 1 1 0;
+  min-height: 0;
+  height: 0 !important;
+}
+@media (min-width: 820px) {
+  #task-2-london-neighbourhood-map .chart-shim {
+    display: grid;
+    grid-template-areas: "map filters";
+    grid-template-columns: minmax(0, 1fr) clamp(220px, 23vw, 280px);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0 12px;
+  }
+  #task-2-london-neighbourhood-map .chart-shim > .leaflet {
+    grid-area: map;
+    height: 100% !important;
+  }
+  #task-2-london-neighbourhood-map .chart-shim > .interaction-panel {
+    grid-area: filters;
+    align-self: start;
+    margin: 0;
+  }
+  #task-2-london-neighbourhood-map .interaction-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #task-2-london-neighbourhood-map .interaction-controls label {
+    min-width: 0;
+  }
+}
+</style>
+```
+
+# Yumeng JIN 2430034033
+
+```{r a2-data, include=FALSE}
+```
+
+## Row {data-height="745"}
+
+### Task 1 · Group size and price per guest
+
+```{r a2-line}
+```
+
+### Task 1 · Room-type price gaps by percentile
+
+```{r a2-heat, show_interaction_hints=FALSE}
+```
+
+```{r a3-data, include=FALSE}
+```
+
+## Row {data-height="520"}
+
+### Task 2 · Distance and relative prices
+
+```{r a3-scatter}
+```
+
+```{r b2-data, include=FALSE}
+```
+
+## Row {data-height="365"}
+
+### Task 3 · How often are listings with a washer more expensive?
+
+```{r b2-unit, show_interaction_hints=FALSE}
+```
+
+## Row {data-height="550"}
+
+### Task 3 · Compare nightly prices in London
+
+```{r b2-benchmark}
+```
+
+# Yumeng JIN 2430034033 map
+
+## Row {data-height="820"}
+
+### Task 2 · London neighbourhood map
+
+```{r a3-map}
+```
+
+```{=html}
+<script>
+window.addEventListener('load', function() {
+  const el = document.querySelector('#task-2-london-neighbourhood-map .leaflet');
+  if (!el) return;
+  let fitted = false;
+  const fitMap = function() {
+    const widget = window.HTMLWidgets && HTMLWidgets.find('#' + el.id);
+    if (!widget || !el.clientHeight) return;
+    const map = widget.getMap();
+    map.invalidateSize({pan: false});
+    if (!fitted && el.previousElementSibling && el.previousElementSibling.classList.contains('interaction-panel')) {
+      const group = map.layerManager.getLayerGroup('communities');
+      if (!group) return;
+      const bounds = L.latLngBounds([]);
+      group.eachLayer(function(layer) { bounds.extend(layer.getBounds()); });
+      if (bounds.isValid()) {
+        map.fitBounds(bounds, {padding: [12, 12], animate: false});
+        fitted = true;
+      }
+    }
+  };
+  new ResizeObserver(fitMap).observe(el);
+  if (window.jQuery) {
+    window.jQuery(document).on('shown.bs.tab', function() { window.setTimeout(fitMap, 0); });
+  }
+}, {once: true});
+</script>
+```

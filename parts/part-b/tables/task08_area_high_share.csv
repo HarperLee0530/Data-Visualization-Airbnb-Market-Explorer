@@ -1,0 +1,21 @@
+area_id,neighbourhood_cleansed,n,high,kitchen_yes,washer_yes,in_model,share
+tokyo//Kita%20Ku,Kita Ku,210,10,180,191,TRUE,0.047619047619047616
+tokyo//Itabashi%20Ku,Itabashi Ku,141,11,102,117,TRUE,0.07801418439716312
+tokyo//Ota%20Ku,Ota Ku,290,25,263,275,TRUE,0.08620689655172414
+tokyo//Adachi%20Ku,Adachi Ku,152,15,86,148,TRUE,0.09868421052631579
+tokyo//Shinagawa%20Ku,Shinagawa Ku,176,22,109,119,TRUE,0.125
+tokyo//Koto%20Ku,Koto Ku,87,11,54,79,TRUE,0.12643678160919541
+tokyo//Suginami%20Ku,Suginami Ku,180,23,164,162,TRUE,0.12777777777777777
+tokyo//Toshima%20Ku,Toshima Ku,687,93,571,603,TRUE,0.13537117903930132
+tokyo//Bunkyo%20Ku,Bunkyo Ku,138,20,89,94,TRUE,0.14492753623188406
+tokyo//Nakano%20Ku,Nakano Ku,200,30,183,183,TRUE,0.15
+tokyo//Arakawa%20Ku,Arakawa Ku,59,10,55,54,TRUE,0.1694915254237288
+tokyo//Sumida%20Ku,Sumida Ku,793,173,671,727,TRUE,0.21815889029003782
+tokyo//Setagaya%20Ku,Setagaya Ku,268,69,252,254,TRUE,0.2574626865671642
+tokyo//Chuo%20Ku,Chuo Ku,91,30,82,83,TRUE,0.32967032967032966
+tokyo//Shinjuku%20Ku,Shinjuku Ku,1228,428,1013,1076,TRUE,0.3485342019543974
+tokyo//Meguro%20Ku,Meguro Ku,20,7,14,17,TRUE,0.35
+tokyo//Taito%20Ku,Taito Ku,410,149,283,339,TRUE,0.36341463414634145
+tokyo//Chiyoda%20Ku,Chiyoda Ku,32,12,26,27,TRUE,0.375
+tokyo//Shibuya%20Ku,Shibuya Ku,578,286,479,518,TRUE,0.49480968858131485
+tokyo//Minato%20Ku,Minato Ku,192,132,170,183,TRUE,0.6875
