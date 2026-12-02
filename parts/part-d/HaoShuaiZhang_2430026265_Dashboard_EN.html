@@ -2320,11 +2320,70 @@ background-color:#2E5D87 !important; border-color:#2E5D87 !important;
 #part-d-dashboard .pd-aside { padding:8px; }
 #part-d-dashboard .pd-svg { font-size:13px; }
 }
+#part-d-dashboard .pd-ward-wrap { max-width:1110px; margin:0 auto; }
+#part-d-dashboard .pd-ward-wrap .pd-deck { font-size:15px; margin-bottom:12px; }
+#part-d-dashboard .pd-map-filters { display:grid; grid-template-columns:minmax(140px,1.2fr) minmax(82px,.55fr) minmax(150px,1.2fr); max-width:690px; gap:8px 12px; margin:0 0 15px; }
+#part-d-dashboard .pd-map-filters label { display:flex; flex-direction:column; gap:4px; margin:0; font-size:13px; font-weight:650; color:var(--sub); }
+#part-d-dashboard .pd-map-filters select { width:100%; font-size:15px; background:#fff; height:34px; }
+#part-d-dashboard .pd-map-body { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr); gap:0; border:1px solid var(--rule); border-radius:5px; overflow:hidden; }
+#part-d-dashboard .pd-map-canvas { min-width:0; position:relative; background:#f5f9fb; padding:12px 13px 9px; }
+#part-d-dashboard .pd-ward-caption { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:2px 8px; }
+#part-d-dashboard .pd-ward-caption strong { font-size:15px; }
+#part-d-dashboard #pd-ward-coverage { color:var(--sub); font-size:12.5px; }
+#part-d-dashboard #pd-ward-map { display:block; width:100%; max-height:330px; margin:2px auto 0; overflow:visible; scroll-margin-top:62px; }
+#pd-ward-map path[data-ward] { stroke:#657b8a; stroke-width:.65; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+#pd-ward-map path[data-band="deep-down"] { fill:#EF6F6C; }
+#pd-ward-map path[data-band="down"] { fill:#FDC567; }
+#pd-ward-map path[data-band="tie"] { fill:#FFF4D9; }
+#pd-ward-map path[data-band="up"] { fill:#83C7DC; }
+#pd-ward-map path[data-band="deep-up"] { fill:#2E5D87; }
+#pd-ward-map path[data-band="missing"] { fill:url(#pd-ward-missing); cursor:default; }
+#pd-ward-map path[data-ward]:not([data-band="missing"]) { cursor:pointer; }
+#pd-ward-map path[data-ward]:not([data-band="missing"]):hover,
+#pd-ward-map path[data-ward].is-selected, #pd-ward-map path[data-ward]:focus-visible { stroke:#172b3e; stroke-width:2.8; paint-order:fill stroke; outline:none; }
+#pd-ward-map g[data-pin] { pointer-events:none; }
+#pd-ward-map g[data-pin] path { fill:none; stroke:#172b3e; stroke-width:1; }
+#pd-ward-map g[data-pin] circle { fill:#172b3e; stroke:white; stroke-width:1; }
+#pd-ward-map g[data-pin] text { font:600 13px Arial,sans-serif; stroke:#fff; stroke-width:3.3px; stroke-linejoin:round; paint-order:stroke fill; fill:#182b39; }
+#part-d-dashboard .pd-map-legend { display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; font-size:12px; color:var(--sub); }
+#part-d-dashboard .pd-map-legend span { white-space:nowrap; }
+#part-d-dashboard .pd-map-legend i { display:inline-block; width:13px; height:10px; vertical-align:baseline; border:1px solid #8799a6; margin-right:3px; }
+#part-d-dashboard .pd-map-legend .missing { background:repeating-linear-gradient(135deg,#e8edf0,#e8edf0 3px,#bfcbd3 3px,#bfcbd3 4px); }
+#part-d-dashboard .pd-map-detail { border-left:1px solid var(--rule); padding:20px clamp(15px,2.5vw,31px); background:white; min-width:0; }
+#part-d-dashboard #pd-ward-heading { font-size:22px; line-height:1.15; font-weight:650; color:var(--ink); }
+#part-d-dashboard .pd-ward-slice { font-size:13.5px; color:var(--sub); margin-top:3px; }
+#part-d-dashboard #pd-ward-gap { color:var(--blue); font-size:32px; line-height:1.15; font-weight:680; margin:11px 0 0; }
+#part-d-dashboard #pd-ward-gap[data-band="down"], #part-d-dashboard #pd-ward-gap[data-band="deep-down"] { color:#993f33; }
+#part-d-dashboard #pd-ward-gap[data-band="tie"] { color:var(--ink); }
+#part-d-dashboard .pd-gap-unit { color:var(--sub); font-size:13px; margin:0 0 16px; }
+#part-d-dashboard .pd-map-detail .pd-tier { margin:10px 0 17px; }
+#part-d-dashboard .pd-map-detail .pd-track { height:10px; }
+#part-d-dashboard .pd-map-detail .pd-label { font-size:15px; }
+#part-d-dashboard .pd-ward-shortcuts { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; color:var(--sub); margin-top:14px; }
+#part-d-dashboard .pd-ward-shortcuts button { min-height:27px; padding:2px 8px; font-size:13px; border-radius:3px; }
+#part-d-dashboard .pd-ward-shortcuts button[aria-pressed="true"] { border-color:var(--blue); color:var(--blue); background:#edf4f8; }
+#part-d-dashboard #pd-back-rank { margin-inline-start:auto; }
+#part-d-dashboard .pd-ward-shortcuts button:disabled { opacity:.45; cursor:default; }
+#part-d-dashboard .pd-map-method { font-size:13px; color:var(--sub); margin:8px 0 1px; }
+#part-d-dashboard .pd-rank-side { padding:12px 16px; }
+#part-d-dashboard .pd-rank-side label { display:block; }
+#part-d-dashboard .pd-rank-side select { display:block; width:100%; max-width:290px; margin:3px 0 10px; }
+#part-d-dashboard #pd-rank-chart rect.pd-muted-rank { opacity:.16; }
+@media (max-width:767px) {
+#part-d-dashboard .pd-map-filters { grid-template-columns:minmax(0,1fr) 110px; margin-bottom:10px; gap:6px 9px; }
+#part-d-dashboard .pd-map-filters label:last-child { grid-column:1/-1; }
+#part-d-dashboard .pd-map-body { display:block; }
+#part-d-dashboard .pd-map-detail { border-left:0; border-top:1px solid var(--rule); padding:13px; }
+#part-d-dashboard .pd-map-detail .pd-ward-shortcuts { margin-top:7px; }
+#part-d-dashboard #pd-ward-map { max-height:290px; }
+#part-d-dashboard .pd-map-canvas { padding:9px; }
+#part-d-dashboard .pd-rank-side { padding:9px; }
+}
 </style>
 <div id="part-d-dashboard" class="section level1">
 <h1>HaoShuai Zhang 2430026265</h1>
 <div class="pd-intro"><p>Do higher-priced stays in Tokyo receive better ratings?</p>
-<nav aria-label="Part D tasks"><a href="#pd-market">D1 · Market</a><a href="#pd-comparable">D2 · Comparable homes</a><a href="#pd-paired">D3 · Location and value</a></nav></div>
+<nav aria-label="Part D tasks"><a href="#pd-market">D1 · Market</a><a href="#pd-comparable">D2 · Comparable homes</a><a href="#pd-ward-explorer">D2 · Ward map</a><a href="#pd-paired">D3 · Location and value</a></nav></div>
 <div id="row" class="section level2">
 <h2>Row</h2>
 <div id="pd-market" class="section level3" data-width="600">
@@ -2402,7 +2461,8 @@ background-color:#2E5D87 !important; border-color:#2E5D87 !important;
 <h2>Row</h2>
 <div id="d2-does-the-upper-price-tier-usually-lead" class="section level3" data-width="600">
 <h3>D2 · Does the upper price tier usually lead?</h3>
-<div class="pd-panel" data-figure="groups">
+<div class="pd-wide" data-figure="groups">
+<div class="pd-wide-plot">
 <div class="knitr-options" data-fig-width="576" data-fig-height="460">
 
 </div>
@@ -2413,30 +2473,32 @@ background-color:#2E5D87 !important; border-color:#2E5D87 !important;
 </div>
 <svg id="pd-rank-chart" class="pd-svg" viewBox="0 0 512 200" role="img" aria-label="Sorted high-rating share differences. Select a bar to inspect its group."><path d="M42,166.00 H497" stroke="#DDE4EA" /><text x="36.00" y="170.00" text-anchor="end">-20</text><path d="M42,129.25 H497" stroke="#DDE4EA" /><text x="36.00" y="133.25" text-anchor="end">0</text><path d="M42,92.50 H497" stroke="#DDE4EA" /><text x="36.00" y="96.50" text-anchor="end">20</text><path d="M42,55.75 H497" stroke="#DDE4EA" /><text x="36.00" y="59.75" text-anchor="end">40</text><path d="M42,19.00 H497" stroke="#DDE4EA" /><text x="36.00" y="23.00" text-anchor="end">60</text><path d="M42,129.25 H497" stroke="#41566A" /><rect data-key="34" tabindex="-1" x="42.22" y="129.25" width="4.01" height="23.39" fill="#EF6F6C"><title>Nakano Ku · Entire home/apt · 4 guests: -12.7 pp</title></rect><rect data-key="83" tabindex="-1" x="46.68" y="129.25" width="4.01" height="22.97" fill="#EF6F6C"><title>Shinjuku Ku · Entire home/apt · 1 guests: -12.5 pp</title></rect><rect data-key="58" tabindex="-1" x="51.14" y="129.25" width="4.01" height="16.70" fill="#EF6F6C"><title>Kita Ku · Entire home/apt · 3 guests: -9.1 pp</title></rect><rect data-key="55" tabindex="-1" x="55.61" y="129.25" width="4.01" height="13.59" fill="#EF6F6C"><title>Itabashi Ku · Entire home/apt · 2 guests: -7.4 pp</title></rect><rect data-key="71" tabindex="-1" x="60.07" y="129.25" width="4.01" height="6.81" fill="#EF6F6C"><title>Katsushika Ku · Entire home/apt · 6 guests: -3.7 pp</title></rect><rect data-key="91" tabindex="-1" x="64.53" y="129.25" width="4.01" height="6.32" fill="#EF6F6C"><title>Shinjuku Ku · Private room · 4 guests: -3.4 pp</title></rect><rect data-key="42" tabindex="-1" x="68.99" y="129.25" width="4.01" height="2.52" fill="#EF6F6C"><title>Nakano Ku · Entire home/apt · 3 guests: -1.4 pp</title></rect><rect data-key="30" tabindex="-1" x="73.45" y="128.25" width="4.01" height="2.00" fill="#FFF4D9" stroke="#20354A" stroke-width=".85"><title>Ota Ku · Entire home/apt · 2 guests: +0.0 pp</title></rect><rect data-key="35" tabindex="-1" x="77.91" y="128.25" width="4.01" height="2.00" fill="#FFF4D9" stroke="#20354A" stroke-width=".85"><title>Kita Ku · Entire home/apt · 2 guests: +0.0 pp</title></rect><rect data-key="75" tabindex="-1" x="82.37" y="128.25" width="4.01" height="2.00" fill="#FFF4D9" stroke="#20354A" stroke-width=".85"><title>Nakano Ku · Entire home/apt · 6 guests: +0.0 pp</title></rect><rect data-key="79" tabindex="-1" x="86.83" y="128.25" width="4.01" height="2.00" fill="#FFF4D9" stroke="#20354A" stroke-width=".85"><title>Koto Ku · Entire home/apt · 2 guests: +0.0 pp</title></rect><rect data-key="24" tabindex="-1" x="91.29" y="124.00" width="4.01" height="5.25" fill="#2E5D87"><title>Minato Ku · Entire home/apt · 3 guests: +2.9 pp</title></rect><rect data-key="14" tabindex="-1" x="95.75" y="122.69" width="4.01" height="6.56" fill="#2E5D87"><title>Shibuya Ku · Entire home/apt · 4 guests: +3.6 pp</title></rect><rect data-key="77" tabindex="-1" x="100.21" y="122.18" width="4.01" height="7.07" fill="#2E5D87"><title>Kita Ku · Entire home/apt · 5 guests: +3.8 pp</title></rect><rect data-key="2" tabindex="-1" x="104.67" y="120.04" width="4.01" height="9.21" fill="#2E5D87"><title>Sumida Ku · Entire home/apt · 3 guests: +5.0 pp</title></rect><rect data-key="57" tabindex="-1" x="109.13" y="119.52" width="4.01" height="9.73" fill="#2E5D87"><title>Katsushika Ku · Entire home/apt · 2 guests: +5.3 pp</title></rect><rect data-key="5" tabindex="-1" x="113.60" y="118.59" width="4.01" height="10.66" fill="#2E5D87"><title>Sumida Ku · Entire home/apt · 4 guests: +5.8 pp</title></rect><rect data-key="29" tabindex="-1" x="118.06" y="118.11" width="4.01" height="11.14" fill="#2E5D87"><title>Toshima Ku · Entire home/apt · 6 guests: +6.1 pp</title></rect><rect data-key="63" tabindex="-1" x="122.52" y="117.40" width="4.01" height="11.85" fill="#2E5D87"><title>Bunkyo Ku · Entire home/apt · 2 guests: +6.5 pp</title></rect><rect data-key="17" tabindex="-1" x="126.98" y="117.21" width="4.01" height="12.04" fill="#2E5D87"><title>Shibuya Ku · Entire home/apt · 3 guests: +6.6 pp</title></rect><rect data-key="47" tabindex="-1" x="131.44" y="115.80" width="4.01" height="13.45" fill="#2E5D87"><title>Shinagawa Ku · Entire home/apt · 2 guests: +7.3 pp</title></rect><rect data-key="36" tabindex="-1" x="135.90" y="115.38" width="4.01" height="13.87" fill="#2E5D87"><title>Nakano Ku · Entire home/apt · 2 guests: +7.5 pp</title></rect><rect data-key="39" tabindex="-1" x="140.36" y="114.01" width="4.01" height="15.24" fill="#2E5D87"><title>Taito Ku · Private room · 4 guests: +8.3 pp</title></rect><rect data-key="61" tabindex="-1" x="144.82" y="111.47" width="4.01" height="17.78" fill="#2E5D87"><title>Taito Ku · Private room · 3 guests: +9.7 pp</title></rect><rect data-key="102" tabindex="-1" x="149.28" y="110.88" width="4.01" height="18.38" fill="#2E5D87"><title>Edogawa Ku · Entire home/apt · 2 guests: +10.0 pp</title></rect><rect data-key="54" tabindex="-1" x="153.74" y="108.83" width="4.01" height="20.42" fill="#2E5D87"><title>Shinjuku Ku · Entire home/apt · 10 guests: +11.1 pp</title></rect><rect data-key="73" tabindex="-1" x="158.20" y="108.83" width="4.01" height="20.42" fill="#2E5D87"><title>Ota Ku · Entire home/apt · 8 guests: +11.1 pp</title></rect><rect data-key="76" tabindex="-1" x="162.66" y="108.05" width="4.01" height="21.20" fill="#2E5D87"><title>Bunkyo Ku · Entire home/apt · 3 guests: +11.5 pp</title></rect><rect data-key="69" tabindex="-1" x="167.12" y="105.94" width="4.01" height="23.31" fill="#2E5D87"><title>Katsushika Ku · Entire home/apt · 4 guests: +12.7 pp</title></rect><rect data-key="31" tabindex="-1" x="171.59" y="104.93" width="4.01" height="24.32" fill="#2E5D87"><title>Ota Ku · Entire home/apt · 4 guests: +13.2 pp</title></rect><rect data-key="60" tabindex="-1" x="176.05" y="104.80" width="4.01" height="24.45" fill="#2E5D87"><title>Edogawa Ku · Entire home/apt · 4 guests: +13.3 pp</title></rect><rect data-key="7" tabindex="-1" x="180.51" y="104.73" width="4.01" height="24.52" fill="#2E5D87"><title>Toshima Ku · Entire home/apt · 2 guests: +13.3 pp</title></rect><rect data-key="11" tabindex="-1" x="184.97" y="104.40" width="4.01" height="24.85" fill="#2E5D87"><title>Sumida Ku · Entire home/apt · 5 guests: +13.5 pp</title></rect><rect data-key="33" tabindex="-1" x="189.43" y="104.33" width="4.01" height="24.92" fill="#2E5D87"><title>Sumida Ku · Entire home/apt · 8 guests: +13.6 pp</title></rect><rect data-key="66" tabindex="-1" x="193.89" y="103.91" width="4.01" height="25.34" fill="#2E5D87"><title>Katsushika Ku · Entire home/apt · 10 guests: +13.8 pp</title></rect><rect data-key="10" tabindex="-1" x="198.35" y="103.77" width="4.01" height="25.48" fill="#2E5D87"><title>Shibuya Ku · Entire home/apt · 2 guests: +13.9 pp</title></rect><rect data-key="96" tabindex="-1" x="202.81" y="103.00" width="4.01" height="26.25" fill="#2E5D87"><title>Nakano Ku · Entire home/apt · 5 guests: +14.3 pp</title></rect><rect data-key="45" tabindex="-1" x="207.27" y="102.56" width="4.01" height="26.69" fill="#2E5D87"><title>Minato Ku · Entire home/apt · 6 guests: +14.5 pp</title></rect><rect data-key="8" tabindex="-1" x="211.73" y="102.08" width="4.01" height="27.17" fill="#2E5D87"><title>Taito Ku · Entire home/apt · 4 guests: +14.8 pp</title></rect><rect data-key="53" tabindex="-1" x="216.19" y="101.94" width="4.01" height="27.31" fill="#2E5D87"><title>Adachi Ku · Entire home/apt · 2 guests: +14.9 pp</title></rect><rect data-key="100" tabindex="-1" x="220.65" y="100.89" width="4.01" height="28.36" fill="#2E5D87"><title>Ota Ku · Private room · 2 guests: +15.4 pp</title></rect><rect data-key="3" tabindex="-1" x="225.12" y="100.31" width="4.01" height="28.94" fill="#2E5D87"><title>Shinjuku Ku · Entire home/apt · 3 guests: +15.7 pp</title></rect><rect data-key="27" tabindex="-1" x="229.58" y="100.23" width="4.01" height="29.02" fill="#2E5D87"><title>Taito Ku · Private room · 2 guests: +15.8 pp</title></rect><rect data-key="81" tabindex="-1" x="234.04" y="99.85" width="4.01" height="29.40" fill="#2E5D87"><title>Toshima Ku · Private room · 2 guests: +16.0 pp</title></rect><rect data-key="84" tabindex="-1" x="238.50" y="99.85" width="4.01" height="29.40" fill="#2E5D87"><title>Taito Ku · Shared room · 1 guests: +16.0 pp</title></rect><rect data-key="62" tabindex="-1" x="242.96" y="99.61" width="4.01" height="29.64" fill="#2E5D87"><title>Itabashi Ku · Entire home/apt · 3 guests: +16.1 pp</title></rect><rect data-key="1" tabindex="-1" x="247.42" y="99.49" width="4.01" height="29.76" fill="#2E5D87"><title>Shinjuku Ku · Entire home/apt · 2 guests: +16.2 pp</title></rect><rect data-key="12" tabindex="-1" x="251.88" y="98.62" width="4.01" height="30.62" fill="#2E5D87"><title>Toshima Ku · Entire home/apt · 3 guests: +16.7 pp</title></rect><rect data-key="46" tabindex="-1" x="256.34" y="97.88" width="4.01" height="31.37" fill="#2E5D87"><title>Suginami Ku · Entire home/apt · 2 guests: +17.1 pp</title></rect><rect data-key="32" tabindex="-1" x="260.80" y="97.72" width="4.01" height="31.53" fill="#2E5D87"><title>Toshima Ku · Entire home/apt · 5 guests: +17.2 pp</title></rect><rect data-key="19" tabindex="-1" x="265.26" y="96.94" width="4.01" height="32.31" fill="#2E5D87"><title>Taito Ku · Entire home/apt · 3 guests: +17.6 pp</title></rect><rect data-key="28" tabindex="-1" x="269.72" y="95.84" width="4.01" height="33.41" fill="#2E5D87"><title>Shibuya Ku · Entire home/apt · 6 guests: +18.2 pp</title></rect><rect data-key="41" tabindex="-1" x="274.18" y="95.50" width="4.01" height="33.75" fill="#2E5D87"><title>Shibuya Ku · Entire home/apt · 5 guests: +18.4 pp</title></rect><rect data-key="49" tabindex="-1" x="278.64" y="95.40" width="4.01" height="33.85" fill="#2E5D87"><title>Ota Ku · Entire home/apt · 6 guests: +18.4 pp</title></rect><rect data-key="4" tabindex="-1" x="283.11" y="94.88" width="4.01" height="34.37" fill="#2E5D87"><title>Shinjuku Ku · Entire home/apt · 4 guests: +18.7 pp</title></rect><rect data-key="23" tabindex="-1" x="287.57" y="94.01" width="4.01" height="35.24" fill="#2E5D87"><title>Taito Ku · Entire home/apt · 5 guests: +19.2 pp</title></rect><rect data-key="38" tabindex="-1" x="292.03" y="93.71" width="4.01" height="35.54" fill="#2E5D87"><title>Shinjuku Ku · Private room · 2 guests: +19.3 pp</title></rect><rect data-key="80" tabindex="-1" x="296.49" y="92.50" width="4.01" height="36.75" fill="#2E5D87"><title>Chuo Ku · Entire home/apt · 2 guests: +20.0 pp</title></rect><rect data-key="101" tabindex="-1" x="300.95" y="92.50" width="4.01" height="36.75" fill="#2E5D87"><title>Minato Ku · Entire home/apt · 8 guests: +20.0 pp</title></rect><rect data-key="20" tabindex="-1" x="305.41" y="90.33" width="4.01" height="38.92" fill="#2E5D87"><title>Ota Ku · Entire home/apt · 3 guests: +21.2 pp</title></rect><rect data-key="21" tabindex="-1" x="309.87" y="88.25" width="4.01" height="41.00" fill="#2E5D87"><title>Shinjuku Ku · Entire home/apt · 5 guests: +22.3 pp</title></rect><rect data-key="15" tabindex="-1" x="314.33" y="88.04" width="4.01" height="41.21" fill="#2E5D87"><title>Taito Ku · Entire home/apt · 2 guests: +22.4 pp</title></rect><rect data-key="99" tabindex="-1" x="318.79" y="85.50" width="4.01" height="43.75" fill="#2E5D87"><title>Shinjuku Ku · Entire home/apt · 9 guests: +23.8 pp</title></rect><rect data-key="37" tabindex="-1" x="323.25" y="84.18" width="4.01" height="45.07" fill="#2E5D87"><title>Taito Ku · Entire home/apt · 8 guests: +24.5 pp</title></rect><rect data-key="52" tabindex="-1" x="327.71" y="83.31" width="4.01" height="45.94" fill="#2E5D87"><title>Shinjuku Ku · Entire home/apt · 7 guests: +25.0 pp</title></rect><rect data-key="48" tabindex="-1" x="332.17" y="82.13" width="4.01" height="47.12" fill="#2E5D87"><title>Setagaya Ku · Entire home/apt · 4 guests: +25.6 pp</title></rect><rect data-key="74" tabindex="-1" x="336.63" y="81.61" width="4.01" height="47.64" fill="#2E5D87"><title>Shibuya Ku · Entire home/apt · 8 guests: +25.9 pp</title></rect><rect data-key="6" tabindex="-1" x="341.10" y="81.39" width="4.01" height="47.86" fill="#2E5D87"><title>Sumida Ku · Entire home/apt · 2 guests: +26.0 pp</title></rect><rect data-key="64" tabindex="-1" x="345.56" y="80.25" width="4.01" height="49.00" fill="#2E5D87"><title>Sumida Ku · Entire home/apt · 7 guests: +26.7 pp</title></rect><rect data-key="65" tabindex="-1" x="350.02" y="80.25" width="4.01" height="49.00" fill="#2E5D87"><title>Sumida Ku · Private room · 2 guests: +26.7 pp</title></rect><rect data-key="92" tabindex="-1" x="354.48" y="79.14" width="4.01" height="50.11" fill="#2E5D87"><title>Koto Ku · Entire home/apt · 3 guests: +27.3 pp</title></rect><rect data-key="9" tabindex="-1" x="358.94" y="78.73" width="4.01" height="50.52" fill="#2E5D87"><title>Toshima Ku · Entire home/apt · 4 guests: +27.5 pp</title></rect><rect data-key="68" tabindex="-1" x="363.40" y="78.56" width="4.01" height="50.69" fill="#2E5D87"><title>Minato Ku · Entire home/apt · 5 guests: +27.6 pp</title></rect><rect data-key="82" tabindex="-1" x="367.86" y="77.80" width="4.01" height="51.45" fill="#2E5D87"><title>Shinagawa Ku · Entire home/apt · 3 guests: +28.0 pp</title></rect><rect data-key="59" tabindex="-1" x="372.32" y="77.57" width="4.01" height="51.68" fill="#2E5D87"><title>Katsushika Ku · Entire home/apt · 8 guests: +28.1 pp</title></rect><rect data-key="44" tabindex="-1" x="376.78" y="77.32" width="4.01" height="51.93" fill="#2E5D87"><title>Toshima Ku · Entire home/apt · 8 guests: +28.3 pp</title></rect><rect data-key="70" tabindex="-1" x="381.24" y="76.75" width="4.01" height="52.50" fill="#2E5D87"><title>Toshima Ku · Entire home/apt · 7 guests: +28.6 pp</title></rect><rect data-key="95" tabindex="-1" x="385.70" y="76.75" width="4.01" height="52.50" fill="#2E5D87"><title>Toshima Ku · Entire home/apt · 10 guests: +28.6 pp</title></rect><rect data-key="87" tabindex="-1" x="390.16" y="75.66" width="4.01" height="53.59" fill="#2E5D87"><title>Suginami Ku · Entire home/apt · 4 guests: +29.2 pp</title></rect><rect data-key="50" tabindex="-1" x="394.62" y="74.62" width="4.01" height="54.63" fill="#2E5D87"><title>Setagaya Ku · Entire home/apt · 3 guests: +29.7 pp</title></rect><rect data-key="13" tabindex="-1" x="399.09" y="74.45" width="4.01" height="54.80" fill="#2E5D87"><title>Shinjuku Ku · Entire home/apt · 6 guests: +29.8 pp</title></rect><rect data-key="25" tabindex="-1" x="403.55" y="71.96" width="4.01" height="57.29" fill="#2E5D87"><title>Setagaya Ku · Entire home/apt · 2 guests: +31.2 pp</title></rect><rect data-key="16" tabindex="-1" x="408.01" y="67.07" width="4.01" height="62.18" fill="#2E5D87"><title>Sumida Ku · Entire home/apt · 6 guests: +33.8 pp</title></rect><rect data-key="43" tabindex="-1" x="412.47" y="64.17" width="4.01" height="65.08" fill="#2E5D87"><title>Sumida Ku · Entire home/apt · 10 guests: +35.4 pp</title></rect><rect data-key="22" tabindex="-1" x="416.93" y="63.10" width="4.01" height="66.15" fill="#2E5D87"><title>Shinjuku Ku · Entire home/apt · 8 guests: +36.0 pp</title></rect><rect data-key="94" tabindex="-1" x="421.39" y="62.43" width="4.01" height="66.82" fill="#2E5D87"><title>Taito Ku · Entire home/apt · 7 guests: +36.4 pp</title></rect><rect data-key="72" tabindex="-1" x="425.85" y="61.19" width="4.01" height="68.06" fill="#2E5D87"><title>Kita Ku · Entire home/apt · 6 guests: +37.0 pp</title></rect><rect data-key="18" tabindex="-1" x="430.31" y="61.05" width="4.01" height="68.20" fill="#2E5D87"><title>Taito Ku · Entire home/apt · 6 guests: +37.1 pp</title></rect><rect data-key="78" tabindex="-1" x="434.77" y="58.58" width="4.01" height="70.67" fill="#2E5D87"><title>Shinagawa Ku · Entire home/apt · 4 guests: +38.5 pp</title></rect><rect data-key="85" tabindex="-1" x="439.23" y="52.69" width="4.01" height="76.56" fill="#2E5D87"><title>Sumida Ku · Private room · 4 guests: +41.7 pp</title></rect><rect data-key="98" tabindex="-1" x="443.69" y="50.50" width="4.01" height="78.75" fill="#2E5D87"><title>Edogawa Ku · Entire home/apt · 8 guests: +42.9 pp</title></rect><rect data-key="89" tabindex="-1" x="448.15" y="50.08" width="4.01" height="79.17" fill="#2E5D87"><title>Taito Ku · Entire home/apt · 10 guests: +43.1 pp</title></rect><rect data-key="56" tabindex="-1" x="452.62" y="48.18" width="4.01" height="81.07" fill="#2E5D87"><title>Katsushika Ku · Entire home/apt · 5 guests: +44.1 pp</title></rect><rect data-key="88" tabindex="-1" x="457.08" y="45.73" width="4.01" height="83.52" fill="#2E5D87"><title>Setagaya Ku · Entire home/apt · 6 guests: +45.5 pp</title></rect><rect data-key="90" tabindex="-1" x="461.54" y="45.73" width="4.01" height="83.52" fill="#2E5D87"><title>Ota Ku · Entire home/apt · 5 guests: +45.5 pp</title></rect><rect data-key="93" tabindex="-1" x="466.00" y="45.73" width="4.01" height="83.52" fill="#2E5D87"><title>Shibuya Ku · Entire home/apt · 10 guests: +45.5 pp</title></rect><rect data-key="67" tabindex="-1" x="470.46" y="45.61" width="4.01" height="83.64" fill="#2E5D87"><title>Koto Ku · Entire home/apt · 4 guests: +45.5 pp</title></rect><rect data-key="97" tabindex="-1" x="474.92" y="41.75" width="4.01" height="87.50" fill="#2E5D87"><title>Edogawa Ku · Entire home/apt · 6 guests: +47.6 pp</title></rect><rect data-key="26" tabindex="-1" x="479.38" y="38.71" width="4.01" height="90.54" fill="#2E5D87"><title>Minato Ku · Entire home/apt · 4 guests: +49.3 pp</title></rect><rect data-key="40" tabindex="-1" x="483.84" y="37.38" width="4.01" height="91.88" fill="#2E5D87"><title>Minato Ku · Entire home/apt · 2 guests: +50.0 pp</title></rect><rect data-key="86" tabindex="-1" x="488.30" y="25.39" width="4.01" height="103.86" fill="#2E5D87"><title>Itabashi Ku · Entire home/apt · 4 guests: +56.5 pp</title></rect><rect data-key="51" tabindex="-1" x="492.76" y="22.06" width="4.01" height="107.19" fill="#2E5D87"><title>Kita Ku · Entire home/apt · 4 guests: +58.3 pp</title></rect><path d="M42,96.39 H497" stroke="#41566A" stroke-dasharray="4 3" pointer-events="none" /><text x="46.00" y="91.39" text-anchor="start" class="pd-strong">Median +17.9 pp</text><text x="44.23" y="182.00" text-anchor="start">1</text><text x="267.27" y="182.00" text-anchor="middle">51</text><text x="494.77" y="182.00" text-anchor="end">102</text><text x="260.00" y="198.00" text-anchor="middle">Groups ordered by high–low difference</text></svg>
 </div>
+</div>
+<div class="pd-aside pd-rank-side">
 <div class="knitr-options" data-fig-width="576" data-fig-height="460">
 
 </div>
+<label class="pd-field" for="pd-direction">Highlight ranked groups</label><select id="pd-direction"><option value="all">All directions</option><option value="up">Upper tier leads</option><option value="tie">Tied</option><option value="down">Lower tier leads</option></select><p class="pd-side-note">Select a bar to find its ward on the map and inspect both price tiers.</p><p class="pd-readout" id="pd-rank-current" aria-live="polite"></p>
 <p class="pd-finding"><strong>91 of 102 groups</strong> have a higher share in the upper tier. 4 tie and 7 go the other way. The median within-group gap is <strong>+17.9 pp</strong>.</p>
 <details><summary>Which listings enter this comparison?</summary><p>The upper and lower tiers use each group&#39;s own price terciles. Equal prices stay together. Each tier must contain at least 20 listings and the two price boundaries must differ. Retained groups contain 18,533 listings; 6,259 in lower tiers and 6,250 in upper tiers enter the comparison. Each group has equal weight in the median. Unmeasured differences among listings may remain.</p></details>
 </div>
 </div>
-<div id="d2-what-sits-behind-one-group-difference" class="section level3" data-width="600">
-<h3>D2 · What sits behind one group difference?</h3>
-<div class="pd-panel" data-figure="lookup">
-<div class="knitr-options" data-fig-width="576" data-fig-height="460">
-
-</div>
-<p class="pd-deck">Choose a group here or click a bar in the ranked chart. The default group contains the most eligible listings.</p>
-<div class="pd-group-controls"><label class="pd-field" for="pd-direction">Show groups where the upper tier…</label><select id="pd-direction"><option value="all">All directions</option><option value="up">Has a higher share</option><option value="down">Has a lower share</option><option value="tie">Ties the lower tier</option></select>
-        <label class="pd-field" for="pd-group">Neighbourhood · room type · guests</label><select id="pd-group"></select></div>
-<div class="knitr-options" data-fig-width="576" data-fig-height="460">
-
-</div>
-<div id="pd-tier-bars" class="pd-bars" aria-live="polite"><div class="pd-tier"><div class="pd-label"><strong>Lower price tier</strong><strong>14.6%</strong></div><div class="pd-track pd-low"><i style="width:14.62585%"></i></div><small>43/294 high-rated · ¥6,011.03–¥16,026 nightly</small></div><div class="pd-tier"><div class="pd-label"><strong>Upper price tier</strong><strong>30.8%</strong></div><div class="pd-track"><i style="width:30.82192%"></i></div><small>90/292 high-rated · ¥21,203–¥306,900 nightly</small></div><p class="pd-readout">Upper minus lower: +16.2 pp.</p></div>
-</div>
 </div>
 </div>
 <div id="row-3" class="section level2">
+<h2>Row</h2>
+<div id="pd-ward-explorer" class="section level3">
+<h3>D2 · In which wards are high ratings more common in the upper price
+tier?</h3>
+<div class="pd-ward-wrap" data-figure="lookup">
+<div class="knitr-options" data-fig-width="576" data-fig-height="460">
+
+</div>
+<p class="pd-deck">Choose a room type and guest capacity, then select a ward to compare the share of listings rated <strong>4.90 or higher</strong> in its lower and upper price tiers.</p><div class="pd-map-filters"><label for="pd-room">Room type<select id="pd-room"></select></label><label for="pd-capacity">Capacity<select id="pd-capacity"></select></label><label for="pd-group">Eligible ward<select id="pd-group"></select></label></div><div class="pd-map-body"><div class="pd-map-canvas"><div class="pd-ward-caption"><strong>Tokyo’s 23 special wards</strong><span id="pd-ward-coverage" aria-live="polite"></span></div><svg id="pd-ward-map" viewBox="0 0 520 410" role="group" aria-label="High-rating share gap by Tokyo special ward"><defs><pattern id="pd-ward-missing" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#e8edf0" /><path d="M-1,1L1,-1 M0,7L7,0 M6,8L8,6" stroke="#c4ced5" stroke-width=".9" /></pattern></defs><path data-ward="Adachi Ku" data-band="missing" d="M276.17,16.43 282.27,16.34 289.35,10 294.9,12.5 305.36,23.86 320.28,26 329.54,21.71 341.53,21.35 347.41,18.05 347.52,13.31 351.88,18.05 346.54,30.74 348.06,38.24 354.16,42.09 361.79,36.91 366.8,32.43 373.55,35.56 375.51,38.16 373.55,40.03 374.87,52.55 387.71,73.02 386.95,80.35 382.81,79.72 380.52,74.72 378.46,74.18 371.38,76.5 366.9,78.83 365.38,82.04 359.82,81.96 358.2,88.66 353.62,90.27 353.51,84.73 352.43,84.55 350.23,92.06 347.74,92.78 346.1,87.14 339.68,87.5 340.66,96.26 346.76,109.49 340.33,115.66 336.31,112.53 324.21,115.48 315.07,111.9 312.44,104.3 314.73,99.83 309.95,96.26 278.78,94.02 268.44,90.18 270.72,86.25 281.19,77.67 278.03,74.09 266.58,77.76 254.6,72.03 256.79,59.61 266.15,54.78 266.58,51.12 273.88,51.66 276.5,47.45 281.51,36.37 270.95,23.14 270.62,21.08 273.78,19.29 275.96,17.24Z" fill-rule="evenodd" class role="button" tabindex="-1" aria-disabled="true" aria-pressed="false" aria-label="Adachi · No eligible comparison"><title>Adachi · No eligible comparison</title></path><path data-ward="Arakawa Ku" data-band="missing" d="M340.33,115.66 335.21,130.05 319.2,128.89 317.13,126.92 315.16,125.85 310.48,130.32 305.36,132.46 302.65,134.52 292.63,130.76 290,130.68 288.16,130.76 283.58,125.49 282.16,124.51 283.68,122.54 292.63,115.57 289.78,112.08 282.92,108.95 281.29,109.31 278.78,105.82 278.68,103.95 275.84,102.52 269.86,100.37 271.05,96.26 277.58,96.26 278.03,96.26 278.78,94.02 309.95,96.26 314.73,99.83 312.44,104.3 315.07,111.9 324.21,115.48 336.31,112.53Z" fill-rule="evenodd" class role="button" tabindex="-1" aria-disabled="true" aria-pressed="false" aria-label="Arakawa · No eligible comparison"><title>Arakawa · No eligible comparison</title></path><path data-ward="Bunkyo Ku" data-band="missing" d="M282.16,124.51 283.58,125.49 285.33,128.53 284.57,138.45 290,145.78 287.06,144.71 287.82,149.81 289.24,152.67 288.27,153.65 288.27,156.24 294.37,156.6 292.08,157.67 291.96,160.53 290.76,163.12 288.37,165.53 289.02,167.68 286.31,167.77 277.92,165.36 266.58,163.3 265.07,164.02 262.23,156.6 254.6,155.08 251.01,157.58 248.5,154.9 246.54,154.99 244.59,154.81 239.79,151.41 240.01,151.15 236.52,148.73 235,145.69 241.87,140.77 240.77,135.14 244.59,131.3 249.71,134.96 256.34,131.48 255.58,129.24 258.2,124.86 260.17,126.74 262.78,123.25 264.19,119.41 266.58,120.57 269.21,122.9 270.62,122.09 273.01,120.57 280.21,124.59Z" fill-rule="evenodd" class role="button" tabindex="-1" aria-disabled="true" aria-pressed="false" aria-label="Bunkyo · No eligible comparison"><title>Bunkyo · No eligible comparison</title></path><path data-ward="Chiyoda Ku" data-band="missing" d="M291.96,160.53 295.24,160.8 295.34,165.27 303.18,167.23 302.87,170.45 305.81,170.72 306.12,172.51 305.57,174.75 291.1,182.61 292.94,188.6 283.68,204.24 279.66,207.99 278.9,209.6 274.76,207.99 273.35,207.64 268.11,207.99 267.13,207.99 266.58,207.19 263.32,206.21 256.46,198.25 254.17,196.29 249.93,192.26 248.62,184.94 253.19,179.21 265.07,164.02 266.58,163.3 277.92,165.36 286.31,167.77 289.02,167.68 288.37,165.53 290.76,163.12Z" fill-rule="evenodd" class role="button" tabindex="-1" aria-disabled="true" aria-pressed="false" aria-label="Chiyoda · No eligible comparison"><title>Chiyoda · No eligible comparison</title></path><path data-ward="Chuo Ku" data-band="missing" d="M312.44,174.75 314.08,181.98 316.69,186.63 312.22,196.73 311.36,207.99 313.1,225.34 294.8,240 291.41,235.62 295.78,231.06 294.37,229.18 290.12,234.1 288.92,227.57 291.53,228.91 292.63,228.02 288.92,223.73 285.86,226.5 280.86,223.1 284.12,213.98 278.9,209.6 279.66,207.99 283.68,204.24 292.94,188.6 291.1,182.61 305.57,174.75 306.12,172.51Z" fill-rule="evenodd" class role="button" tabindex="-1" aria-disabled="true" aria-pressed="false" aria-label="Chuo · No eligible comparison"><title>Chuo · No eligible comparison</title></path><path data-ward="Edogawa Ku" data-band="up" d="M387.5,253.67 384.77,252.24 379.32,251.17 378.89,249.02 379.54,248.04 388.15,250.54 387.6,253.59ZM422.57,99.48 423,100.01 433.24,108.95 433.57,119.86 430.3,131.84 434.98,138.81 446.65,152.49 451,157.22 453.83,170.54 439.89,189.41 421.59,193.6 418,198.7 418.1,206.3 418.86,207.99 419.29,229.45 413.96,242.68 406.78,247.33 403.93,250.01 402.74,248.94 393.7,250.19 378.67,244.47 373.79,244.05 373.79,233.8 374.1,225.7 375.18,207.99 377.04,195.66 374.87,191.64 376.16,173.67 368.32,166.16 362.88,163.39 363.75,158.2 367.57,153.29 360.7,147.66 363.86,143.54 367.34,144.62 370.51,141.85 381.07,152.49 385.97,148.29 390.66,148.37 395.13,150.16 398.28,150.88 397.74,144.8 398.82,136.75 401.44,134.52 401.99,128.62 402.74,127.64 404.82,118.16 406.01,117.44 407.86,117.89 409.05,112.44 411.68,113.69 411.46,111.81 417.02,105.11 412.21,102.07ZM397.52,256.63 397.19,256.35 390.99,253.4 392.28,251.8 393.93,251.88 398.17,255.82Z" fill-rule="evenodd" class role="button" tabindex="0" aria-disabled="false" aria-pressed="false" aria-label="Edogawa · +13.3 pp"><title>Edogawa · +13.3 pp</title></path><path data-ward="Itabashi Ku" data-band="deep-up" d="M158.1,36.82 168.89,32.79 189.36,34.94 206.56,32.61 212.23,35.03 204.17,51.38 210.92,56.93 214.96,57.02 218.67,55.59 224.1,79.28 234.34,87.59 240.34,96.26 238.81,105.46 236.85,107.25 226.51,106.98 219.65,119.5 217.9,117.8 216.59,114.05 214.74,114.23 214.31,110.83 209.72,111.1 206.78,110.11 194.81,115.66 193.72,115.21 194.58,109.67 189.15,106.54 185.44,107.79 187.5,96.26 186.85,90.72 181.85,77.85 178.91,76.95 160.92,75.25 154.94,73.55 152.55,73.65 144.59,75.34 139.58,70.51 138.6,64.88 134.56,63.19 133.58,61.04 139.15,52.9 145.57,46.02 150.04,41.1 152,36.1Z" fill-rule="evenodd" class role="button" tabindex="0" aria-disabled="false" aria-pressed="false" aria-label="Itabashi · +56.5 pp"><title>Itabashi · +56.5 pp</title></path><path data-ward="Katsushika Ku" data-band="up" d="M375.51,38.16 385.97,45.67 388.58,40.93 392.83,40.57 402.74,37.44 408.84,41.82 402.74,49.15 402.74,54.34 408.07,59.16 413.09,57.55 421.59,55.32 426.71,56.66 426.16,62.74 412.21,72.13 412.54,80.8 420.17,95.99 420.39,96.26 422.57,99.48 412.21,102.07 417.02,105.11 411.46,111.81 411.68,113.69 409.05,112.44 407.86,117.89 406.01,117.44 404.82,118.16 402.74,127.64 401.99,128.62 401.44,134.52 398.82,136.75 397.74,144.8 398.28,150.88 395.13,150.16 390.66,148.37 385.97,148.29 381.07,152.49 370.51,141.85 349.27,114.67 346.76,109.49 340.66,96.26 339.68,87.5 346.1,87.14 347.74,92.78 350.23,92.06 352.43,84.55 353.51,84.73 353.62,90.27 358.2,88.66 359.82,81.96 365.38,82.04 366.9,78.83 371.38,76.5 378.46,74.18 380.52,74.72 382.81,79.72 386.95,80.35 387.71,73.02 374.87,52.55 373.55,40.03Z" fill-rule="evenodd" class role="button" tabindex="0" aria-disabled="false" aria-pressed="false" aria-label="Katsushika · +12.7 pp"><title>Katsushika · +12.7 pp</title></path><path data-ward="Kita Ku" data-band="deep-up" d="M212.23,35.03 213,35.65 225.96,44.14 239.91,46.02 242.85,50.49 254.07,47.37 257.44,51.48 256.79,59.61 254.6,72.03 266.58,77.76 278.03,74.09 281.19,77.67 270.72,86.25 268.44,90.18 278.78,94.02 278.03,96.26 277.58,96.26 271.05,96.26 269.86,100.37 275.84,102.52 278.68,103.95 278.78,105.82 281.29,109.31 282.92,108.95 289.78,112.08 292.63,115.57 283.68,122.54 282.16,124.51 280.21,124.59 273.01,120.57 266.58,114.23 265.5,114.94 264.09,114.67 260.91,111.01 253.4,112.97 250.68,108.51 249.48,107.08 245.79,108.42 243.16,113.87 241.75,114.23 237.51,111.19 236.85,107.25 238.81,105.46 240.34,96.26 234.34,87.59 224.1,79.28 218.67,55.59 214.96,57.02 210.92,56.93 204.17,51.38Z" fill-rule="evenodd" class role="button" tabindex="0" aria-disabled="false" aria-pressed="false" aria-label="Kita · +58.3 pp"><title>Kita · +58.3 pp</title></path><path data-ward="Koto Ku" data-band="deep-up" d="M347.62,255.91 346.76,249.2 349.59,245.63 352.96,244.37 351.55,248.4 360.37,247.42 360.26,250.36 351.98,251.35 352.43,255.37ZM292.94,270.12 304.83,261.54 305.47,262.43 308.12,266.32 307.87,267 303.91,269.58 304.33,270.44 316.48,288.9 310.43,298.88 308.73,296.97 295.42,276.9 296.63,275.76 295.78,274.5ZM318.99,283.17 308.42,268.07 313.54,264.67 320.83,276.11 322.24,277.81ZM314.08,181.98 317.46,180.02 320.95,182.97 324.11,181.18 325.19,183.32 329.87,183.24 329.99,185.56 334.89,185.2 334.78,183.06 337.39,182.88 336.95,178.41 346,177.07 344.9,156.86 359.72,163.84 362.88,163.39 368.32,166.16 376.16,173.67 374.87,191.64 377.04,195.66 375.18,207.99 374.1,225.7 373.79,233.8 373.79,244.05 369.3,243.66 368.55,256.27 347.84,258.77 347.74,256.8 361.24,255.11 362.22,242.59 333.36,246.97 331.6,247.25 332.17,252.16 324.72,253.1 324.9,260.1 325.25,261.29 326.93,266.46 323.01,272.36 315.07,262.16 310.69,264.94 301.44,251.44 304.38,249.74 306.57,253.23 322.46,241.61 319.73,234.9 317.13,233.74 318.44,238.03 301.88,248.4 299.16,245.09 316.36,230.7 313.1,225.34 311.36,207.99 312.22,196.73 316.69,186.63Z" fill-rule="evenodd" class role="button" tabindex="0" aria-disabled="false" aria-pressed="false" aria-label="Koto · +45.5 pp"><title>Koto · +45.5 pp</title></path><path data-ward="Meguro Ku" data-band="missing" d="M234.57,245.89 230.43,250.1 231.08,262.97 219.31,268.15 212.66,267.71 212.66,268.6 219.1,272.89 210.82,285.59 210.39,291.04 208.74,289.16 199.17,284.87 199.05,294.43 196.23,293.9 194.05,300.78 190.56,290.86 181.52,292.82 176.61,290.95 174.77,284.43 178.79,276.82 175.42,265.38 173.89,259.57 180.1,259.93 193.28,267.97 200.15,251.35 198.72,234.37 188.38,216.22 199.27,217.65 207.98,229.45 226.39,245.81 228.14,245.27Z" fill-rule="evenodd" class role="button" tabindex="-1" aria-disabled="true" aria-pressed="false" aria-label="Meguro · No eligible comparison"><title>Meguro · No eligible comparison</title></path><path data-ward="Minato Ku" data-band="deep-up" d="M290.45,266.19 299.16,260.2 299.81,259.47 300.01,259.25 300.01,259.01 299.67,258.39 297.73,255.2 297.18,254.93 295.44,256.06 294.77,258.05 292.78,257.36 293.37,255.64 293.71,255.48 298.08,253.76 299.49,253.35 304.83,261.54 292.94,270.12ZM273.88,269.41 274.43,260.19 275.74,256.63 280.09,256.63 280.31,264.13 278.25,264.13 278.25,269.32ZM249.93,192.26 254.17,196.29 256.46,198.25 263.32,206.21 266.58,207.19 267.13,207.99 268.11,207.99 273.35,207.64 274.76,207.99 278.9,209.6 284.12,213.98 280.86,223.1 285.86,226.5 283.9,231.77 282.7,231.15 279.88,241.43 281.41,241.43 280.43,251.44 276.07,249.38 275.27,249.6 272.93,255.47 272.32,266.57 271.83,266.83 271.83,266.47 271.14,266.51 270.59,267.58 270.5,268.33 266.58,270.48 266.27,270.57 262.99,268.07 256.89,267.97 255.8,270.65 249.81,265.21 246.87,258.77 246.01,258.59 244.81,255.73 241.42,254.03 236.75,255.64 234.24,250.72 236.52,245.54 238.93,242.05 240.89,237.58 240.12,227.3 231.63,225.07 230.75,221.58 225.84,216.58 230.65,208.8 231.18,207.99 231.84,203.79 233.59,204.69 233.37,202.72 235.77,202.19 237.4,195.66 239.03,195.93 242.95,195.39 246.32,191.01Z" fill-rule="evenodd" class role="button" tabindex="0" aria-disabled="false" aria-pressed="false" aria-label="Minato · +49.3 pp"><title>Minato · +49.3 pp</title></path><path data-ward="Nakano Ku" data-band="down" d="M190.89,128.08 187.62,140.33 186.85,142.47 190.34,141.4 193.28,146.32 194.58,148.82 195.25,152.84 199.7,153.2 204.72,153.02 209.07,153.47 202.76,158.56 201.13,172.06 198.19,178.23 176.4,199.32 175.53,197.18 177.16,197.54 177.26,195.93 172.36,194.41 171.61,189.49 171.4,186.99 180.32,178.77 178.48,174.56 173.79,174.12 173.89,171.26 172.91,161.25 169.87,160.71 170.08,155.17 164.53,155.17 153.31,152.13 152.11,148.02 142.19,144.8 139.68,139.88 133.37,127.19 137.84,120.12 143.07,119.94 146.33,124.24 150.04,132.37 158.2,132.73 168.12,132.28 173.79,131.75 178.58,125.58 186.74,122.63 191.54,126.38Z" fill-rule="evenodd" class role="button" tabindex="0" aria-disabled="false" aria-pressed="false" aria-label="Nakano · -12.7 pp"><title>Nakano · -12.7 pp</title></path><path data-ward="Nerima Ku" data-band="missing" d="M100.26,62.02 103.3,62.47 103.53,64.88 111.26,67.92 103.85,72.21 106.03,74.36 109.95,72.3 112.67,72.75 116.5,74.36 119.11,73.02 119.76,74.18 125.52,73.11 126.07,78.2 130.43,78.12 133.8,69.44 133.58,61.04 134.56,63.19 138.6,64.88 139.58,70.51 144.59,75.34 152.55,73.65 154.94,73.55 160.92,75.25 178.91,76.95 181.85,77.85 186.85,90.72 187.5,96.26 185.44,107.79 189.15,106.54 194.58,109.67 193.72,115.21 194.81,115.66 191.54,126.38 186.74,122.63 178.58,125.58 173.79,131.75 168.12,132.28 158.2,132.73 150.04,132.37 146.33,124.24 143.07,119.94 137.84,120.12 133.37,127.19 130.43,126.83 117.03,129.16 104.06,136.84 98.95,142.65 93.18,140.69 90.45,145.87 92.08,151.68 81.53,143.99 69.21,138.54 72.59,120.84 70.74,104.84 72.92,103.77 71.72,100.46 73.25,100.64 71.82,96.26 66.17,84.82 68.35,83.75 70.62,83.39 75.09,81.51 74.88,79.81 78.9,77.76 79.35,76.24 81.63,76.33 82.94,72.48 87.18,71.32 90.78,66.58 94.37,62.2 99.93,63.9Z" fill-rule="evenodd" class role="button" tabindex="-1" aria-disabled="true" aria-pressed="false" aria-label="Nerima · No eligible comparison"><title>Nerima · No eligible comparison</title></path><path data-ward="Ota Ku" data-band="up" d="M194.05,300.78 196.23,293.9 199.05,294.43 199.17,284.87 208.74,289.16 210.39,291.04 217.68,299.8 231.63,302.3 233.04,305.88 236.3,312.49 239.46,309.09 247.2,310.17 247.75,314.46 248.28,318.57 261.25,316.6 263.64,315.89 266.58,315.35 268.66,319.73 272.37,330.01 273.73,334.23 276.82,342.62 270.29,345.48 274.76,353.16 279.55,349.5 284.45,354.42 293.06,343.42 308.75,341.28 334.01,384.27 318.65,393.03 313.42,400 298.73,389.64 278.25,376.49 266.58,377.12 260.17,374.79 253.73,380.43 245.46,377.39 235.1,384.63 219.31,386.77 217.57,385.88 213.21,377.48 219.53,369.61 218.33,363.53 208.86,360.05 195.03,353.52 191.97,350.75 180.54,319.73 177.81,316.52 166.71,314.9 168.77,310.53 164.53,307.57 165.18,305.34 167.47,306.5 171.71,301.76 173.79,302.84 176.07,302.57 181.95,303.55 188.7,311.95 194.48,308.56ZM287.06,348.79 279.33,343.96 278.47,336.18 285.76,335.65 295.88,335.82ZM269.52,316.6 276.07,316.69 275.96,319.73 275.96,321.88 283.8,321.79 283.8,319.73 283.47,308.65 287.61,310.17 288.37,311.59 294.9,307.57 298.83,314.19 297.41,316.06 295.02,319.73 290.88,324.02 292.29,326.88 298.18,321.34 299.71,321.52 301.22,319.91 310.38,327.96 306.34,332.25 288.29,332.38 287.91,330.52 288.54,330.08 289.6,330.15 290.96,328.58 290.8,328.13 290.6,327.88 290.28,327.57 289.48,326.79 289.17,326.76 285.35,331.21 283.67,332.38 276.5,332.25 270.84,319.73Z" fill-rule="evenodd" class role="button" tabindex="0" aria-disabled="false" aria-pressed="false" aria-label="Ota · +13.2 pp"><title>Ota · +13.2 pp</title></path><path data-ward="Setagaya Ku" data-band="deep-up" d="M100.38,191.46 107.34,192.44 114.97,199.5 116.26,206.47 120.74,207.99 120.83,208.08 124.33,207.99 123.34,203.97 117.91,198.79 130.43,204.42 133.92,207.99 136.09,209.07 146.66,213.09 161.47,207.99 173.89,204.42 173.89,205.31 184.67,205.05 185.66,207.99 188.38,216.22 198.72,234.37 200.15,251.35 193.28,267.97 180.1,259.93 173.89,259.57 175.42,265.38 178.79,276.82 174.77,284.43 176.61,290.95 181.52,292.82 190.56,290.86 194.05,300.78 194.48,308.56 188.7,311.95 181.95,303.55 176.07,302.57 173.79,302.84 171.71,301.76 167.47,306.5 165.18,305.34 164.53,307.57 168.77,310.53 166.71,314.9 154.18,304.54 141.11,293.72 130.43,285.86 127.6,283.62 124.44,283.53 120.52,281.11 114.97,280.22 110.28,279.42 102.98,276.92 101.89,277.09 96,277 95.36,269.41 97.22,269.77 99.93,265.12 95.02,255.11 90.35,248.22 93.51,240.35 97.43,240.26 99.06,230.61 96.88,227.48 95.57,221.05 92.2,215.95 95.14,213.36 94.26,207.99 94.16,207.82 88.92,204.24 87.94,201.65 89.9,202.37 91.87,202.19 93.73,196.11 91.1,192.17 96.77,192.17 96.34,191.37 97.65,191.55Z" fill-rule="evenodd" class role="button" tabindex="0" aria-disabled="false" aria-pressed="false" aria-label="Setagaya · +25.6 pp"><title>Setagaya · +25.6 pp</title></path><path data-ward="Shibuya Ku" data-band="up" d="M198.19,178.23 197.42,181.98 199.17,184.13 200.37,185.29 201.45,191.64 203.96,190.57 217.14,182.34 218.45,183.86 220.63,183.5 223.45,186.99 229,190.92 230.96,194.5 230.53,201.56 233.37,202.72 233.59,204.69 231.84,203.79 231.18,207.99 230.65,208.8 225.84,216.58 230.75,221.58 231.63,225.07 240.12,227.3 240.89,237.58 238.93,242.05 236.52,245.54 234.57,245.89 228.14,245.27 226.39,245.81 207.98,229.45 199.27,217.65 188.38,216.22 185.66,207.99 184.67,205.05 173.89,205.31 173.89,204.42 174,202.01 176.4,199.32Z" fill-rule="evenodd" class role="button" tabindex="0" aria-disabled="false" aria-pressed="false" aria-label="Shibuya · +3.6 pp"><title>Shibuya · +3.6 pp</title></path><path data-ward="Shinagawa Ku" data-band="deep-up" d="M294.9,307.57 288.37,311.59 287.61,310.17 283.47,308.65 283.8,319.73 283.8,321.79 275.96,321.88 275.96,319.73 276.07,316.69 269.52,316.6 269.21,311.95 269.09,300.69 272.03,295.33 273.35,277.9 278.25,278.88 282.06,281.39 284.78,288.45 283.04,289.52ZM236.52,245.54 234.24,250.72 236.75,255.64 241.42,254.03 244.81,255.73 246.01,258.59 246.87,258.77 249.81,265.21 255.8,270.65 256.89,267.97 262.99,268.07 266.27,270.57 266.58,270.48 270.5,268.33 271.92,268.6 270.97,292.14 270.8,293.81 267.76,300.74 267.05,312.3 266.12,314.22 263.64,315.89 261.25,316.6 248.28,318.57 247.75,314.46 247.2,310.17 239.46,309.09 236.3,312.49 233.04,305.88 231.63,302.3 217.68,299.8 210.39,291.04 210.82,285.59 219.1,272.89 212.66,268.6 212.66,267.71 219.31,268.15 231.08,262.97 230.43,250.1 234.57,245.89ZM290.45,266.19 292.94,270.12 295.78,274.5 293.27,276.52 292.78,276.84 292.49,276.63 290.18,273.31 289.3,272 289.3,266.96ZM273.88,269.41 278.25,269.32 278.25,264.13 280.31,264.13 280.31,275.76 273.56,276.29Z" fill-rule="evenodd" class role="button" tabindex="0" aria-disabled="false" aria-pressed="false" aria-label="Shinagawa · +38.5 pp"><title>Shinagawa · +38.5 pp</title></path><path data-ward="Shinjuku Ku" data-band="deep-up" d="M190.89,128.08 196.01,133.71 200.15,137.2 214.74,137.2 220.63,136.84 221.27,145.78 222.9,149.27 226.94,149.45 229.45,148.29 238.93,150.7 240.01,151.15 239.79,151.41 244.59,154.81 246.54,154.99 248.5,154.9 251.01,157.58 254.6,155.08 262.23,156.6 265.07,164.02 253.19,179.21 248.62,184.94 249.93,192.26 246.32,191.01 242.95,195.39 239.03,195.93 237.4,195.66 235.77,202.19 233.37,202.72 230.53,201.56 230.96,194.5 229,190.92 223.45,186.99 220.63,183.5 218.45,183.86 217.14,182.34 203.96,190.57 201.45,191.64 200.37,185.29 199.17,184.13 197.42,181.98 198.19,178.23 201.13,172.06 202.76,158.56 209.07,153.47 204.72,153.02 199.7,153.2 195.25,152.84 194.58,148.82 193.28,146.32 190.34,141.4 186.85,142.47 187.62,140.33Z" fill-rule="evenodd" class="is-selected" role="button" tabindex="0" aria-disabled="false" aria-pressed="true" aria-label="Shinjuku · +18.7 pp"><title>Shinjuku · +18.7 pp</title></path><path data-ward="Suginami Ku" data-band="deep-up" d="M133.37,127.19 139.68,139.88 142.19,144.8 152.11,148.02 153.31,152.13 164.53,155.17 170.08,155.17 169.87,160.71 172.91,161.25 173.89,171.26 173.79,174.12 178.48,174.56 180.32,178.77 171.4,186.99 171.61,189.49 172.36,194.41 177.26,195.93 177.16,197.54 175.53,197.18 176.4,199.32 174,202.01 173.89,204.42 161.47,207.99 146.66,213.09 136.09,209.07 133.92,207.99 130.43,204.42 117.91,198.79 123.34,203.97 124.33,207.99 120.83,208.08 120.74,207.99 116.26,206.47 114.97,199.5 107.34,192.44 100.38,191.46 99.18,190.03 96.45,185.47 99.18,182.61 92.2,175.55 93.94,173.49 96,174.56 101.79,159.9 92.08,151.68 90.45,145.87 93.18,140.69 98.95,142.65 104.06,136.84 117.03,129.16 130.43,126.83Z" fill-rule="evenodd" class role="button" tabindex="0" aria-disabled="false" aria-pressed="false" aria-label="Suginami · +29.2 pp"><title>Suginami · +29.2 pp</title></path><path data-ward="Sumida Ku" data-band="up" d="M346.76,109.49 349.27,114.67 370.51,141.85 367.34,144.62 363.86,143.54 360.7,147.66 367.57,153.29 363.75,158.2 362.88,163.39 359.72,163.84 344.9,156.86 346,177.07 336.95,178.41 337.39,182.88 334.78,183.06 334.89,185.2 329.99,185.56 329.87,183.24 325.19,183.32 324.11,181.18 320.95,182.97 317.46,180.02 314.08,181.98 312.44,174.75 326.17,150.97 333.9,140.06 335.21,130.05 340.33,115.66Z" fill-rule="evenodd" class role="button" tabindex="0" aria-disabled="false" aria-pressed="false" aria-label="Sumida · +5.8 pp"><title>Sumida · +5.8 pp</title></path><path data-ward="Taito Ku" data-band="up" d="M335.21,130.05 333.9,140.06 326.17,150.97 312.44,174.75 306.12,172.51 305.81,170.72 302.87,170.45 303.18,167.23 295.34,165.27 295.24,160.8 291.96,160.53 292.08,157.67 294.37,156.6 288.27,156.24 288.27,153.65 289.24,152.67 287.82,149.81 287.06,144.71 290,145.78 284.57,138.45 285.33,128.53 283.58,125.49 288.16,130.76 290,130.68 292.63,130.76 302.65,134.52 305.36,132.46 310.48,130.32 315.16,125.85 317.13,126.92 319.2,128.89Z" fill-rule="evenodd" class role="button" tabindex="0" aria-disabled="false" aria-pressed="false" aria-label="Taito · +14.8 pp"><title>Taito · +14.8 pp</title></path><path data-ward="Toshima Ku" data-band="deep-up" d="M236.85,107.25 237.51,111.19 241.75,114.23 243.16,113.87 245.79,108.42 249.48,107.08 250.68,108.51 253.4,112.97 260.91,111.01 264.09,114.67 265.5,114.94 266.58,114.23 273.01,120.57 270.62,122.09 269.21,122.9 266.58,120.57 264.19,119.41 262.78,123.25 260.17,126.74 258.2,124.86 255.58,129.24 256.34,131.48 249.71,134.96 244.59,131.3 240.77,135.14 241.87,140.77 235,145.69 236.52,148.73 240.01,151.15 238.93,150.7 229.45,148.29 226.94,149.45 222.9,149.27 221.27,145.78 220.63,136.84 214.74,137.2 200.15,137.2 196.01,133.71 190.89,128.08 191.54,126.38 194.81,115.66 206.78,110.11 209.72,111.1 214.31,110.83 214.74,114.23 216.59,114.05 217.9,117.8 219.65,119.5 226.51,106.98Z" fill-rule="evenodd" class role="button" tabindex="0" aria-disabled="false" aria-pressed="false" aria-label="Toshima · +27.5 pp"><title>Toshima · +27.5 pp</title></path><g data-pin="Nakano Ku" aria-hidden="true"><path d="M187.8 164.4 L141.8 137.4" /><circle cx="187.8" cy="164.4" r="2.3"></circle><text x="138.8" y="140.4" text-anchor="end">Nakano</text></g><g data-pin="Shinjuku Ku" aria-hidden="true"><path d="M235.3 171.4 L282.3 204.4" /><circle cx="235.3" cy="171.4" r="2.3"></circle><text x="285.3" y="207.4" text-anchor="start">Shinjuku</text></g></svg><div class="pd-map-legend" aria-label="Upper minus lower share, in percentage points"><b>Gap (pp)</b><span><i style="background:#EF6F6C"></i>≤ −15</span><span><i style="background:#FDC567"></i>(−15, 0)</span><span><i style="background:#FFF4D9"></i>0</span><span><i style="background:#83C7DC"></i>(0, +15)</span><span><i style="background:#2E5D87"></i>≥ +15</span><span><i class="missing"></i>Insufficient data</span></div></div><div class="pd-map-detail" aria-live="polite" aria-atomic="true"><h4 id="pd-ward-heading">Shinjuku</h4><p id="pd-ward-slice" class="pd-ward-slice">Entire home/apt · 4 guests</p><div id="pd-ward-gap">+18.7 pp</div><p class="pd-gap-unit">High-rating share · upper minus lower tier</p><div id="pd-tier-bars"><div class="pd-tier"><div class="pd-label"><strong>Lower price tier</strong><strong>16.3%</strong></div><div class="pd-track pd-low"><i style="width:16.31799%"></i></div><small>39/239 high-rated · ¥7,353.25–¥20,100 nightly</small></div><div class="pd-tier"><div class="pd-label"><strong>Upper price tier</strong><strong>35.0%</strong></div><div class="pd-track"><i style="width:35.02110%"></i></div><small>83/237 high-rated · ¥27,093.33–¥306,900 nightly</small></div></div><div class="pd-ward-shortcuts"><span>Quick comparison</span><button type="button" data-pick-ward="Shinjuku Ku">Shinjuku</button><button type="button" data-pick-ward="Nakano Ku">Nakano</button><button type="button" id="pd-back-rank">↑ Ranked groups</button></div></div></div><p class="pd-map-method">Tiers are the bottom and top thirds of nightly prices within each ward, room type and capacity. Each tier needs at least 20 listings, and the two price cutoffs must differ.</p>
+</div>
+</div>
+</div>
+<div id="row-4" class="section level2">
 <h2>Row</h2>
 <div id="pd-paired" class="section level3" data-width="600">
 <h3>D3 · Which score is higher for the same listing?</h3>
@@ -2468,7 +2530,7 @@ background-color:#2E5D87 !important; border-color:#2E5D87 !important;
 <div class="knitr-options" data-fig-width="576" data-fig-height="460">
 
 </div>
-<details class="pd-source"><summary>Source and sample</summary><p><strong>Data</strong> · Inside Airbnb, Tokyo listing snapshot, 25 September 2026. CC BY 4.0. 26,539 listings meet the rating and review criteria; 25,232 priced listings have both subratings. A listed nightly price is a snapshot of a host&#39;s asking price.</p><p><a href="https://data.insideairbnb.com/japan/kant%C5%8D/tokyo/2026-09-25/data/listings.csv.gz">Tokyo source data</a> · <a href="https://insideairbnb.com/data-assumptions/">Data assumptions</a></p></details>
+<details class="pd-source"><summary>Source and sample</summary><p><strong>Data</strong> · Inside Airbnb, Tokyo listing snapshot, 25 September 2026. CC BY 4.0. 26,539 listings meet the rating and review criteria; 25,232 priced listings have both subratings. A listed nightly price is a snapshot of a host&#39;s asking price. The SVG uses Inside Airbnb’s Tokyo neighbourhood boundaries for the 23 special wards, with longitude scaled by cos(latitude) and north at the top.</p><p><a href="https://data.insideairbnb.com/japan/kant%C5%8D/tokyo/2026-09-25/data/listings.csv.gz">Tokyo source data</a> · <a href="https://insideairbnb.com/data-assumptions/">Data assumptions</a></p></details>
 <div class="knitr-options" data-fig-width="576" data-fig-height="460">
 
 </div>
@@ -2571,54 +2633,164 @@ background-color:#2E5D87 !important; border-color:#2E5D87 !important;
       ["Median location – value",(r.median_gap>0?"+":"")+r.median_gap.toFixed(2)+" stars"]]);
   }
   el("paired-band").addEventListener("change",pairedUpdate);
-  const groups = [...data.groups].sort((a,b)=>a.key-b.key);
-  const dir = el("direction"), select = el("group");
-  const keys = {up:1,down:-1,tie:0};
-  for (const opt of dir.options) {
-    const size=groups.filter(g=>opt.value==="all" || keys[opt.value]===g.direction).length;
-    opt.textContent+=" ("+count(size)+")";opt.disabled=size===0;
+  const groups = [...data.groups];
+  const groupsByKey = new Map(groups.map(g => [String(g.key), g]));
+  const room = el("room"), capacity = el("capacity"), select = el("group");
+  const direction = el("direction"), rank = el("rank-chart"), wardMap = el("ward-map");
+  const rankBars = [...rank.querySelectorAll("rect[data-key]")];
+  const wardShapes = [...wardMap.querySelectorAll("path[data-ward]")];
+  const wardCount = new Set(wardShapes.map(path => path.dataset.ward)).size;
+  const quickPicks = [...root.querySelectorAll("[data-pick-ward]")];
+  const directionCode = {up: 1, tie: 0, down: -1};
+  let byWard = new Map();
+  let selectedGroup;
+
+  function wardName(name) {
+    return name.replace(/ Ku$/, "");
   }
-  function tier(row,side,label) {
-    const n=row[side+"_n"], h=row[side+"_hits"], share=h/n;
-    const wrap=make("div","","pd-tier");
-    const header=make("div","","pd-label");
-    header.append(make("strong",label),make("strong",percent(share)));
-    const track=make("div","","pd-track"+(side==="low"?" pd-low":""));
-    const line=make("i","");line.style.width=(100*share)+"%";track.append(line);
-    wrap.append(header,track,make("small",count(h)+"/"+count(n)+" high-rated · "+
-      price(row[side+"_min"])+"–"+price(row[side+"_max"])+" nightly"));
+  function gapBand(group) {
+    if (!group) return "missing";
+    if (group.direction === 0) return "tie";
+    if (group.gap <= -15) return "deep-down";
+    if (group.gap >= 15) return "deep-up";
+    return group.direction < 0 ? "down" : "up";
+  }
+  function tier(row, side, label) {
+    const n = row[side + "_n"], hits = row[side + "_hits"];
+    const wrap = make("div", "", "pd-tier");
+    const header = make("div", "", "pd-label");
+    header.append(make("strong", label), make("strong", percent(hits/n)));
+    const track = make("div", "", "pd-track" + (side === "low" ? " pd-low" : ""));
+    const line = make("i", "");
+    line.style.width = (100 * hits / n) + "%";
+    track.append(line);
+    wrap.append(header, track, make("small", count(hits) + "/" + count(n) + " high-rated · " +
+      price(row[side + "_min"]) + "–" + price(row[side + "_max"]) + " nightly"));
     return wrap;
   }
-  function groupUpdate() {
-    const g=groups.find(r=>r.key===Number(select.value));
+  function updateRankFilter() {
+    const sign = directionCode[direction.value];
+    for (const bar of rankBars) {
+      const g = groupsByKey.get(bar.dataset.key);
+      bar.classList.toggle("pd-muted-rank", sign !== undefined && g.direction !== sign);
+      bar.classList.toggle("pd-selected", g === selectedGroup);
+    }
+  }
+  function selectGroup(g) {
     if (!g) return;
-    el("tier-bars").replaceChildren(tier(g,"low","Lower price tier"),tier(g,"high","Upper price tier"),
-      make("p","Upper minus lower: "+pp(g.gap)+".","pd-readout"));
-    const rank=el("rank-chart");
-    for (const node of rank.querySelectorAll(".pd-selected")) node.classList.remove("pd-selected");
-    rank.querySelector('rect[data-key="'+g.key+'"]').classList.add("pd-selected");
+    selectedGroup = g;
+    select.value = String(g.key);
+    const sign = directionCode[direction.value];
+    if (sign !== undefined && sign !== g.direction) direction.value = "all";
+    updateRankFilter();
+    for (const shape of wardShapes) {
+      const selected = shape.dataset.ward === g.neighbourhood_cleansed;
+      shape.classList.toggle("is-selected", selected);
+      shape.setAttribute("aria-pressed", String(selected));
+    }
+    for (const button of quickPicks) {
+      button.setAttribute("aria-pressed", String(button.dataset.pickWard === g.neighbourhood_cleansed));
+    }
+    const ward = wardName(g.neighbourhood_cleansed);
+    const slice = g.room_type + " · " + g.accommodates + (g.accommodates === 1 ? " guest" : " guests");
+    el("ward-heading").textContent = ward;
+    el("ward-slice").textContent = slice;
+    el("rank-current").textContent = "Selected: " + ward + " · " + slice + " (" + pp(g.gap) + ")";
+    el("ward-gap").textContent = pp(g.gap);
+    el("ward-gap").dataset.band = gapBand(g);
+    el("tier-bars").replaceChildren(tier(g, "low", "Lower price tier"), tier(g, "high", "Upper price tier"));
+  }
+  function refreshWards(preferredWard) {
+    const matching = groups.filter(g => g.room_type === room.value && g.accommodates === Number(capacity.value));
+    matching.sort((a, b) => a.neighbourhood_cleansed.localeCompare(b.neighbourhood_cleansed, "en"));
+    byWard = new Map(matching.map(g => [g.neighbourhood_cleansed, g]));
+    select.replaceChildren(...matching.map(g => new Option(wardName(g.neighbourhood_cleansed), String(g.key))));
+    el("ward-coverage").textContent = count(byWard.size) + " of " + count(wardCount) + " wards eligible";
+    for (const shape of wardShapes) {
+      const ward = shape.dataset.ward, group = byWard.get(ward);
+      const label = wardName(ward) + (group
+        ? " · " + pp(group.gap) + " (upper minus lower)"
+        : " · No eligible group for this room type and capacity");
+      shape.dataset.band = gapBand(group);
+      attrs(shape, {role:"button", tabindex:group ? 0 : -1, "aria-disabled":!group, "aria-label":label});
+      let title = shape.querySelector("title");
+      if (!title) {
+        title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+        shape.prepend(title);
+      }
+      title.textContent = label;
+    }
+    for (const pin of wardMap.querySelectorAll("g[data-pin]")) {
+      pin.style.display = byWard.has(pin.dataset.pin) ? "" : "none";
+    }
+    for (const button of quickPicks) {
+      button.disabled = !byWard.has(button.dataset.pickWard);
+    }
+    selectGroup(byWard.get(preferredWard) || matching[0]);
+  }
+  function refreshCapacity(preferredCapacity, preferredWard) {
+    const values = [...new Set(groups.filter(g => g.room_type === room.value).map(g => g.accommodates))]
+      .sort((a, b) => a - b);
+    capacity.replaceChildren(...values.map(n => new Option(n + (n === 1 ? " guest" : " guests"), String(n))));
+    if (values.includes(Number(preferredCapacity))) capacity.value = String(preferredCapacity);
+    refreshWards(preferredWard);
   }
   function fillGroups() {
-    const current=select.value;
-    select.replaceChildren();
-    for (const g of groups) {
-      if (dir.value!=="all" && g.direction!==keys[dir.value]) continue;
-      select.add(new Option(g.neighbourhood_cleansed+" · "+g.room_type+" · "+g.accommodates+" guest"+(g.accommodates===1?"":"s"),g.key));
+    const roomTypes = [...new Set(groups.map(g => g.room_type))].sort();
+    room.replaceChildren(...roomTypes.map(type => new Option(type, type)));
+    const initial = groups.find(g => g.room_type === "Entire home/apt" && g.accommodates === 4 &&
+        g.neighbourhood_cleansed === "Shinjuku Ku") || groups[0];
+    room.value = initial.room_type;
+    for (const option of direction.options) {
+      const code = directionCode[option.value];
+      const n = code === undefined ? groups.length : groups.filter(g => g.direction === code).length;
+      const label = option.dataset.label || option.textContent;
+      option.dataset.label = label;
+      option.textContent = label + " (" + count(n) + ")";
+      option.disabled = n === 0;
     }
-    if ([...select.options].some(o=>o.value===current))select.value=current;
-    groupUpdate();
+    refreshCapacity(initial.accommodates, initial.neighbourhood_cleansed);
   }
-  select.addEventListener("change",groupUpdate);dir.addEventListener("change",fillGroups);
-  el("rank-chart").addEventListener("click",event=>{
-    const rect=event.target.closest("rect[data-key]");
-    if (!rect)return;
-    const key=rect.dataset.key;
-    if (![...select.options].some(o=>o.value===key)){dir.value="all";fillGroups();}
-    select.value=key;groupUpdate();
-    if (window.matchMedia("(max-width:850px)").matches) {
-      root.querySelector('[data-figure="lookup"]').scrollIntoView({block:"start"});
-    }
+  room.addEventListener("change", () => refreshCapacity(capacity.value, selectedGroup.neighbourhood_cleansed));
+  capacity.addEventListener("change", () => refreshWards(selectedGroup.neighbourhood_cleansed));
+  select.addEventListener("change", () => selectGroup(groupsByKey.get(select.value)));
+  direction.addEventListener("change", updateRankFilter);
+  for (const button of quickPicks) {
+    button.addEventListener("click", () => selectGroup(byWard.get(button.dataset.pickWard)));
+  }
+  function activateWard(event) {
+    const shape = event.target.closest("path[data-ward]");
+    if (!shape) return;
+    const g = byWard.get(shape.dataset.ward);
+    if (!g) return;
+    event.preventDefault();
+    selectGroup(g);
+  }
+  wardMap.addEventListener("click", activateWard);
+  wardMap.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") activateWard(event);
   });
+  function scrollToComparison(target) {
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    target.scrollIntoView({block: "start", behavior});
+  }
+  el("back-rank").addEventListener("click", event => {
+    const groupsPanel = root.querySelector('[data-figure="groups"]');
+    if (event.detail === 0) direction.focus({preventScroll:true});
+    scrollToComparison(groupsPanel.closest(".chart-wrapper") || groupsPanel);
+  });
+  rank.addEventListener("click", event => {
+    const bar = event.target.closest("rect[data-key]");
+    if (!bar) return;
+    const g = groupsByKey.get(bar.dataset.key);
+    room.value = g.room_type;
+    refreshCapacity(g.accommodates, g.neighbourhood_cleansed);
+    const panel = el("ward-explorer");
+    const mobile = window.matchMedia("(max-width:767px)").matches;
+    const target = mobile ? wardMap : panel;
+    scrollToComparison(target);
+  });
+
   // Use the native page nodes for in-page navigation. Leave the dashboard tab active.
   for (const link of root.querySelectorAll(".pd-intro nav a")) {
     link.addEventListener("click", event => {
@@ -3033,6 +3205,45 @@ ranked &lt;- groups$groups
 ranked$key &lt;- seq_len(nrow(ranked))
 ranked &lt;- ranked[order(ranked$gap,ranked$key),]
 ranked$rank &lt;- seq_len(nrow(ranked))
+# Boundary coordinates are embedded to keep this file independently reproducible.
+# Source: Inside Airbnb, Tokyo neighbourhood boundaries (23 special wards).
+# SVG coordinates use longitude scaled by cos(latitude); north points up.
+ward_geometry &lt;- jsonlite::fromJSON(r&quot;---({&quot;viewBox&quot;:[0,0,520,410],&quot;wards&quot;:[{&quot;name&quot;:&quot;Adachi Ku&quot;,&quot;label&quot;:&quot;Adachi&quot;,&quot;x&quot;:314.1,&quot;y&quot;:61.0,&quot;path&quot;:&quot;M276.17,16.43 282.27,16.34 289.35,10 294.9,12.5 305.36,23.86 320.28,26 329.54,21.71 341.53,21.35 347.41,18.05 347.52,13.31 351.88,18.05 346.54,30.74 348.06,38.24 354.16,42.09 361.79,36.91 366.8,32.43 373.55,35.56 375.51,38.16 373.55,40.03 374.87,52.55 387.71,73.02 386.95,80.35 382.81,79.72 380.52,74.72 378.46,74.18 371.38,76.5 366.9,78.83 365.38,82.04 359.82,81.96 358.2,88.66 353.62,90.27 353.51,84.73 352.43,84.55 350.23,92.06 347.74,92.78 346.1,87.14 339.68,87.5 340.66,96.26 346.76,109.49 340.33,115.66 336.31,112.53 324.21,115.48 315.07,111.9 312.44,104.3 314.73,99.83 309.95,96.26 278.78,94.02 268.44,90.18 270.72,86.25 281.19,77.67 278.03,74.09 266.58,77.76 254.6,72.03 256.79,59.61 266.15,54.78 266.58,51.12 273.88,51.66 276.5,47.45 281.51,36.37 270.95,23.14 270.62,21.08 273.78,19.29 275.96,17.24Z&quot;},{&quot;name&quot;:&quot;Arakawa Ku&quot;,&quot;label&quot;:&quot;Arakawa&quot;,&quot;x&quot;:304.5,&quot;y&quot;:118.1,&quot;path&quot;:&quot;M340.33,115.66 335.21,130.05 319.2,128.89 317.13,126.92 315.16,125.85 310.48,130.32 305.36,132.46 302.65,134.52 292.63,130.76 290,130.68 288.16,130.76 283.58,125.49 282.16,124.51 283.68,122.54 292.63,115.57 289.78,112.08 282.92,108.95 281.29,109.31 278.78,105.82 278.68,103.95 275.84,102.52 269.86,100.37 271.05,96.26 277.58,96.26 278.03,96.26 278.78,94.02 309.95,96.26 314.73,99.83 312.44,104.3 315.07,111.9 324.21,115.48 336.31,112.53Z&quot;},{&quot;name&quot;:&quot;Bunkyo Ku&quot;,&quot;label&quot;:&quot;Bunkyo&quot;,&quot;x&quot;:268.6,&quot;y&quot;:142.0,&quot;path&quot;:&quot;M282.16,124.51 283.58,125.49 285.33,128.53 284.57,138.45 290,145.78 287.06,144.71 287.82,149.81 289.24,152.67 288.27,153.65 288.27,156.24 294.37,156.6 292.08,157.67 291.96,160.53 290.76,163.12 288.37,165.53 289.02,167.68 286.31,167.77 277.92,165.36 266.58,163.3 265.07,164.02 262.23,156.6 254.6,155.08 251.01,157.58 248.5,154.9 246.54,154.99 244.59,154.81 239.79,151.41 240.01,151.15 236.52,148.73 235,145.69 241.87,140.77 240.77,135.14 244.59,131.3 249.71,134.96 256.34,131.48 255.58,129.24 258.2,124.86 260.17,126.74 262.78,123.25 264.19,119.41 266.58,120.57 269.21,122.9 270.62,122.09 273.01,120.57 280.21,124.59Z&quot;},{&quot;name&quot;:&quot;Chiyoda Ku&quot;,&quot;label&quot;:&quot;Chiyoda&quot;,&quot;x&quot;:271.8,&quot;y&quot;:186.6,&quot;path&quot;:&quot;M291.96,160.53 295.24,160.8 295.34,165.27 303.18,167.23 302.87,170.45 305.81,170.72 306.12,172.51 305.57,174.75 291.1,182.61 292.94,188.6 283.68,204.24 279.66,207.99 278.9,209.6 274.76,207.99 273.35,207.64 268.11,207.99 267.13,207.99 266.58,207.19 263.32,206.21 256.46,198.25 254.17,196.29 249.93,192.26 248.62,184.94 253.19,179.21 265.07,164.02 266.58,163.3 277.92,165.36 286.31,167.77 289.02,167.68 288.37,165.53 290.76,163.12Z&quot;},{&quot;name&quot;:&quot;Chuo Ku&quot;,&quot;label&quot;:&quot;Chuo&quot;,&quot;x&quot;:297.3,&quot;y&quot;:208.9,&quot;path&quot;:&quot;M312.44,174.75 314.08,181.98 316.69,186.63 312.22,196.73 311.36,207.99 313.1,225.34 294.8,240 291.41,235.62 295.78,231.06 294.37,229.18 290.12,234.1 288.92,227.57 291.53,228.91 292.63,228.02 288.92,223.73 285.86,226.5 280.86,223.1 284.12,213.98 278.9,209.6 279.66,207.99 283.68,204.24 292.94,188.6 291.1,182.61 305.57,174.75 306.12,172.51Z&quot;},{&quot;name&quot;:&quot;Edogawa Ku&quot;,&quot;label&quot;:&quot;Edogawa&quot;,&quot;x&quot;:421.2,&quot;y&quot;:165.6,&quot;path&quot;:&quot;M387.5,253.67 384.77,252.24 379.32,251.17 378.89,249.02 379.54,248.04 388.15,250.54 387.6,253.59ZM422.57,99.48 423,100.01 433.24,108.95 433.57,119.86 430.3,131.84 434.98,138.81 446.65,152.49 451,157.22 453.83,170.54 439.89,189.41 421.59,193.6 418,198.7 418.1,206.3 418.86,207.99 419.29,229.45 413.96,242.68 406.78,247.33 403.93,250.01 402.74,248.94 393.7,250.19 378.67,244.47 373.79,244.05 373.79,233.8 374.1,225.7 375.18,207.99 377.04,195.66 374.87,191.64 376.16,173.67 368.32,166.16 362.88,163.39 363.75,158.2 367.57,153.29 360.7,147.66 363.86,143.54 367.34,144.62 370.51,141.85 381.07,152.49 385.97,148.29 390.66,148.37 395.13,150.16 398.28,150.88 397.74,144.8 398.82,136.75 401.44,134.52 401.99,128.62 402.74,127.64 404.82,118.16 406.01,117.44 407.86,117.89 409.05,112.44 411.68,113.69 411.46,111.81 417.02,105.11 412.21,102.07ZM397.52,256.63 397.19,256.35 390.99,253.4 392.28,251.8 393.93,251.88 398.17,255.82Z&quot;},{&quot;name&quot;:&quot;Itabashi Ku&quot;,&quot;label&quot;:&quot;Itabashi&quot;,&quot;x&quot;:172.4,&quot;y&quot;:54.8,&quot;path&quot;:&quot;M158.1,36.82 168.89,32.79 189.36,34.94 206.56,32.61 212.23,35.03 204.17,51.38 210.92,56.93 214.96,57.02 218.67,55.59 224.1,79.28 234.34,87.59 240.34,96.26 238.81,105.46 236.85,107.25 226.51,106.98 219.65,119.5 217.9,117.8 216.59,114.05 214.74,114.23 214.31,110.83 209.72,111.1 206.78,110.11 194.81,115.66 193.72,115.21 194.58,109.67 189.15,106.54 185.44,107.79 187.5,96.26 186.85,90.72 181.85,77.85 178.91,76.95 160.92,75.25 154.94,73.55 152.55,73.65 144.59,75.34 139.58,70.51 138.6,64.88 134.56,63.19 133.58,61.04 139.15,52.9 145.57,46.02 150.04,41.1 152,36.1Z&quot;},{&quot;name&quot;:&quot;Katsushika Ku&quot;,&quot;label&quot;:&quot;Katsushika&quot;,&quot;x&quot;:378.9,&quot;y&quot;:107.3,&quot;path&quot;:&quot;M375.51,38.16 385.97,45.67 388.58,40.93 392.83,40.57 402.74,37.44 408.84,41.82 402.74,49.15 402.74,54.34 408.07,59.16 413.09,57.55 421.59,55.32 426.71,56.66 426.16,62.74 412.21,72.13 412.54,80.8 420.17,95.99 420.39,96.26 422.57,99.48 412.21,102.07 417.02,105.11 411.46,111.81 411.68,113.69 409.05,112.44 407.86,117.89 406.01,117.44 404.82,118.16 402.74,127.64 401.99,128.62 401.44,134.52 398.82,136.75 397.74,144.8 398.28,150.88 395.13,150.16 390.66,148.37 385.97,148.29 381.07,152.49 370.51,141.85 349.27,114.67 346.76,109.49 340.66,96.26 339.68,87.5 346.1,87.14 347.74,92.78 350.23,92.06 352.43,84.55 353.51,84.73 353.62,90.27 358.2,88.66 359.82,81.96 365.38,82.04 366.9,78.83 371.38,76.5 378.46,74.18 380.52,74.72 382.81,79.72 386.95,80.35 387.71,73.02 374.87,52.55 373.55,40.03Z&quot;},{&quot;name&quot;:&quot;Kita Ku&quot;,&quot;label&quot;:&quot;Kita&quot;,&quot;x&quot;:238.4,&quot;y&quot;:66.7,&quot;path&quot;:&quot;M212.23,35.03 213,35.65 225.96,44.14 239.91,46.02 242.85,50.49 254.07,47.37 257.44,51.48 256.79,59.61 254.6,72.03 266.58,77.76 278.03,74.09 281.19,77.67 270.72,86.25 268.44,90.18 278.78,94.02 278.03,96.26 277.58,96.26 271.05,96.26 269.86,100.37 275.84,102.52 278.68,103.95 278.78,105.82 281.29,109.31 282.92,108.95 289.78,112.08 292.63,115.57 283.68,122.54 282.16,124.51 280.21,124.59 273.01,120.57 266.58,114.23 265.5,114.94 264.09,114.67 260.91,111.01 253.4,112.97 250.68,108.51 249.48,107.08 245.79,108.42 243.16,113.87 241.75,114.23 237.51,111.19 236.85,107.25 238.81,105.46 240.34,96.26 234.34,87.59 224.1,79.28 218.67,55.59 214.96,57.02 210.92,56.93 204.17,51.38Z&quot;},{&quot;name&quot;:&quot;Koto Ku&quot;,&quot;label&quot;:&quot;Koto&quot;,&quot;x&quot;:344.2,&quot;y&quot;:214.4,&quot;path&quot;:&quot;M347.62,255.91 346.76,249.2 349.59,245.63 352.96,244.37 351.55,248.4 360.37,247.42 360.26,250.36 351.98,251.35 352.43,255.37ZM292.94,270.12 304.83,261.54 305.47,262.43 308.12,266.32 307.87,267 303.91,269.58 304.33,270.44 316.48,288.9 310.43,298.88 308.73,296.97 295.42,276.9 296.63,275.76 295.78,274.5ZM318.99,283.17 308.42,268.07 313.54,264.67 320.83,276.11 322.24,277.81ZM314.08,181.98 317.46,180.02 320.95,182.97 324.11,181.18 325.19,183.32 329.87,183.24 329.99,185.56 334.89,185.2 334.78,183.06 337.39,182.88 336.95,178.41 346,177.07 344.9,156.86 359.72,163.84 362.88,163.39 368.32,166.16 376.16,173.67 374.87,191.64 377.04,195.66 375.18,207.99 374.1,225.7 373.79,233.8 373.79,244.05 369.3,243.66 368.55,256.27 347.84,258.77 347.74,256.8 361.24,255.11 362.22,242.59 333.36,246.97 331.6,247.25 332.17,252.16 324.72,253.1 324.9,260.1 325.25,261.29 326.93,266.46 323.01,272.36 315.07,262.16 310.69,264.94 301.44,251.44 304.38,249.74 306.57,253.23 322.46,241.61 319.73,234.9 317.13,233.74 318.44,238.03 301.88,248.4 299.16,245.09 316.36,230.7 313.1,225.34 311.36,207.99 312.22,196.73 316.69,186.63Z&quot;},{&quot;name&quot;:&quot;Meguro Ku&quot;,&quot;label&quot;:&quot;Meguro&quot;,&quot;x&quot;:214.0,&quot;y&quot;:253.7,&quot;path&quot;:&quot;M234.57,245.89 230.43,250.1 231.08,262.97 219.31,268.15 212.66,267.71 212.66,268.6 219.1,272.89 210.82,285.59 210.39,291.04 208.74,289.16 199.17,284.87 199.05,294.43 196.23,293.9 194.05,300.78 190.56,290.86 181.52,292.82 176.61,290.95 174.77,284.43 178.79,276.82 175.42,265.38 173.89,259.57 180.1,259.93 193.28,267.97 200.15,251.35 198.72,234.37 188.38,216.22 199.27,217.65 207.98,229.45 226.39,245.81 228.14,245.27Z&quot;},{&quot;name&quot;:&quot;Minato Ku&quot;,&quot;label&quot;:&quot;Minato&quot;,&quot;x&quot;:261.1,&quot;y&quot;:229.9,&quot;path&quot;:&quot;M290.45,266.19 299.16,260.2 299.81,259.47 300.01,259.25 300.01,259.01 299.67,258.39 297.73,255.2 297.18,254.93 295.44,256.06 294.77,258.05 292.78,257.36 293.37,255.64 293.71,255.48 298.08,253.76 299.49,253.35 304.83,261.54 292.94,270.12ZM273.88,269.41 274.43,260.19 275.74,256.63 280.09,256.63 280.31,264.13 278.25,264.13 278.25,269.32ZM249.93,192.26 254.17,196.29 256.46,198.25 263.32,206.21 266.58,207.19 267.13,207.99 268.11,207.99 273.35,207.64 274.76,207.99 278.9,209.6 284.12,213.98 280.86,223.1 285.86,226.5 283.9,231.77 282.7,231.15 279.88,241.43 281.41,241.43 280.43,251.44 276.07,249.38 275.27,249.6 272.93,255.47 272.32,266.57 271.83,266.83 271.83,266.47 271.14,266.51 270.59,267.58 270.5,268.33 266.58,270.48 266.27,270.57 262.99,268.07 256.89,267.97 255.8,270.65 249.81,265.21 246.87,258.77 246.01,258.59 244.81,255.73 241.42,254.03 236.75,255.64 234.24,250.72 236.52,245.54 238.93,242.05 240.89,237.58 240.12,227.3 231.63,225.07 230.75,221.58 225.84,216.58 230.65,208.8 231.18,207.99 231.84,203.79 233.59,204.69 233.37,202.72 235.77,202.19 237.4,195.66 239.03,195.93 242.95,195.39 246.32,191.01Z&quot;},{&quot;name&quot;:&quot;Nakano Ku&quot;,&quot;label&quot;:&quot;Nakano&quot;,&quot;x&quot;:187.8,&quot;y&quot;:164.4,&quot;path&quot;:&quot;M190.89,128.08 187.62,140.33 186.85,142.47 190.34,141.4 193.28,146.32 194.58,148.82 195.25,152.84 199.7,153.2 204.72,153.02 209.07,153.47 202.76,158.56 201.13,172.06 198.19,178.23 176.4,199.32 175.53,197.18 177.16,197.54 177.26,195.93 172.36,194.41 171.61,189.49 171.4,186.99 180.32,178.77 178.48,174.56 173.79,174.12 173.89,171.26 172.91,161.25 169.87,160.71 170.08,155.17 164.53,155.17 153.31,152.13 152.11,148.02 142.19,144.8 139.68,139.88 133.37,127.19 137.84,120.12 143.07,119.94 146.33,124.24 150.04,132.37 158.2,132.73 168.12,132.28 173.79,131.75 178.58,125.58 186.74,122.63 191.54,126.38Z&quot;},{&quot;name&quot;:&quot;Nerima Ku&quot;,&quot;label&quot;:&quot;Nerima&quot;,&quot;x&quot;:102.6,&quot;y&quot;:103.6,&quot;path&quot;:&quot;M100.26,62.02 103.3,62.47 103.53,64.88 111.26,67.92 103.85,72.21 106.03,74.36 109.95,72.3 112.67,72.75 116.5,74.36 119.11,73.02 119.76,74.18 125.52,73.11 126.07,78.2 130.43,78.12 133.8,69.44 133.58,61.04 134.56,63.19 138.6,64.88 139.58,70.51 144.59,75.34 152.55,73.65 154.94,73.55 160.92,75.25 178.91,76.95 181.85,77.85 186.85,90.72 187.5,96.26 185.44,107.79 189.15,106.54 194.58,109.67 193.72,115.21 194.81,115.66 191.54,126.38 186.74,122.63 178.58,125.58 173.79,131.75 168.12,132.28 158.2,132.73 150.04,132.37 146.33,124.24 143.07,119.94 137.84,120.12 133.37,127.19 130.43,126.83 117.03,129.16 104.06,136.84 98.95,142.65 93.18,140.69 90.45,145.87 92.08,151.68 81.53,143.99 69.21,138.54 72.59,120.84 70.74,104.84 72.92,103.77 71.72,100.46 73.25,100.64 71.82,96.26 66.17,84.82 68.35,83.75 70.62,83.39 75.09,81.51 74.88,79.81 78.9,77.76 79.35,76.24 81.63,76.33 82.94,72.48 87.18,71.32 90.78,66.58 94.37,62.2 99.93,63.9Z&quot;},{&quot;name&quot;:&quot;Ota Ku&quot;,&quot;label&quot;:&quot;Ota&quot;,&quot;x&quot;:241.5,&quot;y&quot;:346.6,&quot;path&quot;:&quot;M194.05,300.78 196.23,293.9 199.05,294.43 199.17,284.87 208.74,289.16 210.39,291.04 217.68,299.8 231.63,302.3 233.04,305.88 236.3,312.49 239.46,309.09 247.2,310.17 247.75,314.46 248.28,318.57 261.25,316.6 263.64,315.89 266.58,315.35 268.66,319.73 272.37,330.01 273.73,334.23 276.82,342.62 270.29,345.48 274.76,353.16 279.55,349.5 284.45,354.42 293.06,343.42 308.75,341.28 334.01,384.27 318.65,393.03 313.42,400 298.73,389.64 278.25,376.49 266.58,377.12 260.17,374.79 253.73,380.43 245.46,377.39 235.1,384.63 219.31,386.77 217.57,385.88 213.21,377.48 219.53,369.61 218.33,363.53 208.86,360.05 195.03,353.52 191.97,350.75 180.54,319.73 177.81,316.52 166.71,314.9 168.77,310.53 164.53,307.57 165.18,305.34 167.47,306.5 171.71,301.76 173.79,302.84 176.07,302.57 181.95,303.55 188.7,311.95 194.48,308.56ZM287.06,348.79 279.33,343.96 278.47,336.18 285.76,335.65 295.88,335.82ZM269.52,316.6 276.07,316.69 275.96,319.73 275.96,321.88 283.8,321.79 283.8,319.73 283.47,308.65 287.61,310.17 288.37,311.59 294.9,307.57 298.83,314.19 297.41,316.06 295.02,319.73 290.88,324.02 292.29,326.88 298.18,321.34 299.71,321.52 301.22,319.91 310.38,327.96 306.34,332.25 288.29,332.38 287.91,330.52 288.54,330.08 289.6,330.15 290.96,328.58 290.8,328.13 290.6,327.88 290.28,327.57 289.48,326.79 289.17,326.76 285.35,331.21 283.67,332.38 276.5,332.25 270.84,319.73Z&quot;},{&quot;name&quot;:&quot;Setagaya Ku&quot;,&quot;label&quot;:&quot;Setagaya&quot;,&quot;x&quot;:138.7,&quot;y&quot;:248.8,&quot;path&quot;:&quot;M100.38,191.46 107.34,192.44 114.97,199.5 116.26,206.47 120.74,207.99 120.83,208.08 124.33,207.99 123.34,203.97 117.91,198.79 130.43,204.42 133.92,207.99 136.09,209.07 146.66,213.09 161.47,207.99 173.89,204.42 173.89,205.31 184.67,205.05 185.66,207.99 188.38,216.22 198.72,234.37 200.15,251.35 193.28,267.97 180.1,259.93 173.89,259.57 175.42,265.38 178.79,276.82 174.77,284.43 176.61,290.95 181.52,292.82 190.56,290.86 194.05,300.78 194.48,308.56 188.7,311.95 181.95,303.55 176.07,302.57 173.79,302.84 171.71,301.76 167.47,306.5 165.18,305.34 164.53,307.57 168.77,310.53 166.71,314.9 154.18,304.54 141.11,293.72 130.43,285.86 127.6,283.62 124.44,283.53 120.52,281.11 114.97,280.22 110.28,279.42 102.98,276.92 101.89,277.09 96,277 95.36,269.41 97.22,269.77 99.93,265.12 95.02,255.11 90.35,248.22 93.51,240.35 97.43,240.26 99.06,230.61 96.88,227.48 95.57,221.05 92.2,215.95 95.14,213.36 94.26,207.99 94.16,207.82 88.92,204.24 87.94,201.65 89.9,202.37 91.87,202.19 93.73,196.11 91.1,192.17 96.77,192.17 96.34,191.37 97.65,191.55Z&quot;},{&quot;name&quot;:&quot;Shibuya Ku&quot;,&quot;label&quot;:&quot;Shibuya&quot;,&quot;x&quot;:211.9,&quot;y&quot;:206.0,&quot;path&quot;:&quot;M198.19,178.23 197.42,181.98 199.17,184.13 200.37,185.29 201.45,191.64 203.96,190.57 217.14,182.34 218.45,183.86 220.63,183.5 223.45,186.99 229,190.92 230.96,194.5 230.53,201.56 233.37,202.72 233.59,204.69 231.84,203.79 231.18,207.99 230.65,208.8 225.84,216.58 230.75,221.58 231.63,225.07 240.12,227.3 240.89,237.58 238.93,242.05 236.52,245.54 234.57,245.89 228.14,245.27 226.39,245.81 207.98,229.45 199.27,217.65 188.38,216.22 185.66,207.99 184.67,205.05 173.89,205.31 173.89,204.42 174,202.01 176.4,199.32Z&quot;},{&quot;name&quot;:&quot;Shinagawa Ku&quot;,&quot;label&quot;:&quot;Shinagawa&quot;,&quot;x&quot;:238.3,&quot;y&quot;:282.6,&quot;path&quot;:&quot;M294.9,307.57 288.37,311.59 287.61,310.17 283.47,308.65 283.8,319.73 283.8,321.79 275.96,321.88 275.96,319.73 276.07,316.69 269.52,316.6 269.21,311.95 269.09,300.69 272.03,295.33 273.35,277.9 278.25,278.88 282.06,281.39 284.78,288.45 283.04,289.52ZM236.52,245.54 234.24,250.72 236.75,255.64 241.42,254.03 244.81,255.73 246.01,258.59 246.87,258.77 249.81,265.21 255.8,270.65 256.89,267.97 262.99,268.07 266.27,270.57 266.58,270.48 270.5,268.33 271.92,268.6 270.97,292.14 270.8,293.81 267.76,300.74 267.05,312.3 266.12,314.22 263.64,315.89 261.25,316.6 248.28,318.57 247.75,314.46 247.2,310.17 239.46,309.09 236.3,312.49 233.04,305.88 231.63,302.3 217.68,299.8 210.39,291.04 210.82,285.59 219.1,272.89 212.66,268.6 212.66,267.71 219.31,268.15 231.08,262.97 230.43,250.1 234.57,245.89ZM290.45,266.19 292.94,270.12 295.78,274.5 293.27,276.52 292.78,276.84 292.49,276.63 290.18,273.31 289.3,272 289.3,266.96ZM273.88,269.41 278.25,269.32 278.25,264.13 280.31,264.13 280.31,275.76 273.56,276.29Z&quot;},{&quot;name&quot;:&quot;Shinjuku Ku&quot;,&quot;label&quot;:&quot;Shinjuku&quot;,&quot;x&quot;:235.3,&quot;y&quot;:171.4,&quot;path&quot;:&quot;M190.89,128.08 196.01,133.71 200.15,137.2 214.74,137.2 220.63,136.84 221.27,145.78 222.9,149.27 226.94,149.45 229.45,148.29 238.93,150.7 240.01,151.15 239.79,151.41 244.59,154.81 246.54,154.99 248.5,154.9 251.01,157.58 254.6,155.08 262.23,156.6 265.07,164.02 253.19,179.21 248.62,184.94 249.93,192.26 246.32,191.01 242.95,195.39 239.03,195.93 237.4,195.66 235.77,202.19 233.37,202.72 230.53,201.56 230.96,194.5 229,190.92 223.45,186.99 220.63,183.5 218.45,183.86 217.14,182.34 203.96,190.57 201.45,191.64 200.37,185.29 199.17,184.13 197.42,181.98 198.19,178.23 201.13,172.06 202.76,158.56 209.07,153.47 204.72,153.02 199.7,153.2 195.25,152.84 194.58,148.82 193.28,146.32 190.34,141.4 186.85,142.47 187.62,140.33Z&quot;},{&quot;name&quot;:&quot;Suginami Ku&quot;,&quot;label&quot;:&quot;Suginami&quot;,&quot;x&quot;:131.5,&quot;y&quot;:172.4,&quot;path&quot;:&quot;M133.37,127.19 139.68,139.88 142.19,144.8 152.11,148.02 153.31,152.13 164.53,155.17 170.08,155.17 169.87,160.71 172.91,161.25 173.89,171.26 173.79,174.12 178.48,174.56 180.32,178.77 171.4,186.99 171.61,189.49 172.36,194.41 177.26,195.93 177.16,197.54 175.53,197.18 176.4,199.32 174,202.01 173.89,204.42 161.47,207.99 146.66,213.09 136.09,209.07 133.92,207.99 130.43,204.42 117.91,198.79 123.34,203.97 124.33,207.99 120.83,208.08 120.74,207.99 116.26,206.47 114.97,199.5 107.34,192.44 100.38,191.46 99.18,190.03 96.45,185.47 99.18,182.61 92.2,175.55 93.94,173.49 96,174.56 101.79,159.9 92.08,151.68 90.45,145.87 93.18,140.69 98.95,142.65 104.06,136.84 117.03,129.16 130.43,126.83Z&quot;},{&quot;name&quot;:&quot;Sumida Ku&quot;,&quot;label&quot;:&quot;Sumida&quot;,&quot;x&quot;:348.9,&quot;y&quot;:138.9,&quot;path&quot;:&quot;M346.76,109.49 349.27,114.67 370.51,141.85 367.34,144.62 363.86,143.54 360.7,147.66 367.57,153.29 363.75,158.2 362.88,163.39 359.72,163.84 344.9,156.86 346,177.07 336.95,178.41 337.39,182.88 334.78,183.06 334.89,185.2 329.99,185.56 329.87,183.24 325.19,183.32 324.11,181.18 320.95,182.97 317.46,180.02 314.08,181.98 312.44,174.75 326.17,150.97 333.9,140.06 335.21,130.05 340.33,115.66Z&quot;},{&quot;name&quot;:&quot;Taito Ku&quot;,&quot;label&quot;:&quot;Taito&quot;,&quot;x&quot;:308.6,&quot;y&quot;:149.3,&quot;path&quot;:&quot;M335.21,130.05 333.9,140.06 326.17,150.97 312.44,174.75 306.12,172.51 305.81,170.72 302.87,170.45 303.18,167.23 295.34,165.27 295.24,160.8 291.96,160.53 292.08,157.67 294.37,156.6 288.27,156.24 288.27,153.65 289.24,152.67 287.82,149.81 287.06,144.71 290,145.78 284.57,138.45 285.33,128.53 283.58,125.49 288.16,130.76 290,130.68 292.63,130.76 302.65,134.52 305.36,132.46 310.48,130.32 315.16,125.85 317.13,126.92 319.2,128.89Z&quot;},{&quot;name&quot;:&quot;Toshima Ku&quot;,&quot;label&quot;:&quot;Toshima&quot;,&quot;x&quot;:232.4,&quot;y&quot;:124.4,&quot;path&quot;:&quot;M236.85,107.25 237.51,111.19 241.75,114.23 243.16,113.87 245.79,108.42 249.48,107.08 250.68,108.51 253.4,112.97 260.91,111.01 264.09,114.67 265.5,114.94 266.58,114.23 273.01,120.57 270.62,122.09 269.21,122.9 266.58,120.57 264.19,119.41 262.78,123.25 260.17,126.74 258.2,124.86 255.58,129.24 256.34,131.48 249.71,134.96 244.59,131.3 240.77,135.14 241.87,140.77 235,145.69 236.52,148.73 240.01,151.15 238.93,150.7 229.45,148.29 226.94,149.45 222.9,149.27 221.27,145.78 220.63,136.84 214.74,137.2 200.15,137.2 196.01,133.71 190.89,128.08 191.54,126.38 194.81,115.66 206.78,110.11 209.72,111.1 214.31,110.83 214.74,114.23 216.59,114.05 217.9,117.8 219.65,119.5 226.51,106.98Z&quot;}]})---&quot;)
+ward_geometry &lt;- ward_geometry$wards
+stopifnot(nrow(ward_geometry) == 23, !anyDuplicated(ward_geometry$name),
+          all(unique(ranked$neighbourhood_cleansed) %in% ward_geometry$name))
+ward_default &lt;- ranked[ranked$room_type == &quot;Entire home/apt&quot; &amp; ranked$accommodates == 4, ]
+ward_start &lt;- ward_default[ward_default$neighbourhood_cleansed == &quot;Shinjuku Ku&quot;, ]
+stopifnot(nrow(ward_start) == 1)
+
+ward_map_svg &lt;- function(geometry, selected_groups, current) {
+  ix &lt;- match(geometry$name, selected_groups$neighbourhood_cleansed)
+  mapped &lt;- selected_groups[ix, ]
+  gap_band &lt;- ifelse(is.na(ix), &quot;missing&quot;,
+    ifelse(mapped$direction == 0, &quot;tie&quot;, ifelse(mapped$gap &lt;= -15, &quot;deep-down&quot;,
+      ifelse(mapped$gap &lt; 0, &quot;down&quot;, ifelse(mapped$gap &gt;= 15, &quot;deep-up&quot;, &quot;up&quot;)))))
+  xml &lt;- function(value) as.character(htmltools::htmlEscape(value, attribute = TRUE))
+  tips &lt;- ifelse(is.na(ix), paste(geometry$label, &quot;· No eligible comparison&quot;),
+    paste(geometry$label, &quot;·&quot;, gap_label(mapped$gap)))
+  selected &lt;- geometry$name == current$neighbourhood_cleansed
+  wards &lt;- sprintf(paste0(&#39;&lt;path data-ward=&quot;%s&quot; data-band=&quot;%s&quot; d=&quot;%s&quot; fill-rule=&quot;evenodd&quot; &#39;,
+      &#39;class=&quot;%s&quot; role=&quot;button&quot; tabindex=&quot;%d&quot; aria-disabled=&quot;%s&quot; aria-pressed=&quot;%s&quot; aria-label=&quot;%s&quot;&gt;&lt;title&gt;%s&lt;/title&gt;&lt;/path&gt;&#39;),
+    xml(geometry$name), gap_band, geometry$path, ifelse(selected, &quot;is-selected&quot;, &quot;&quot;),
+    ifelse(is.na(ix), -1L, 0L), ifelse(is.na(ix), &quot;true&quot;, &quot;false&quot;),
+    ifelse(selected, &quot;true&quot;, &quot;false&quot;), xml(tips), xml(tips))
+  marked &lt;- geometry[match(c(&quot;Nakano Ku&quot;, &quot;Shinjuku Ku&quot;), geometry$name), ]
+  label_x &lt;- marked$x + c(-46, 47)
+  label_y &lt;- marked$y + c(-27, 33)
+  pins &lt;- sprintf(paste0(&#39;&lt;g data-pin=&quot;%s&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M%.1f %.1f L%.1f %.1f&quot; /&gt;&#39;,
+      &#39;&lt;circle cx=&quot;%.1f&quot; cy=&quot;%.1f&quot; r=&quot;2.3&quot;/&gt;&lt;text x=&quot;%.1f&quot; y=&quot;%.1f&quot; text-anchor=&quot;%s&quot;&gt;%s&lt;/text&gt;&lt;/g&gt;&#39;),
+    marked$name, marked$x, marked$y, label_x, label_y, marked$x, marked$y,
+    label_x + c(-3,3), label_y + 3, c(&quot;end&quot;,&quot;start&quot;), marked$label)
+  paste0(&#39;&lt;svg id=&quot;pd-ward-map&quot; viewBox=&quot;0 0 520 410&quot; role=&quot;group&quot; aria-label=&quot;High-rating share gap by Tokyo special ward&quot;&gt;&#39;,
+    &#39;&lt;defs&gt;&lt;pattern id=&quot;pd-ward-missing&quot; width=&quot;7&quot; height=&quot;7&quot; patternUnits=&quot;userSpaceOnUse&quot;&gt;&#39;,
+    &#39;&lt;rect width=&quot;7&quot; height=&quot;7&quot; fill=&quot;#e8edf0&quot;/&gt;&lt;path d=&quot;M-1,1L1,-1 M0,7L7,0 M6,8L8,6&quot; stroke=&quot;#c4ced5&quot; stroke-width=&quot;.9&quot;/&gt;&lt;/pattern&gt;&lt;/defs&gt;&#39;,
+    paste0(wards,collapse=&quot;&quot;), paste0(pins,collapse=&quot;&quot;), &#39;&lt;/svg&gt;&#39;)
+}
+
 rank_svg &lt;- function(g) {
   width &lt;- 512; height &lt;- 200
   left &lt;- 42; right &lt;- 497; top &lt;- 19; bottom &lt;- 166
@@ -3268,6 +3479,66 @@ body, .dashboard-page { background:#f4f6f8; }
   #part-d-dashboard .pd-svg { font-size:13px; }
 }
 
+#part-d-dashboard .pd-ward-wrap { max-width:1110px; margin:0 auto; }
+#part-d-dashboard .pd-ward-wrap .pd-deck { font-size:15px; margin-bottom:12px; }
+#part-d-dashboard .pd-map-filters { display:grid; grid-template-columns:minmax(140px,1.2fr) minmax(82px,.55fr) minmax(150px,1.2fr); max-width:690px; gap:8px 12px; margin:0 0 15px; }
+#part-d-dashboard .pd-map-filters label { display:flex; flex-direction:column; gap:4px; margin:0; font-size:13px; font-weight:650; color:var(--sub); }
+#part-d-dashboard .pd-map-filters select { width:100%; font-size:15px; background:#fff; height:34px; }
+#part-d-dashboard .pd-map-body { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr); gap:0; border:1px solid var(--rule); border-radius:5px; overflow:hidden; }
+#part-d-dashboard .pd-map-canvas { min-width:0; position:relative; background:#f5f9fb; padding:12px 13px 9px; }
+#part-d-dashboard .pd-ward-caption { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:2px 8px; }
+#part-d-dashboard .pd-ward-caption strong { font-size:15px; }
+#part-d-dashboard #pd-ward-coverage { color:var(--sub); font-size:12.5px; }
+#part-d-dashboard #pd-ward-map { display:block; width:100%; max-height:330px; margin:2px auto 0; overflow:visible; scroll-margin-top:62px; }
+#pd-ward-map path[data-ward] { stroke:#657b8a; stroke-width:.65; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+#pd-ward-map path[data-band=&quot;deep-down&quot;] { fill:#EF6F6C; }
+#pd-ward-map path[data-band=&quot;down&quot;] { fill:#FDC567; }
+#pd-ward-map path[data-band=&quot;tie&quot;] { fill:#FFF4D9; }
+#pd-ward-map path[data-band=&quot;up&quot;] { fill:#83C7DC; }
+#pd-ward-map path[data-band=&quot;deep-up&quot;] { fill:#2E5D87; }
+#pd-ward-map path[data-band=&quot;missing&quot;] { fill:url(#pd-ward-missing); cursor:default; }
+#pd-ward-map path[data-ward]:not([data-band=&quot;missing&quot;]) { cursor:pointer; }
+#pd-ward-map path[data-ward]:not([data-band=&quot;missing&quot;]):hover,
+#pd-ward-map path[data-ward].is-selected, #pd-ward-map path[data-ward]:focus-visible { stroke:#172b3e; stroke-width:2.8; paint-order:fill stroke; outline:none; }
+#pd-ward-map g[data-pin] { pointer-events:none; }
+#pd-ward-map g[data-pin] path { fill:none; stroke:#172b3e; stroke-width:1; }
+#pd-ward-map g[data-pin] circle { fill:#172b3e; stroke:white; stroke-width:1; }
+#pd-ward-map g[data-pin] text { font:600 13px Arial,sans-serif; stroke:#fff; stroke-width:3.3px; stroke-linejoin:round; paint-order:stroke fill; fill:#182b39; }
+#part-d-dashboard .pd-map-legend { display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; font-size:12px; color:var(--sub); }
+#part-d-dashboard .pd-map-legend span { white-space:nowrap; }
+#part-d-dashboard .pd-map-legend i { display:inline-block; width:13px; height:10px; vertical-align:baseline; border:1px solid #8799a6; margin-right:3px; }
+#part-d-dashboard .pd-map-legend .missing { background:repeating-linear-gradient(135deg,#e8edf0,#e8edf0 3px,#bfcbd3 3px,#bfcbd3 4px); }
+#part-d-dashboard .pd-map-detail { border-left:1px solid var(--rule); padding:20px clamp(15px,2.5vw,31px); background:white; min-width:0; }
+#part-d-dashboard #pd-ward-heading { font-size:22px; line-height:1.15; font-weight:650; color:var(--ink); }
+#part-d-dashboard .pd-ward-slice { font-size:13.5px; color:var(--sub); margin-top:3px; }
+#part-d-dashboard #pd-ward-gap { color:var(--blue); font-size:32px; line-height:1.15; font-weight:680; margin:11px 0 0; }
+#part-d-dashboard #pd-ward-gap[data-band=&quot;down&quot;], #part-d-dashboard #pd-ward-gap[data-band=&quot;deep-down&quot;] { color:#993f33; }
+#part-d-dashboard #pd-ward-gap[data-band=&quot;tie&quot;] { color:var(--ink); }
+#part-d-dashboard .pd-gap-unit { color:var(--sub); font-size:13px; margin:0 0 16px; }
+#part-d-dashboard .pd-map-detail .pd-tier { margin:10px 0 17px; }
+#part-d-dashboard .pd-map-detail .pd-track { height:10px; }
+#part-d-dashboard .pd-map-detail .pd-label { font-size:15px; }
+#part-d-dashboard .pd-ward-shortcuts { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; color:var(--sub); margin-top:14px; }
+#part-d-dashboard .pd-ward-shortcuts button { min-height:27px; padding:2px 8px; font-size:13px; border-radius:3px; }
+#part-d-dashboard .pd-ward-shortcuts button[aria-pressed=&quot;true&quot;] { border-color:var(--blue); color:var(--blue); background:#edf4f8; }
+#part-d-dashboard #pd-back-rank { margin-inline-start:auto; }
+#part-d-dashboard .pd-ward-shortcuts button:disabled { opacity:.45; cursor:default; }
+#part-d-dashboard .pd-map-method { font-size:13px; color:var(--sub); margin:8px 0 1px; }
+#part-d-dashboard .pd-rank-side { padding:12px 16px; }
+#part-d-dashboard .pd-rank-side label { display:block; }
+#part-d-dashboard .pd-rank-side select { display:block; width:100%; max-width:290px; margin:3px 0 10px; }
+#part-d-dashboard #pd-rank-chart rect.pd-muted-rank { opacity:.16; }
+@media (max-width:767px) {
+  #part-d-dashboard .pd-map-filters { grid-template-columns:minmax(0,1fr) 110px; margin-bottom:10px; gap:6px 9px; }
+  #part-d-dashboard .pd-map-filters label:last-child { grid-column:1/-1; }
+  #part-d-dashboard .pd-map-body { display:block; }
+  #part-d-dashboard .pd-map-detail { border-left:0; border-top:1px solid var(--rule); padding:13px; }
+  #part-d-dashboard .pd-map-detail .pd-ward-shortcuts { margin-top:7px; }
+  #part-d-dashboard #pd-ward-map { max-height:290px; }
+  #part-d-dashboard .pd-map-canvas { padding:9px; }
+  #part-d-dashboard .pd-rank-side { padding:9px; }
+}
+
 &lt;/style&gt;
 ```
 
@@ -3276,7 +3547,7 @@ HaoShuai Zhang 2430026265 {#part-d-dashboard}
 
 ```{=html}
 &lt;div class=&quot;pd-intro&quot;&gt;&lt;p&gt;Do higher-priced stays in Tokyo receive better ratings?&lt;/p&gt;
-&lt;nav aria-label=&quot;Part D tasks&quot;&gt;&lt;a href=&quot;#pd-market&quot;&gt;D1 · Market&lt;/a&gt;&lt;a href=&quot;#pd-comparable&quot;&gt;D2 · Comparable homes&lt;/a&gt;&lt;a href=&quot;#pd-paired&quot;&gt;D3 · Location and value&lt;/a&gt;&lt;/nav&gt;&lt;/div&gt;
+&lt;nav aria-label=&quot;Part D tasks&quot;&gt;&lt;a href=&quot;#pd-market&quot;&gt;D1 · Market&lt;/a&gt;&lt;a href=&quot;#pd-comparable&quot;&gt;D2 · Comparable homes&lt;/a&gt;&lt;a href=&quot;#pd-ward-explorer&quot;&gt;D2 · Ward map&lt;/a&gt;&lt;a href=&quot;#pd-paired&quot;&gt;D3 · Location and value&lt;/a&gt;&lt;/nav&gt;&lt;/div&gt;
 ```
 
 Row
@@ -3368,7 +3639,9 @@ Row
 
 ### D2 · Does the upper price tier usually lead? {data-width=&quot;600&quot;}
 
-::::: {.pd-panel data-figure=&quot;groups&quot;}
+::::: {.pd-wide data-figure=&quot;groups&quot;}
+
+::: {.pd-wide-plot}
 
 ```{r pd-groups-text-1, results=&#39;asis&#39;}
 write_ui(r&quot;---(&lt;p class=&quot;pd-deck&quot;&gt;High-rating share in the upper tier minus the lower tier, in percentage points (pp). Each bar is one neighbourhood, room type and exact guest capacity.&lt;/p&gt;)---&quot;)
@@ -3382,28 +3655,56 @@ write_ui(rank_svg(ranked))
 
 :::
 
+::: 
+
+::: {.pd-aside .pd-rank-side}
+
 ```{r pd-groups-text-2, results=&#39;asis&#39;}
+write_ui(&#39;&lt;label class=&quot;pd-field&quot; for=&quot;pd-direction&quot;&gt;Highlight ranked groups&lt;/label&gt;&lt;select id=&quot;pd-direction&quot;&gt;&lt;option value=&quot;all&quot;&gt;All directions&lt;/option&gt;&lt;option value=&quot;up&quot;&gt;Upper tier leads&lt;/option&gt;&lt;option value=&quot;tie&quot;&gt;Tied&lt;/option&gt;&lt;option value=&quot;down&quot;&gt;Lower tier leads&lt;/option&gt;&lt;/select&gt;&lt;p class=&quot;pd-side-note&quot;&gt;Select a bar to find its ward on the map and inspect both price tiers.&lt;/p&gt;&lt;p class=&quot;pd-readout&quot; id=&quot;pd-rank-current&quot; aria-live=&quot;polite&quot;&gt;&lt;/p&gt;&#39;)
 write_ui(r&quot;---(&lt;p class=&quot;pd-finding&quot;&gt;&lt;strong&gt;{{upN}} of {{groupN}} groups&lt;/strong&gt; have a higher share in the upper tier. {{tieN}} tie and {{downN}} go the other way. The median within-group gap is &lt;strong&gt;{{median}}&lt;/strong&gt;.&lt;/p&gt;
 &lt;details&gt;&lt;summary&gt;Which listings enter this comparison?&lt;/summary&gt;&lt;p&gt;The upper and lower tiers use each group&#39;s own price terciles. Equal prices stay together. Each tier must contain at least {{groupmin}} listings and the two price boundaries must differ. Retained groups contain {{localN}} listings; {{lowN}} in lower tiers and {{highN}} in upper tiers enter the comparison. Each group has equal weight in the median. Unmeasured differences among listings may remain.&lt;/p&gt;&lt;/details&gt;)---&quot;)
 ```
 
+:::
+
 :::::
 
-### D2 · What sits behind one group difference? {data-width=&quot;600&quot;}
+Row
+-------------------
 
-::::: {.pd-panel data-figure=&quot;lookup&quot;}
+### D2 · In which wards are high ratings more common in the upper price tier? {#pd-ward-explorer}
 
-```{r pd-lookup-text-1, results=&#39;asis&#39;}
-write_ui(r&quot;---(&lt;p class=&quot;pd-deck&quot;&gt;Choose a group here or click a bar in the ranked chart. The default group contains the most eligible listings.&lt;/p&gt;
-&lt;div class=&quot;pd-group-controls&quot;&gt;&lt;label class=&quot;pd-field&quot; for=&quot;pd-direction&quot;&gt;Show groups where the upper tier…&lt;/label&gt;&lt;select id=&quot;pd-direction&quot;&gt;&lt;option value=&quot;all&quot;&gt;All directions&lt;/option&gt;&lt;option value=&quot;up&quot;&gt;Has a higher share&lt;/option&gt;&lt;option value=&quot;down&quot;&gt;Has a lower share&lt;/option&gt;&lt;option value=&quot;tie&quot;&gt;Ties the lower tier&lt;/option&gt;&lt;/select&gt;
-        &lt;label class=&quot;pd-field&quot; for=&quot;pd-group&quot;&gt;Neighbourhood · room type · guests&lt;/label&gt;&lt;select id=&quot;pd-group&quot;&gt;&lt;/select&gt;&lt;/div&gt;)---&quot;)
-```
+::::: {.pd-ward-wrap data-figure=&quot;lookup&quot;}
 
-```{r pd-plot-lookup, results=&#39;asis&#39;}
-g &lt;- ranked[which.min(ranked$key), ]
-write_ui(paste0(&#39;&lt;div id=&quot;pd-tier-bars&quot; class=&quot;pd-bars&quot; aria-live=&quot;polite&quot;&gt;&#39;,
-  tier_detail(g, &quot;low&quot;, &quot;Lower price tier&quot;), tier_detail(g, &quot;high&quot;, &quot;Upper price tier&quot;),
-  &#39;&lt;p class=&quot;pd-readout&quot;&gt;Upper minus lower: &#39;, gap_label(g$gap), &#39;.&lt;/p&gt;&lt;/div&gt;&#39;))
+```{r pd-ward-panel, results=&#39;asis&#39;}
+write_ui(paste0(
+  &#39;&lt;p class=&quot;pd-deck&quot;&gt;Choose a room type and guest capacity, then select a ward to compare the share of listings rated &lt;strong&gt;&#39;,
+  fixed(high_cutoff, 2), &#39; or higher&lt;/strong&gt; in its lower and upper price tiers.&lt;/p&gt;&#39;,
+  &#39;&lt;div class=&quot;pd-map-filters&quot;&gt;&lt;label for=&quot;pd-room&quot;&gt;Room type&lt;select id=&quot;pd-room&quot;&gt;&lt;/select&gt;&lt;/label&gt;&#39;,
+  &#39;&lt;label for=&quot;pd-capacity&quot;&gt;Capacity&lt;select id=&quot;pd-capacity&quot;&gt;&lt;/select&gt;&lt;/label&gt;&#39;,
+  &#39;&lt;label for=&quot;pd-group&quot;&gt;Eligible ward&lt;select id=&quot;pd-group&quot;&gt;&lt;/select&gt;&lt;/label&gt;&lt;/div&gt;&#39;,
+  &#39;&lt;div class=&quot;pd-map-body&quot;&gt;&lt;div class=&quot;pd-map-canvas&quot;&gt;&lt;div class=&quot;pd-ward-caption&quot;&gt;&#39;,
+  &#39;&lt;strong&gt;Tokyo’s 23 special wards&lt;/strong&gt;&lt;span id=&quot;pd-ward-coverage&quot; aria-live=&quot;polite&quot;&gt;&lt;/span&gt;&lt;/div&gt;&#39;,
+  ward_map_svg(ward_geometry, ward_default, ward_start),
+  &#39;&lt;div class=&quot;pd-map-legend&quot; aria-label=&quot;Upper minus lower share, in percentage points&quot;&gt;&#39;,
+  &#39;&lt;b&gt;Gap (pp)&lt;/b&gt;&lt;span&gt;&lt;i style=&quot;background:#EF6F6C&quot;&gt;&lt;/i&gt;≤ −15&lt;/span&gt;&#39;,
+  &#39;&lt;span&gt;&lt;i style=&quot;background:#FDC567&quot;&gt;&lt;/i&gt;(−15, 0)&lt;/span&gt;&#39;,
+  &#39;&lt;span&gt;&lt;i style=&quot;background:#FFF4D9&quot;&gt;&lt;/i&gt;0&lt;/span&gt;&#39;,
+  &#39;&lt;span&gt;&lt;i style=&quot;background:#83C7DC&quot;&gt;&lt;/i&gt;(0, +15)&lt;/span&gt;&#39;,
+  &#39;&lt;span&gt;&lt;i style=&quot;background:#2E5D87&quot;&gt;&lt;/i&gt;≥ +15&lt;/span&gt;&#39;,
+  &#39;&lt;span&gt;&lt;i class=&quot;missing&quot;&gt;&lt;/i&gt;Insufficient data&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&#39;,
+  &#39;&lt;div class=&quot;pd-map-detail&quot; aria-live=&quot;polite&quot; aria-atomic=&quot;true&quot;&gt;&lt;h4 id=&quot;pd-ward-heading&quot;&gt;Shinjuku&lt;/h4&gt;&#39;,
+  &#39;&lt;p id=&quot;pd-ward-slice&quot; class=&quot;pd-ward-slice&quot;&gt;&#39;, ward_start$room_type, &#39; · &#39;,
+  ward_start$accommodates, if (ward_start$accommodates == 1) &#39; guest&#39; else &#39; guests&#39;, &#39;&lt;/p&gt;&#39;,
+  &#39;&lt;div id=&quot;pd-ward-gap&quot;&gt;&#39;, gap_label(ward_start$gap), &#39;&lt;/div&gt;&#39;,
+  &#39;&lt;p class=&quot;pd-gap-unit&quot;&gt;High-rating share · upper minus lower tier&lt;/p&gt;&lt;div id=&quot;pd-tier-bars&quot;&gt;&#39;,
+  tier_detail(ward_start, &quot;low&quot;, &quot;Lower price tier&quot;), tier_detail(ward_start, &quot;high&quot;, &quot;Upper price tier&quot;),
+  &#39;&lt;/div&gt;&lt;div class=&quot;pd-ward-shortcuts&quot;&gt;&lt;span&gt;Quick comparison&lt;/span&gt;&#39;,
+  &#39;&lt;button type=&quot;button&quot; data-pick-ward=&quot;Shinjuku Ku&quot;&gt;Shinjuku&lt;/button&gt;&#39;,
+  &#39;&lt;button type=&quot;button&quot; data-pick-ward=&quot;Nakano Ku&quot;&gt;Nakano&lt;/button&gt;&#39;,
+  &#39;&lt;button type=&quot;button&quot; id=&quot;pd-back-rank&quot;&gt;↑ Ranked groups&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&#39;,
+  &#39;&lt;p class=&quot;pd-map-method&quot;&gt;Tiers are the bottom and top thirds of nightly prices within each ward, room type and capacity. &#39;,
+  &#39;Each tier needs at least &#39;, groups$min_tier, &#39; listings, and the two price cutoffs must differ.&lt;/p&gt;&#39;))
 ```
 
 :::::
@@ -3445,7 +3746,7 @@ write_ui(r&quot;---(&lt;div class=&quot;pd-aside&quot;&gt;&lt;label class=&quot;
 :::::
 
 ```{r pd-source, results=&#39;asis&#39;}
-write_ui(r&quot;---(&lt;details class=&quot;pd-source&quot;&gt;&lt;summary&gt;Source and sample&lt;/summary&gt;&lt;p&gt;&lt;strong&gt;Data&lt;/strong&gt; · Inside Airbnb, Tokyo listing snapshot, {{date}}. CC BY 4.0. {{rated}} listings meet the rating and review criteria; {{pairN}} priced listings have both subratings. A listed nightly price is a snapshot of a host&#39;s asking price.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;{{snapurl}}&quot;&gt;Tokyo source data&lt;/a&gt; · &lt;a href=&quot;https://insideairbnb.com/data-assumptions/&quot;&gt;Data assumptions&lt;/a&gt;&lt;/p&gt;&lt;/details&gt;)---&quot;)
+write_ui(r&quot;---(&lt;details class=&quot;pd-source&quot;&gt;&lt;summary&gt;Source and sample&lt;/summary&gt;&lt;p&gt;&lt;strong&gt;Data&lt;/strong&gt; · Inside Airbnb, Tokyo listing snapshot, {{date}}. CC BY 4.0. {{rated}} listings meet the rating and review criteria; {{pairN}} priced listings have both subratings. A listed nightly price is a snapshot of a host&#39;s asking price. The SVG uses Inside Airbnb’s Tokyo neighbourhood boundaries for the 23 special wards, with longitude scaled by cos(latitude) and north at the top.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;{{snapurl}}&quot;&gt;Tokyo source data&lt;/a&gt; · &lt;a href=&quot;https://insideairbnb.com/data-assumptions/&quot;&gt;Data assumptions&lt;/a&gt;&lt;/p&gt;&lt;/details&gt;)---&quot;)
 ```
 
 ```{r pd-interaction-data, results=&#39;asis&#39;}
@@ -3551,54 +3852,164 @@ write_ui(paste0(&#39;&lt;script id=&quot;pd-data&quot; type=&quot;application/js
       [&quot;Median location – value&quot;,(r.median_gap&gt;0?&quot;+&quot;:&quot;&quot;)+r.median_gap.toFixed(2)+&quot; stars&quot;]]);
   }
   el(&quot;paired-band&quot;).addEventListener(&quot;change&quot;,pairedUpdate);
-  const groups = [...data.groups].sort((a,b)=&gt;a.key-b.key);
-  const dir = el(&quot;direction&quot;), select = el(&quot;group&quot;);
-  const keys = {up:1,down:-1,tie:0};
-  for (const opt of dir.options) {
-    const size=groups.filter(g=&gt;opt.value===&quot;all&quot; || keys[opt.value]===g.direction).length;
-    opt.textContent+=&quot; (&quot;+count(size)+&quot;)&quot;;opt.disabled=size===0;
+  const groups = [...data.groups];
+  const groupsByKey = new Map(groups.map(g =&gt; [String(g.key), g]));
+  const room = el(&quot;room&quot;), capacity = el(&quot;capacity&quot;), select = el(&quot;group&quot;);
+  const direction = el(&quot;direction&quot;), rank = el(&quot;rank-chart&quot;), wardMap = el(&quot;ward-map&quot;);
+  const rankBars = [...rank.querySelectorAll(&quot;rect[data-key]&quot;)];
+  const wardShapes = [...wardMap.querySelectorAll(&quot;path[data-ward]&quot;)];
+  const wardCount = new Set(wardShapes.map(path =&gt; path.dataset.ward)).size;
+  const quickPicks = [...root.querySelectorAll(&quot;[data-pick-ward]&quot;)];
+  const directionCode = {up: 1, tie: 0, down: -1};
+  let byWard = new Map();
+  let selectedGroup;
+
+  function wardName(name) {
+    return name.replace(/ Ku$/, &quot;&quot;);
   }
-  function tier(row,side,label) {
-    const n=row[side+&quot;_n&quot;], h=row[side+&quot;_hits&quot;], share=h/n;
-    const wrap=make(&quot;div&quot;,&quot;&quot;,&quot;pd-tier&quot;);
-    const header=make(&quot;div&quot;,&quot;&quot;,&quot;pd-label&quot;);
-    header.append(make(&quot;strong&quot;,label),make(&quot;strong&quot;,percent(share)));
-    const track=make(&quot;div&quot;,&quot;&quot;,&quot;pd-track&quot;+(side===&quot;low&quot;?&quot; pd-low&quot;:&quot;&quot;));
-    const line=make(&quot;i&quot;,&quot;&quot;);line.style.width=(100*share)+&quot;%&quot;;track.append(line);
-    wrap.append(header,track,make(&quot;small&quot;,count(h)+&quot;/&quot;+count(n)+&quot; high-rated · &quot;+
-      price(row[side+&quot;_min&quot;])+&quot;–&quot;+price(row[side+&quot;_max&quot;])+&quot; nightly&quot;));
+  function gapBand(group) {
+    if (!group) return &quot;missing&quot;;
+    if (group.direction === 0) return &quot;tie&quot;;
+    if (group.gap &lt;= -15) return &quot;deep-down&quot;;
+    if (group.gap &gt;= 15) return &quot;deep-up&quot;;
+    return group.direction &lt; 0 ? &quot;down&quot; : &quot;up&quot;;
+  }
+  function tier(row, side, label) {
+    const n = row[side + &quot;_n&quot;], hits = row[side + &quot;_hits&quot;];
+    const wrap = make(&quot;div&quot;, &quot;&quot;, &quot;pd-tier&quot;);
+    const header = make(&quot;div&quot;, &quot;&quot;, &quot;pd-label&quot;);
+    header.append(make(&quot;strong&quot;, label), make(&quot;strong&quot;, percent(hits/n)));
+    const track = make(&quot;div&quot;, &quot;&quot;, &quot;pd-track&quot; + (side === &quot;low&quot; ? &quot; pd-low&quot; : &quot;&quot;));
+    const line = make(&quot;i&quot;, &quot;&quot;);
+    line.style.width = (100 * hits / n) + &quot;%&quot;;
+    track.append(line);
+    wrap.append(header, track, make(&quot;small&quot;, count(hits) + &quot;/&quot; + count(n) + &quot; high-rated · &quot; +
+      price(row[side + &quot;_min&quot;]) + &quot;–&quot; + price(row[side + &quot;_max&quot;]) + &quot; nightly&quot;));
     return wrap;
   }
-  function groupUpdate() {
-    const g=groups.find(r=&gt;r.key===Number(select.value));
+  function updateRankFilter() {
+    const sign = directionCode[direction.value];
+    for (const bar of rankBars) {
+      const g = groupsByKey.get(bar.dataset.key);
+      bar.classList.toggle(&quot;pd-muted-rank&quot;, sign !== undefined &amp;&amp; g.direction !== sign);
+      bar.classList.toggle(&quot;pd-selected&quot;, g === selectedGroup);
+    }
+  }
+  function selectGroup(g) {
     if (!g) return;
-    el(&quot;tier-bars&quot;).replaceChildren(tier(g,&quot;low&quot;,&quot;Lower price tier&quot;),tier(g,&quot;high&quot;,&quot;Upper price tier&quot;),
-      make(&quot;p&quot;,&quot;Upper minus lower: &quot;+pp(g.gap)+&quot;.&quot;,&quot;pd-readout&quot;));
-    const rank=el(&quot;rank-chart&quot;);
-    for (const node of rank.querySelectorAll(&quot;.pd-selected&quot;)) node.classList.remove(&quot;pd-selected&quot;);
-    rank.querySelector(&#39;rect[data-key=&quot;&#39;+g.key+&#39;&quot;]&#39;).classList.add(&quot;pd-selected&quot;);
+    selectedGroup = g;
+    select.value = String(g.key);
+    const sign = directionCode[direction.value];
+    if (sign !== undefined &amp;&amp; sign !== g.direction) direction.value = &quot;all&quot;;
+    updateRankFilter();
+    for (const shape of wardShapes) {
+      const selected = shape.dataset.ward === g.neighbourhood_cleansed;
+      shape.classList.toggle(&quot;is-selected&quot;, selected);
+      shape.setAttribute(&quot;aria-pressed&quot;, String(selected));
+    }
+    for (const button of quickPicks) {
+      button.setAttribute(&quot;aria-pressed&quot;, String(button.dataset.pickWard === g.neighbourhood_cleansed));
+    }
+    const ward = wardName(g.neighbourhood_cleansed);
+    const slice = g.room_type + &quot; · &quot; + g.accommodates + (g.accommodates === 1 ? &quot; guest&quot; : &quot; guests&quot;);
+    el(&quot;ward-heading&quot;).textContent = ward;
+    el(&quot;ward-slice&quot;).textContent = slice;
+    el(&quot;rank-current&quot;).textContent = &quot;Selected: &quot; + ward + &quot; · &quot; + slice + &quot; (&quot; + pp(g.gap) + &quot;)&quot;;
+    el(&quot;ward-gap&quot;).textContent = pp(g.gap);
+    el(&quot;ward-gap&quot;).dataset.band = gapBand(g);
+    el(&quot;tier-bars&quot;).replaceChildren(tier(g, &quot;low&quot;, &quot;Lower price tier&quot;), tier(g, &quot;high&quot;, &quot;Upper price tier&quot;));
+  }
+  function refreshWards(preferredWard) {
+    const matching = groups.filter(g =&gt; g.room_type === room.value &amp;&amp; g.accommodates === Number(capacity.value));
+    matching.sort((a, b) =&gt; a.neighbourhood_cleansed.localeCompare(b.neighbourhood_cleansed, &quot;en&quot;));
+    byWard = new Map(matching.map(g =&gt; [g.neighbourhood_cleansed, g]));
+    select.replaceChildren(...matching.map(g =&gt; new Option(wardName(g.neighbourhood_cleansed), String(g.key))));
+    el(&quot;ward-coverage&quot;).textContent = count(byWard.size) + &quot; of &quot; + count(wardCount) + &quot; wards eligible&quot;;
+    for (const shape of wardShapes) {
+      const ward = shape.dataset.ward, group = byWard.get(ward);
+      const label = wardName(ward) + (group
+        ? &quot; · &quot; + pp(group.gap) + &quot; (upper minus lower)&quot;
+        : &quot; · No eligible group for this room type and capacity&quot;);
+      shape.dataset.band = gapBand(group);
+      attrs(shape, {role:&quot;button&quot;, tabindex:group ? 0 : -1, &quot;aria-disabled&quot;:!group, &quot;aria-label&quot;:label});
+      let title = shape.querySelector(&quot;title&quot;);
+      if (!title) {
+        title = document.createElementNS(&quot;http://www.w3.org/2000/svg&quot;, &quot;title&quot;);
+        shape.prepend(title);
+      }
+      title.textContent = label;
+    }
+    for (const pin of wardMap.querySelectorAll(&quot;g[data-pin]&quot;)) {
+      pin.style.display = byWard.has(pin.dataset.pin) ? &quot;&quot; : &quot;none&quot;;
+    }
+    for (const button of quickPicks) {
+      button.disabled = !byWard.has(button.dataset.pickWard);
+    }
+    selectGroup(byWard.get(preferredWard) || matching[0]);
+  }
+  function refreshCapacity(preferredCapacity, preferredWard) {
+    const values = [...new Set(groups.filter(g =&gt; g.room_type === room.value).map(g =&gt; g.accommodates))]
+      .sort((a, b) =&gt; a - b);
+    capacity.replaceChildren(...values.map(n =&gt; new Option(n + (n === 1 ? &quot; guest&quot; : &quot; guests&quot;), String(n))));
+    if (values.includes(Number(preferredCapacity))) capacity.value = String(preferredCapacity);
+    refreshWards(preferredWard);
   }
   function fillGroups() {
-    const current=select.value;
-    select.replaceChildren();
-    for (const g of groups) {
-      if (dir.value!==&quot;all&quot; &amp;&amp; g.direction!==keys[dir.value]) continue;
-      select.add(new Option(g.neighbourhood_cleansed+&quot; · &quot;+g.room_type+&quot; · &quot;+g.accommodates+&quot; guest&quot;+(g.accommodates===1?&quot;&quot;:&quot;s&quot;),g.key));
+    const roomTypes = [...new Set(groups.map(g =&gt; g.room_type))].sort();
+    room.replaceChildren(...roomTypes.map(type =&gt; new Option(type, type)));
+    const initial = groups.find(g =&gt; g.room_type === &quot;Entire home/apt&quot; &amp;&amp; g.accommodates === 4 &amp;&amp;
+        g.neighbourhood_cleansed === &quot;Shinjuku Ku&quot;) || groups[0];
+    room.value = initial.room_type;
+    for (const option of direction.options) {
+      const code = directionCode[option.value];
+      const n = code === undefined ? groups.length : groups.filter(g =&gt; g.direction === code).length;
+      const label = option.dataset.label || option.textContent;
+      option.dataset.label = label;
+      option.textContent = label + &quot; (&quot; + count(n) + &quot;)&quot;;
+      option.disabled = n === 0;
     }
-    if ([...select.options].some(o=&gt;o.value===current))select.value=current;
-    groupUpdate();
+    refreshCapacity(initial.accommodates, initial.neighbourhood_cleansed);
   }
-  select.addEventListener(&quot;change&quot;,groupUpdate);dir.addEventListener(&quot;change&quot;,fillGroups);
-  el(&quot;rank-chart&quot;).addEventListener(&quot;click&quot;,event=&gt;{
-    const rect=event.target.closest(&quot;rect[data-key]&quot;);
-    if (!rect)return;
-    const key=rect.dataset.key;
-    if (![...select.options].some(o=&gt;o.value===key)){dir.value=&quot;all&quot;;fillGroups();}
-    select.value=key;groupUpdate();
-    if (window.matchMedia(&quot;(max-width:850px)&quot;).matches) {
-      root.querySelector(&#39;[data-figure=&quot;lookup&quot;]&#39;).scrollIntoView({block:&quot;start&quot;});
-    }
+  room.addEventListener(&quot;change&quot;, () =&gt; refreshCapacity(capacity.value, selectedGroup.neighbourhood_cleansed));
+  capacity.addEventListener(&quot;change&quot;, () =&gt; refreshWards(selectedGroup.neighbourhood_cleansed));
+  select.addEventListener(&quot;change&quot;, () =&gt; selectGroup(groupsByKey.get(select.value)));
+  direction.addEventListener(&quot;change&quot;, updateRankFilter);
+  for (const button of quickPicks) {
+    button.addEventListener(&quot;click&quot;, () =&gt; selectGroup(byWard.get(button.dataset.pickWard)));
+  }
+  function activateWard(event) {
+    const shape = event.target.closest(&quot;path[data-ward]&quot;);
+    if (!shape) return;
+    const g = byWard.get(shape.dataset.ward);
+    if (!g) return;
+    event.preventDefault();
+    selectGroup(g);
+  }
+  wardMap.addEventListener(&quot;click&quot;, activateWard);
+  wardMap.addEventListener(&quot;keydown&quot;, event =&gt; {
+    if (event.key === &quot;Enter&quot; || event.key === &quot; &quot;) activateWard(event);
   });
+  function scrollToComparison(target) {
+    const behavior = window.matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;).matches ? &quot;auto&quot; : &quot;smooth&quot;;
+    target.scrollIntoView({block: &quot;start&quot;, behavior});
+  }
+  el(&quot;back-rank&quot;).addEventListener(&quot;click&quot;, event =&gt; {
+    const groupsPanel = root.querySelector(&#39;[data-figure=&quot;groups&quot;]&#39;);
+    if (event.detail === 0) direction.focus({preventScroll:true});
+    scrollToComparison(groupsPanel.closest(&quot;.chart-wrapper&quot;) || groupsPanel);
+  });
+  rank.addEventListener(&quot;click&quot;, event =&gt; {
+    const bar = event.target.closest(&quot;rect[data-key]&quot;);
+    if (!bar) return;
+    const g = groupsByKey.get(bar.dataset.key);
+    room.value = g.room_type;
+    refreshCapacity(g.accommodates, g.neighbourhood_cleansed);
+    const panel = el(&quot;ward-explorer&quot;);
+    const mobile = window.matchMedia(&quot;(max-width:767px)&quot;).matches;
+    const target = mobile ? wardMap : panel;
+    scrollToComparison(target);
+  });
+
   // Use the native page nodes for in-page navigation. Leave the dashboard tab active.
   for (const link of root.querySelectorAll(&quot;.pd-intro nav a&quot;)) {
     link.addEventListener(&quot;click&quot;, event =&gt; {
