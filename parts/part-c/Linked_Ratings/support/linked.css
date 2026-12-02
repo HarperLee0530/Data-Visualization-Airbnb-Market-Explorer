@@ -1,0 +1,58 @@
+@media(min-width:768px){
+ #ratings {overflow-y:auto!important;min-height:0}
+ #ratings #ratings-distribution {flex:0 0 365px!important}
+ #ratings #ratings-comparison {flex:0 0 465px!important}
+ #ratings #task-three {flex:0 0 485px!important}
+ #ratings #correlation {flex:42 1 0!important}
+}
+.density-body {padding:8px 12px;text-align:center;color:#203e50}
+#density-svg {width:100%;height:clamp(260px,38vh,345px);display:block}
+#density-summary {font-weight:600}
+#density-note {font-size:12px}
+#correlation [data-id],#correlation .dimension-label {cursor:pointer}
+#correlation circle[aria-pressed=true] {stroke:#122e42;stroke-width:3}
+/* Shared type hierarchy for dashboard chrome, native SVG and chart widgets. */
+body, .navbar, .chart-title, #ratings, #locations,
+#ratings svg text, #locations #area-boxplots svg text,
+#ratings .c1-caption, #locations .leaflet-control, #locations select,
+#locations button, #locations .leaflet-tooltip {
+  font-family: Arial, "Microsoft YaHei", sans-serif !important;
+}
+#ratings .chart-title, #locations .chart-title {
+  font-size: 16px; font-weight: 600; line-height: 1.35; color: #263846;
+}
+#ratings svg text, #locations #area-boxplots svg text {
+  font-size: 13px !important; font-weight: 400 !important;
+  font-variant-numeric: tabular-nums;
+}
+#ratings .c1-axis-title, #ratings .ytitle, #ratings .xtitle,
+#facilities svg text[font-weight="bold"], #density-svg text[font-weight="bold"],
+#locations #area-boxplots .axis-title {
+  font-size: 14px !important; font-weight: 600 !important;
+}
+#correlation svg text[font-size="8.11pt"] {font-size: 11px !important;}
+#density-summary, #ratings .c1-band-count {
+  font-size: 14px; font-weight: 400; color: #344854;
+}
+#density-note, #ratings .c1-caption {font-size: 12px; font-weight: 400;}
+#locations .leaflet-control select, #locations .leaflet-control button,
+#locations .legend-entries {font-size: 13px;}
+
+#room-types .chart-title {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;}
+.room-rating-filter {display:inline-flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:400;}
+.room-rating-filter select {padding:3px 5px;border:1px solid #aebfc9;border-radius:3px;background:white;color:#263846;}
+#ratings #density-summary {font-size:16px;line-height:1.35}
+#ratings #density-note {font-size:14px}
+#ratings #density-svg text {font-size:15px!important}
+@media(min-width:768px){
+  #ratings #ratings-comparison {flex-basis:clamp(525px,68vh,615px)!important}
+  #ratings #density-svg {height:clamp(400px,54vh,490px)}
+}
+#ratings #room-types svg text {font-size:15px!important}
+#ratings #room-types .room-rating-filter {font-size:15px}
+@media(min-width:1100px){
+ #ratings #task-three {align-self:stretch;flex-basis:435px!important}
+}
+#density-svg {touch-action:none;user-select:none;cursor:crosshair}
+.interaction-tip {flex:none;padding:4px 10px 5px;font:13px/1.35 Arial,sans-serif;color:#496074;background:white}
+#density-note:empty {display:none}

@@ -1,0 +1,6 @@
+currency,rate_date,jpy_per_unit,units_per_eur,source_url
+JPY,2026-09-25,1,179.70,https://data-api.ecb.europa.eu/service/data/EXR/D.USD+GBP+AUD+ZAR+JPY.EUR.SP00.A?startPeriod=2026-09-25&endPeriod=2026-09-25&format=csvdata
+GBP,2026-09-25,208.844209425301,0.86045,https://data-api.ecb.europa.eu/service/data/EXR/D.USD+GBP+AUD+ZAR+JPY.EUR.SP00.A?startPeriod=2026-09-25&endPeriod=2026-09-25&format=csvdata
+USD,2026-09-25,157.590107866351,1.1403,https://data-api.ecb.europa.eu/service/data/EXR/D.USD+GBP+AUD+ZAR+JPY.EUR.SP00.A?startPeriod=2026-09-25&endPeriod=2026-09-25&format=csvdata
+ZAR,2026-09-25,9.671794098968,18.5798,https://data-api.ecb.europa.eu/service/data/EXR/D.USD+GBP+AUD+ZAR+JPY.EUR.SP00.A?startPeriod=2026-09-25&endPeriod=2026-09-25&format=csvdata
+AUD,2026-09-25,110.789149198520,1.6220,https://data-api.ecb.europa.eu/service/data/EXR/D.USD+GBP+AUD+ZAR+JPY.EUR.SP00.A?startPeriod=2026-09-25&endPeriod=2026-09-25&format=csvdata

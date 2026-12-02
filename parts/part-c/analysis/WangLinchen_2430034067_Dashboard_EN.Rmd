@@ -1,0 +1,1798 @@
+---
+title: "Tokyo Airbnb Ratings"
+lang: en
+output:
+  flexdashboard::flex_dashboard:
+    orientation: rows
+    vertical_layout: fill
+    self_contained: true
+    theme: cosmo
+    mathjax: null
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+library(plotly)
+library(ggiraph)
+interactive_svg <- function(p, width, height) {
+  ggiraph::girafe(
+    code = print(p), width_svg = width, height_svg = height,
+    options = list(
+      ggiraph::opts_tooltip(css = "background:white;color:#203137;padding:9px;border:1px solid #c9d7d6;border-radius:4px;", use_fill = FALSE),
+      ggiraph::opts_hover(css = "stroke-width:2;"),
+      ggiraph::opts_sizing(rescale = TRUE, width = 1)
+    )
+  )
+}
+```
+
+```{r import-project-data, include=FALSE}
+# Resolve relative paths from the Group project folder containing this Rmd when knitting.
+data_dir <- "."
+if (interactive() && requireNamespace("rstudioapi", quietly = TRUE)) {
+  document_path <- rstudioapi::getSourceEditorContext()$path
+  if (nzchar(document_path)) data_dir <- dirname(document_path)
+}
+listings_clean <- readr::read_csv(
+  file.path(data_dir, "five_cities_clean_listings.csv.gz"),
+  col_types = readr::cols(id = readr::col_character(), host_id = readr::col_character()),
+  num_threads = 1, show_col_types = FALSE
+)
+tokyo_clean <- listings_clean[listings_clean$city == "tokyo", ]
+rm(listings_clean)
+```
+
+
+```{r c1-prepare, include=FALSE}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(patchwork)
+
+# ============================================================
+# 1. Prepare the analysis sample
+# ============================================================
+
+# Study ratings across all room types and guest capacities, regardless of price availability.
+# Keep Tokyo listings with a valid overall rating and at least five reviews.
+c1_sample <- tokyo_clean %>%
+  filter(
+    rating_status == "valid",
+    !is.na(number_of_reviews),
+    number_of_reviews >= 5
+  )
+
+score_fields <- c(
+  "review_scores_accuracy",
+  "review_scores_cleanliness",
+  "review_scores_checkin",
+  "review_scores_communication",
+  "review_scores_location",
+  "review_scores_value"
+)
+
+# Reshape to long format and remove the shared prefix from the labels.
+# Exclude missing and invalid scores separately for each category.
+c1_long <- c1_sample %>%
+  select(id, all_of(score_fields)) %>%
+  pivot_longer(
+    cols = all_of(score_fields),
+    names_to = "dimension",
+    values_to = "score"
+  ) %>%
+  mutate(
+    dimension = sub("^review_scores_", "", dimension)
+  ) %>%
+  filter(
+    !is.na(score),
+    between(score, 1, 5)
+  )
+
+# ============================================================
+# 2. Calculate summary statistics and set a common display order
+# ============================================================
+
+# Use all valid ratings, including scores below 4.
+# Give each listing equal weight regardless of its review count.
+c1_stats <- c1_long %>%
+  group_by(dimension) %>%
+  summarise(
+    n = n(),
+    median_score = median(score),
+    sd_score = sd(score),
+    .groups = "drop"
+  )
+
+# Sort both panels by standard deviation, with the largest at the top.
+c1_order <- c1_stats %>%
+  arrange(sd_score) %>%
+  pull(dimension)
+
+c1_plot_data <- c1_long %>%
+  mutate(
+    dimension = factor(dimension, levels = c1_order)
+  )
+
+c1_stats <- c1_stats %>%
+  mutate(
+    dimension = factor(dimension, levels = c1_order)
+  )
+
+# ============================================================
+# 3. Apply the palette from the reference chart
+# ============================================================
+
+# Use the six colors from the reference chart.
+# Color identifies the rating category in Task 1.
+# Use the same category color in both panels.
+score_colors <- c(
+  accuracy      = "#4F93C2",
+  cleanliness   = "#83C7DC",
+  checkin       = "#FDC567",
+  communication = "#EF6F6C",
+  location      = "#C9EDE8",
+  value         = "#F8924C"
+)
+
+# ============================================================
+# 4. Define the shared chart theme
+# ============================================================
+
+c1_theme <- theme_classic(
+  base_size = 13,
+  base_family = "sans"
+) +
+  theme(
+    legend.position = "none",
+
+    axis.text = element_text(
+      colour = "black",
+      size = 12
+    ),
+    axis.text.y = element_text(
+      margin = margin(r = 5)
+    ),
+
+    axis.title.x = element_text(
+      colour = "black",
+      size = 13,
+      face = "bold",
+      margin = margin(t = 6)
+    ),
+
+    axis.line = element_line(
+      colour = "black",
+      linewidth = 0.5
+    ),
+    axis.ticks.x = element_line(
+      colour = "black",
+      linewidth = 0.4
+    ),
+    axis.ticks.y = element_blank(),
+    axis.ticks.length = grid::unit(3, "pt"),
+
+    panel.grid.major.x = element_line(
+      colour = "#EDF0F4",
+      linewidth = 0.35
+    ),
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+
+    plot.background = element_rect(
+      fill = "white",
+      colour = NA
+    ),
+    plot.margin = margin(7, 5, 5, 5)
+  )
+```
+
+```{r c1-overall-histogram, include=FALSE}
+c1_overall <- c1_sample %>%
+  filter(!is.na(review_scores_rating), between(review_scores_rating, 1, 5))
+c1_hist <- hist(c1_overall$review_scores_rating, breaks = seq(1, 5, 0.05),
+                right = FALSE, include.lowest = TRUE, plot = FALSE)
+c1_hist_data <- data.frame(left = head(c1_hist$breaks, -1),
+                           right = tail(c1_hist$breaks, -1),
+                           share = c1_hist$counts / nrow(c1_overall))
+stopifnot(sum(c1_hist$counts) == nrow(c1_overall))
+# Reflect scores at 1 and 5 so the smoothed density stays within the rating scale.
+c1_scores <- c1_overall$review_scores_rating
+c1_bw <- 0.06
+c1_density_raw <- density(c(c1_scores, 2 - c1_scores, 10 - c1_scores),
+                          bw = c1_bw, from = 1, to = 5, n = 1024)
+c1_density <- data.frame(score = c1_density_raw$x,
+                         share = c1_density_raw$y * 3 * 0.05)
+c1_hist_data$count <- c1_hist$counts
+c1_hist_data$hover <- sprintf("Rating interval: [%0.2f, %0.2f%s<br>Listings: %s<br>Share of eligible listings: %.2f%%",
+ c1_hist_data$left, c1_hist_data$right,
+ ifelse(c1_hist_data$right==5,"]", ")"), c1_hist_data$count, c1_hist_data$share*100)
+hist_widget <- plot_ly() %>% add_bars(data=c1_hist_data, x=~(left+right)/2, y=~share, width=0.049,
+        marker=list(color="#83C7DC"), text=~hover, textposition="none", hoverinfo="text", name="Share of listings") %>%
+  add_trace(data=c1_density, x=~score, y=~share, type="scatter", mode="lines",
+            line=list(color="#F8924C",width=2), hoverinfo="skip", inherit=FALSE, name="Smoothed distribution") %>%
+  layout(showlegend=FALSE, dragmode="zoom",
+         xaxis=list(title="Overall rating", range=c(1,5), dtick=0.5),
+         yaxis=list(title="Share of listings", tickformat=".0%", range=c(0,0.25), dtick=0.05, autorange=FALSE, fixedrange=TRUE),
+         margin=list(l=54,r=14,t=10,b=47), autosize=TRUE) %>%
+  config(responsive=TRUE, displaylogo=FALSE, scrollZoom=TRUE, modeBarButtonsToRemove=c("select2d","lasso2d"))
+hist_widget <- htmlwidgets::onRender(hist_widget, 'function(el,x){
+ var correcting=false;
+ function constrain(e){
+  if(correcting)return;
+  var r=el.layout.xaxis.range || [1,5],a=Number(r[0]),b=Number(r[1]);
+  if(e && e["xaxis.autorange"]) {a=1;b=5;}
+  if(!isFinite(a)||!isFinite(b)||b-a>=4){a=1;b=5;}
+  else {var span=b-a;if(a<1){a=1;b=1+span;}if(b>5){b=5;a=5-span;}}
+  var y=el.layout.yaxis.range || [];
+  if(a!==r[0]||b!==r[1]||el.layout.xaxis.autorange||y[0]!==0||y[1]!==0.25){
+   correcting=true;
+   Promise.resolve(Plotly.relayout(el,{"xaxis.range":[a,b],"xaxis.autorange":false,"yaxis.range":[0,0.25],"yaxis.autorange":false})).finally(function(){correcting=false;});
+  }
+ }
+ el.on("plotly_relayout",constrain);
+ constrain({});
+}')
+```
+
+```{r c1-detail-distribution, include=FALSE}
+c1_hover_stats <- c1_long %>% group_by(dimension) %>%
+  summarise(n=n(), med=median(score), q1=quantile(score,.25), q3=quantile(score,.75), sd=sd(score), .groups="drop") %>%
+  mutate(tip=sprintf("Rating category: %s\nEligible listings: %s\nMedian: %.2f\nQ1–Q3: %.2f–%.2f\nStandard deviation: %.3f", dimension,n,med,q1,q3,sd))
+c1_plot_data <- c1_plot_data %>% left_join(c1_hover_stats %>% select(dimension,tip),by="dimension")
+c1_stats <- c1_stats %>% left_join(c1_hover_stats %>% select(dimension,tip),by="dimension")
+# ============================================================
+# 5. Overlay box plots on the violins in the left panel
+# ============================================================
+
+p_c1_distribution <- ggplot(
+  c1_plot_data,
+  aes(x = score, y = dimension, fill = dimension, tooltip=tip, data_id=as.character(dimension))
+) +
+
+  # The violins show the smoothed rating distributions.
+  # Use a common bandwidth and area scale with a thin black outline.
+  ggiraph::geom_violin_interactive(
+    orientation = "y",
+    trim = TRUE,
+    scale = "area",
+    bw = 0.05,
+    width = 0.76,
+    colour = "black",
+    linewidth = 0.35,
+    alpha = 0.95
+  ) +
+
+  # The narrow white boxes cover the middle 50% of ratings.
+  # The black line inside each box marks the median.
+  # Whiskers extend to the most extreme observations within 1.5 IQRs of the quartiles.
+  # Hide individual outlier marks while retaining all observations in the summaries and density estimates.
+  ggiraph::geom_boxplot_interactive(
+    orientation = "y",
+    width = 0.12,
+    fill = "white",
+    colour = "black",
+    linewidth = 0.45,
+    outlier.shape = NA,
+    show.legend = FALSE
+  ) +
+
+  # Label the median above each violin to two decimal places.
+  geom_text(
+    data = c1_stats,
+    aes(
+      x = median_score,
+      y = dimension,
+      label = sprintf("%.2f", median_score)
+    ),
+    inherit.aes = FALSE,
+    nudge_y = 0.43,
+    vjust = 0,
+    colour = "black",
+    size = 3.8,
+    fontface = "bold"
+  ) +
+
+  scale_fill_manual(values = score_colors) +
+
+  scale_x_continuous(
+    breaks = seq(4, 5, by = 0.2),
+    labels = function(x) sprintf("%.1f", x),
+    expand = expansion(mult = 0)
+  ) +
+
+  scale_y_discrete(
+    limits = c1_order,
+    expand = expansion(add = 0.7)
+  ) +
+
+  # Zoom the display after calculating the statistics so low ratings remain in the sample.
+  coord_cartesian(xlim = c(3.98, 5.02)) +
+
+  labs(
+    x = "Rating",
+    y = NULL
+  ) +
+
+  c1_theme
+
+# ============================================================
+# 6. Show standard deviations as horizontal bars in the right panel
+# ============================================================
+
+p_c1_variation <- ggplot(
+  c1_stats,
+  aes(x = sd_score, y = dimension, fill = dimension, tooltip=tip, data_id=as.character(dimension))
+) +
+
+  # Start each bar at zero. Its length shows how much scores vary across listings.
+  ggiraph::geom_col_interactive(
+    orientation = "y",
+    width = 0.22,
+    colour = "black",
+    linewidth = 0.35,
+    alpha = 0.95
+  ) +
+
+  # Label each bar tip with its standard deviation to three decimal places.
+  geom_text(
+    aes(label = sprintf("%.3f", sd_score)),
+    nudge_x = 0.007,
+    hjust = 0,
+    colour = "black",
+    size = 3.8,
+    fontface = "bold"
+  ) +
+
+  scale_fill_manual(values = score_colors) +
+
+  scale_x_continuous(
+    breaks = seq(0, 0.3, by = 0.1),
+    labels = function(x) sprintf("%.1f", x),
+    expand = expansion(mult = 0)
+  ) +
+
+  scale_y_discrete(
+    limits = c1_order,
+    expand = expansion(add = 0.7)
+  ) +
+
+  coord_cartesian(xlim = c(0, 0.37)) +
+
+  labs(
+    x = "Std. deviation",
+    y = NULL
+  ) +
+
+  c1_theme +
+
+  theme(
+    # Align rows with the left panel and suppress duplicate category labels.
+    axis.text.y = element_blank(),
+
+    # Keep the vertical axis line in the right panel.
+    axis.line.y = element_line(
+      colour = "black",
+      linewidth = 0.5
+    ),
+    axis.ticks.y = element_blank(),
+
+    plot.margin = margin(7, 12, 5, 17)
+  )
+
+# ============================================================
+# 7. Place the panels side by side
+# ============================================================
+
+p_c1_refined <- (
+  p_c1_distribution | p_c1_variation
+) +
+  plot_layout(widths = c(2.5, 1))
+
+detail_widget <- interactive_svg(p_c1_refined, 10.0, 3.05)
+```
+
+```{r c2-correlation-prepare, include=FALSE}
+library(dplyr)
+library(ggplot2)
+
+# ============================================================
+# 1. Define the overall rating and six category ratings
+# ============================================================
+
+# Use "overall" as the short name for the overall rating.
+# Keep the category field names after removing their shared prefix.
+c2_fields <- c(
+  overall       = "review_scores_rating",
+  accuracy      = "review_scores_accuracy",
+  cleanliness   = "review_scores_cleanliness",
+  checkin       = "review_scores_checkin",
+  communication = "review_scores_communication",
+  location      = "review_scores_location",
+  value         = "review_scores_value"
+)
+
+# ============================================================
+# 2. Prepare the analysis sample
+# ============================================================
+
+# Keep Tokyo listings with a valid overall rating and at least five reviews.
+# Include all room types and guest capacities regardless of price availability.
+c2_base <- tokyo_clean %>%
+  filter(
+    rating_status == "valid",
+    !is.na(number_of_reviews),
+    number_of_reviews >= 5
+  )
+
+# Select the seven rating fields and assign their short names.
+c2_scores <- c2_base %>%
+  select(all_of(unname(c2_fields)))
+
+names(c2_scores) <- names(c2_fields)
+
+# Restrict the sample to listings with valid scores in all seven fields.
+# This gives every correlation the same set of listings.
+c2_scores <- c2_scores %>%
+  filter(
+    if_all(
+      everything(),
+      ~ !is.na(.x) & between(.x, 1, 5)
+    )
+  )
+
+# Print the sample size in the console for inspection.
+message("C2 base sample: ", nrow(c2_base))
+message("C2 complete sample: ", nrow(c2_scores))
+message(
+  "Excluded records: ",
+  nrow(c2_base) - nrow(c2_scores)
+)
+
+# Check for enough observations and variation to calculate correlations.
+stopifnot(
+  nrow(c2_scores) > 2,
+  all(
+    vapply(
+      c2_scores,
+      function(x) length(unique(x)) > 1,
+      logical(1)
+    )
+  )
+)
+
+# ============================================================
+# 3. Calculate Spearman rank correlations
+# ============================================================
+
+# Compare how closely the rankings agree across rating categories.
+# Give each listing equal weight regardless of its review count.
+# These correlations measure rank association. They cannot establish causation or identify overall-rating weights.
+c2_cor <- cor(
+  c2_scores,
+  method = "spearman",
+  use = "everything"
+)
+
+# Sort categories by the strength of their association with the overall rating.
+c2_overall <- data.frame(
+  dimension = setdiff(names(c2_fields), "overall"),
+  stringsAsFactors = FALSE
+)
+
+c2_overall$rho <- c2_cor[
+  c2_overall$dimension,
+  "overall"
+]
+
+c2_overall <- c2_overall %>%
+  arrange(desc(rho))
+
+stopifnot(all(c2_overall$rho >= 0 & c2_overall$rho <= 1))
+```
+
+```{r c2-correlation-radar, include=FALSE}
+radar_order <- c("accuracy", "value", "checkin", "location", "cleanliness", "communication")
+radar <- c2_overall %>% mutate(i = match(dimension, radar_order)) %>% arrange(i) %>%
+  mutate(angle = pi / 2 - 2 * pi * (i - 1) / 6,
+         x = rho * cos(angle), y = rho * sin(angle),
+         lx = 1.20 * cos(angle), ly = 1.20 * sin(angle),
+         emphasis = case_when(rho == max(rho) ~ "Highest",
+                              rho == min(rho) ~ "Lowest", TRUE ~ "Other"),
+         point_size = if_else(emphasis == "Other", 3.8, 5.2),
+         point_label = paste0(dimension, "\n", sprintf("%.2f", rho),
+                              case_when(emphasis == "Highest" ~ " · Highest",
+                                        emphasis == "Lowest" ~ " · Lowest", TRUE ~ "")))
+radar_colors <- c(Highest = "#EF6F6C", Lowest = "#F8924C", Other = "#4F93C2")
+radar_grid <- expand.grid(i = 1:6, radius = seq(0.2, 1, 0.2)) %>%
+  mutate(angle = pi / 2 - 2 * pi * (i - 1) / 6,
+         x = radius * cos(angle), y = radius * sin(angle))
+p_radar_interactive <- ggplot() +
+  geom_polygon(data = radar_grid, aes(x, y, group = radius), fill = NA, colour = "#DDE3E8") +
+  geom_segment(data = radar, aes(x = 0, y = 0, xend = cos(angle), yend = sin(angle)), colour = "#DDE3E8") +
+  geom_polygon(data = radar, aes(x, y), fill = "#83C7DC", alpha = 0.18, colour = "#4F93C2", linewidth = 0.9) +
+  ggiraph::geom_point_interactive(data = radar, aes(x, y, fill = emphasis, size = point_size, tooltip=paste0(dimension, "\nSpearman rho: ", sprintf("%.3f",rho), "\nListings with all seven ratings: ", nrow(c2_scores)), data_id=dimension), shape = 21, colour = "white", stroke = 0.8) +
+  scale_size_identity() +
+  geom_text(data = radar, aes(lx, ly, label = point_label), size = 5.1, fontface = "bold", lineheight = 1.15) +
+  annotate("text", x = sqrt(3)/4 * seq(0.2, 1, 0.2), y = 0.75 * seq(0.2, 1, 0.2), label = sprintf("%.1f", seq(0.2, 1, 0.2)),
+           hjust = 1, size = 3.8, colour = "#666666") +
+  scale_fill_manual(values = radar_colors) + coord_equal(xlim = c(-1.58, 1.58), ylim = c(-1.42, 1.42), clip = "off") +
+  theme_void(base_size = 13) + theme(legend.position = "none", plot.title = element_text(face = "bold"),
+                                   plot.margin = margin(5, 10, 5, 10))
+
+radar_widget <- interactive_svg(p_radar_interactive, 5.5, 4.1)
+```
+
+```{r c3-room-prepare, include=FALSE}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+# ============================================================
+# 1. Reuse the Task 1 sample without reloading data or filtering on price
+# ============================================================
+
+c4_base <- c1_sample
+
+stopifnot(
+  nrow(c4_base) > 0,
+  all(c4_base$city == "tokyo"),
+  all(c4_base$rating_status == "valid"),
+  all(!is.na(c4_base$number_of_reviews)),
+  all(c4_base$number_of_reviews >= 5)
+)
+
+c4_dimensions <- c(
+  "accuracy", "cleanliness", "checkin",
+  "communication", "value"
+)
+
+c4_fields <- paste0("review_scores_", c4_dimensions)
+
+c4_room_order <- c(
+  "Entire home/apt", "Private room",
+  "Shared room", "Hotel room"
+)
+
+c4_facility_fields <- c(
+  "has_kitchen", "has_kitchenette", "has_washer"
+)
+
+stopifnot(
+  all(
+    na.omit(as.character(c4_base$room_type)) %in%
+      c4_room_order
+  )
+)
+
+# Accept logical, numeric and character amenity flags.
+# Raise an error for an unrecognized nonmissing value to prevent misclassification.
+c4_as_flag <- function(x) {
+  z <- tolower(trimws(as.character(x)))
+  missing <- is.na(z) | z %in% c("", "na")
+
+  stopifnot(
+    all(missing | z %in% c("true", "false", "1", "0", "t", "f"))
+  )
+
+  result <- rep(NA, length(z))
+  result[!missing] <- z[!missing] %in% c("true", "1", "t")
+  result
+}
+
+c4_base <- c4_base %>%
+  mutate(
+    across(all_of(c4_facility_fields), c4_as_flag),
+    room_type = factor(room_type, levels = c4_room_order)
+  )
+
+# Handle missing scores separately for each category so partial records can contribute.
+c4_long <- c4_base %>%
+  select(
+    id, room_type, accommodates, amenities_status,
+    all_of(c4_facility_fields), all_of(c4_fields)
+  ) %>%
+  pivot_longer(
+    cols = all_of(c4_fields),
+    names_to = "dimension",
+    values_to = "score",
+    names_prefix = "review_scores_"
+  ) %>%
+  filter(
+    !is.na(room_type),
+    !is.na(score),
+    between(score, 1, 5)
+  ) %>%
+  mutate(
+    dimension = factor(dimension, levels = c4_dimensions)
+  )
+```
+
+```{r c3-room-profiles, include=FALSE}
+library(dplyr)
+library(ggplot2)
+
+# 1. Define room types, rating categories and colors
+c4_room_order <- c(
+  "Entire home/apt",
+  "Private room",
+  "Shared room",
+  "Hotel room"
+)
+
+c4_dimensions <- c(
+  "overall",
+  "accuracy",
+  "cleanliness",
+  "checkin",
+  "communication",
+  "value"
+)
+
+# Use the same category colors as in Task 1.
+c4_dimension_colors <- c(overall = "#000000", score_colors[setdiff(c4_dimensions, "overall")])
+
+stopifnot(
+  length(c4_dimension_colors) == 6,
+  !anyNA(c4_dimension_colors)
+)
+
+# 2. Calculate summaries from all valid ratings
+c4_room_stats <- c4_long %>%
+  filter(
+    !is.na(room_type),
+    as.character(room_type) %in% c4_room_order,
+    as.character(dimension) %in% c4_dimensions,
+    !is.na(score),
+    between(score, 1, 5)
+  ) %>%
+  group_by(room_type, dimension) %>%
+  summarise(
+    n = n(),
+    median_score = median(score),
+    q1 = quantile(score, 0.25),
+    q3 = quantile(score, 0.75),
+    .groups = "drop"
+  )
+
+# Read the overall rating directly from the recorded overall score.
+c4_overall_room_stats <- c1_sample %>%
+  filter(room_type %in% c4_room_order, !is.na(review_scores_rating),
+         between(review_scores_rating, 1, 5)) %>%
+  group_by(room_type) %>%
+  summarise(n = n(), median_score = median(review_scores_rating),
+            q1 = quantile(review_scores_rating, 0.25),
+            q3 = quantile(review_scores_rating, 0.75), .groups = "drop") %>%
+  mutate(dimension = "overall")
+c4_room_stats <- bind_rows(c4_room_stats %>% mutate(dimension = as.character(dimension)),
+                          c4_overall_room_stats)
+
+# 3. Show the sample size next to each room type
+c4_room_n <- c4_room_stats %>%
+  group_by(room_type) %>%
+  summarise(
+    n_min = min(n),
+    n_max = max(n),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    room_index = match(
+      as.character(room_type),
+      c4_room_order
+    ),
+    n_label = if_else(
+      n_min == n_max,
+      paste0(
+        "n=",
+        format(n_min, big.mark = ",", trim = TRUE)
+      ),
+      paste0(
+        "n=",
+        format(n_min, big.mark = ",", trim = TRUE),
+        "-",
+        format(n_max, big.mark = ",", trim = TRUE)
+      )
+    ),
+    room_label = paste0(
+      as.character(room_type),
+      "\n(", n_label, ")"
+    )
+  ) %>%
+  arrange(room_index)
+
+# 4. Prepare the profiles for the overall score and five category ratings
+c4_room_plot_data <- c4_room_stats %>%
+  mutate(
+    room_index = match(
+      as.character(room_type),
+      c4_room_order
+    ),
+    dimension = factor(
+      dimension,
+      levels = c4_dimensions
+    )
+  ) %>%
+  arrange(dimension, room_index)
+
+stopifnot(
+  nrow(c4_room_n) == 4,
+  nrow(c4_room_plot_data) == 24,
+  all(table(c4_room_plot_data$dimension) == 4),
+  !anyNA(c4_room_plot_data$room_index)
+)
+
+room_widget <- plot_ly()
+for (dim_name in c4_dimensions) {
+ d <- c4_room_plot_data %>% filter(dimension==dim_name)
+ room_widget <- add_trace(room_widget, data=d, x=~room_index, y=~median_score,
+  type="scatter", mode="lines+markers", name=dim_name,
+  line=list(color=unname(c4_dimension_colors[dim_name]),width=2),
+  marker=list(color=unname(c4_dimension_colors[dim_name]),size=8), opacity=.8,
+  text=~paste0("Room type: ",room_type,"<br>Rating: ",dimension,"<br>Median: ",sprintf("%.2f",median_score),"<br>Eligible listings: ",n),
+  hoverinfo="text")
+}
+room_widget <- room_widget %>% layout(
+ xaxis=list(title="",tickvals=c4_room_n$room_index,ticktext=gsub("\n","<br>",c4_room_n$room_label),range=c(.73,4.27), tickfont=list(size=11)),
+ yaxis=list(title="Median rating",range=c(4.48,5.02),dtick=.1),
+ legend=list(orientation="h",y=-.38,x=0.5,xanchor="center",font=list(size=10)),margin=list(l=48,r=17,b=81,t=10),autosize=TRUE,hovermode="closest") %>%
+ config(displaylogo=FALSE,responsive=TRUE,showTips=FALSE)
+room_widget <- htmlwidgets::onRender(room_widget, '
+function(el) {
+  function traceIndex(group) {
+    return el._fullData.findIndex(function(trace) {
+      return group.classList.contains("trace" + trace.uid);
+    });
+  }
+  function emphasize(target) {
+    el.querySelectorAll(".scatterlayer .trace").forEach(function(group) {
+      var selected = traceIndex(group) === target;
+      group.style.opacity = target === null ? "0.8" : (selected ? "1" : "0.18");
+      group.querySelectorAll(".js-line").forEach(function(line) {
+        line.style.strokeWidth = selected ? "3.5px" : "2px";
+      });
+    });
+  }
+  function bindLines() {
+    el.querySelectorAll(".scatterlayer .trace").forEach(function(group) {
+      var index = traceIndex(group);
+      if (index < 0) return;
+      group.querySelectorAll(".js-line,.point").forEach(function(mark) {
+        mark.style.pointerEvents = mark.classList.contains("point") ? "all" : "stroke";
+        mark.onpointerenter = function() { emphasize(index); };
+        mark.onpointerleave = function() { emphasize(null); };
+      });
+    });
+  }
+  el.on("plotly_hover", function(event) {
+    if (event.points.length) emphasize(event.points[0].curveNumber);
+  });
+  el.on("plotly_unhover", function() { emphasize(null); });
+  el.on("plotly_afterplot", bindLines);
+  el.addEventListener("pointerleave", function() { emphasize(null); });
+  bindLines();
+}')
+```
+
+```{r c3-facilities, include=FALSE}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+# 1. Restrict the existing ratings sample to entire homes with capacity for exactly two guests
+c43_facility_labels <- c(
+  has_kitchen = "Kitchen",
+  has_kitchenette = "Kitchenette",
+  has_washer = "Washer"
+)
+
+c43_score_labels <- c(
+  review_scores_rating = "Overall rating",
+  review_scores_value = "Value"
+)
+
+c43_required <- c(
+  "room_type", "accommodates",
+  names(c43_facility_labels),
+  names(c43_score_labels)
+)
+
+stopifnot(all(c43_required %in% names(c1_sample)))
+
+c43_min_n <- 30L
+
+# Use the project colors to distinguish amenities listed from those not listed.
+c43_status_colors <- c(
+  "Not listed" = "#2E5D87",
+  "Listed" = "#F8924C"
+)
+
+# Accept logical values, numeric 0/1 and text.
+# Keep unknown or missing amenity flags separate from "not listed".
+c43_as_flag <- function(x) {
+  x <- tolower(trimws(as.character(x)))
+
+  case_when(
+    x %in% c("true", "t", "1") ~ TRUE,
+    x %in% c("false", "f", "0") ~ FALSE,
+    TRUE ~ NA
+  )
+}
+
+c43_base <- c1_sample %>%
+  filter(
+    room_type == "Entire home/apt",
+    accommodates == 2
+  ) %>%
+  select(all_of(c43_required)) %>%
+  mutate(
+    across(
+      all_of(names(c43_facility_labels)),
+      c43_as_flag
+    )
+  )
+
+stopifnot(nrow(c43_base) > 0L)
+
+# 2. Check sample sizes and missing values
+c43_missing <- c43_base %>%
+  summarise(
+    Listings = n(),
+    Missing_kitchen = sum(is.na(has_kitchen)),
+    Missing_kitchenette = sum(is.na(has_kitchenette)),
+    Missing_washer = sum(is.na(has_washer)),
+    Missing_overall = sum(is.na(review_scores_rating)),
+    Missing_value = sum(is.na(review_scores_value))
+  )
+
+# 3. Handle missing values separately for each amenity and rating
+# Use the overall rating as recorded in the original field.
+c43_long <- c43_base %>%
+  pivot_longer(
+    cols = all_of(names(c43_facility_labels)),
+    names_to = "facility",
+    values_to = "listed"
+  ) %>%
+  pivot_longer(
+    cols = all_of(names(c43_score_labels)),
+    names_to = "rating",
+    values_to = "score"
+  ) %>%
+  filter(
+    !is.na(listed),
+    !is.na(score),
+    between(score, 1, 5)
+  ) %>%
+  mutate(
+    status = if_else(listed, "Listed", "Not listed")
+  )
+
+c43_stats <- c43_long %>%
+  group_by(facility, rating, status) %>%
+  summarise(
+    n = n(),
+    median_score = median(score),
+    .groups = "drop"
+  )
+
+# Include every combination so groups with no valid observations remain visible in the counts.
+c43_stats <- expand_grid(
+  facility = names(c43_facility_labels),
+  rating = names(c43_score_labels),
+  status = c("Not listed", "Listed")
+) %>%
+  left_join(
+    c43_stats,
+    by = c("facility", "rating", "status")
+  ) %>%
+  mutate(
+    n = coalesce(n, 0L),
+    facility = factor(
+      unname(c43_facility_labels[facility]),
+      levels = c("Washer", "Kitchenette", "Kitchen")
+    ),
+    rating = factor(
+      unname(c43_score_labels[rating]),
+      levels = c("Overall rating", "Value")
+    ),
+    status = factor(
+      status,
+      levels = c("Not listed", "Listed")
+    )
+  )
+
+# 4. Check the sample sizes and medians at both ends of each dumbbell
+c43_pairs <- c43_stats %>%
+  mutate(
+    status_key = if_else(
+      status == "Listed", "listed", "not_listed"
+    )
+  ) %>%
+  select(-status) %>%
+  pivot_wider(
+    names_from = status_key,
+    values_from = c(n, median_score),
+    names_glue = "{.value}_{status_key}"
+  ) %>%
+  mutate(
+    difference = median_score_listed -
+      median_score_not_listed,
+    eligible = n_listed >= c43_min_n &
+      n_not_listed >= c43_min_n &
+      is.finite(difference)
+  )
+
+c43_audit <- c43_pairs %>%
+  arrange(rating, desc(facility)) %>%
+  transmute(
+    Rating = rating,
+    Facility = facility,
+    `N: not listed` = n_not_listed,
+    `N: listed` = n_listed,
+    `Median: not listed` = median_score_not_listed,
+    `Median: listed` = median_score_listed,
+    `Listed - not listed` = difference,
+    Shown = if_else(eligible, "Yes", "No")
+  )
+
+# 5. Draw a dumbbell only when both groups meet the sample threshold
+c43_plot_pairs <- c43_pairs %>%
+  filter(eligible)
+
+stopifnot(nrow(c43_plot_pairs) > 0L)
+
+c43_plot_points <- c43_stats %>%
+  semi_join(
+    c43_plot_pairs,
+    by = c("facility", "rating")
+  )
+
+c43_plot_points <- c43_plot_points %>%
+ left_join(c43_plot_pairs %>% select(facility,rating,difference),by=c("facility","rating")) %>%
+ mutate(tip=sprintf("Amenity: %s\nRating: %s\nListing status: %s\nEligible listings: %s\nMedian: %.2f\nDifference (listed minus not listed): %+.2f",facility,rating,status,n,median_score,difference))
+# 6. Use a shared rating scale and label both endpoint medians
+p_c4_facilities <- ggplot() +
+  geom_segment(
+    data = c43_plot_pairs,
+    aes(
+      x = median_score_not_listed,
+      xend = median_score_listed,
+      y = facility,
+      yend = facility
+    ),
+    colour = "#B8BEC5",
+    linewidth = 1.2
+  ) +
+  ggiraph::geom_point_interactive(
+    data = c43_plot_points,
+    aes(
+      x = median_score,
+      y = facility,
+      fill = status, tooltip=tip, data_id=paste(facility,rating,status)
+    ),
+    shape = 21,
+    size = 3.8,
+    stroke = 0.4,
+    colour = "black"
+  ) +
+  geom_text(
+    data = c43_plot_points,
+    aes(
+      x = median_score,
+      y = facility,
+      label = sprintf("%.2f", median_score),
+      vjust = if_else(status == "Listed", -0.85, 1.95)
+    ),
+    size = 4.2,
+    colour = "black",
+    show.legend = FALSE
+  ) +
+  facet_wrap(
+    ~ rating,
+    nrow = 1
+  ) +
+  scale_fill_manual(
+    values = c43_status_colors,
+    breaks = c("Not listed", "Listed"),
+    name = NULL,
+    drop = FALSE
+  ) +
+  scale_x_continuous(
+    breaks = seq(4.6, 4.9, by = 0.1),
+    labels = function(x) sprintf("%.1f", x),
+    minor_breaks = NULL
+  ) +
+  scale_y_discrete(
+    expand = expansion(add = c(0.5, 0.65))
+  ) +
+  # Zoom the display after calculating medians from all valid scores.
+  coord_cartesian(
+    xlim = c(4.60, 4.90)
+  ) +
+  labs(
+    x = "Median rating",
+    y = NULL
+  ) +
+  theme_minimal(
+    base_size = 13,
+    base_family = "sans"
+  ) +
+  theme(
+    text = element_text(colour = "black"),
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_line(
+      colour = "#E5E9EE",
+      linewidth = 0.4
+    ),
+    panel.spacing.x = grid::unit(1.0, "lines"),
+    strip.background = element_blank(),
+    strip.text = element_text(
+      size = 14,
+      face = "bold",
+      colour = "black",
+      margin = margin(b = 10)
+    ),
+    axis.text = element_text(
+      size = 12,
+      colour = "black"
+    ),
+    axis.title.x = element_text(
+      size = 14,
+      face = "bold",
+      margin = margin(t = 12)
+    ),
+    legend.position = "top",
+    legend.justification = "left",
+    legend.text = element_text(
+      size = 12,
+      colour = "black"
+    ),
+    legend.margin = margin(0, 0, 6, 0),
+    plot.title.position = "plot",
+    plot.title = element_text(
+      size = 18,
+      face = "bold",
+      margin = margin(b = 5)
+    ),
+    plot.subtitle = element_text(
+      size = 12,
+      colour = "black",
+      margin = margin(b = 6)
+    ),
+    plot.background = element_rect(
+      fill = "white",
+      colour = NA
+    ),
+    plot.margin = margin(5, 8, 5, 5)
+  ) +
+  guides(fill = guide_legend(nrow = 1))
+
+facility_widget <- interactive_svg(p_c4_facilities, 7.0, 3.85)
+```
+
+```{r c2-map-prepare, include=FALSE}
+library(dplyr)
+library(sf)
+
+# Calculate each district's median location rating from equally weighted listings with at least five reviews.
+c3_sample <- tokyo_clean %>%
+  filter(
+    rating_status == "valid",
+    !is.na(number_of_reviews),
+    number_of_reviews >= 5,
+    !is.na(review_scores_location),
+    between(review_scores_location, 1, 5)
+  )
+
+c3_area_stats <- c3_sample %>%
+  filter(!is.na(area_id)) %>%
+  group_by(area_id) %>%
+  summarise(
+    n = n(),
+    median_location = median(review_scores_location),
+    .groups = "drop"
+  )
+
+c3_area_names <- tokyo_clean %>%
+  filter(
+    !is.na(area_id),
+    !is.na(neighbourhood_cleansed)
+  ) %>%
+  distinct(area_id, neighbourhood_cleansed) %>%
+  group_by(area_id) %>%
+  summarise(
+    area_name = first(neighbourhood_cleansed),
+    .groups = "drop"
+  )
+
+# Read the district boundaries for mainland Tokyo.
+c3_boundary_path <- file.path(
+  data_dir,
+  "neighbourhoods.geojson"
+)
+
+if (!file.exists(c3_boundary_path)) {
+  stop("Cannot find neighbourhoods.geojson in the Rmd folder.")
+}
+
+c3_boundaries <- st_read(
+  c3_boundary_path,
+  quiet = TRUE
+) %>%
+  filter(grepl("^tokyo//", area_id)) %>%
+  st_make_valid() %>%
+  st_transform(4326)
+
+stopifnot(
+  nrow(c3_boundaries) > 0,
+  !anyDuplicated(c3_boundaries$area_id)
+)
+
+c3_areas <- c3_boundaries %>%
+  select(area_id) %>%
+  left_join(c3_area_names, by = "area_id") %>%
+  left_join(c3_area_stats, by = "area_id") %>%
+  mutate(
+    n = coalesce(n, 0L),
+    area_name = coalesce(area_name, utils::URLdecode(sub("^tokyo//", "", area_id))),
+    area_name = sub(" Ku$", " Ward", area_name),
+    area_name = sub(" Shi$", " City", area_name),
+    area_name = sub(" Machi$", " Town", area_name),
+    area_name = sub(" Mura$", " Village", area_name)
+  )
+
+c3_score_labels <- c(
+  "<4.50",
+  "4.50–<4.60",
+  "4.60–<4.70",
+  "4.70–<4.75",
+  "4.75–<4.80",
+  "4.80–<4.85",
+  "4.85–<4.90",
+  "4.90–5.00"
+)
+
+c3_map_colors <- c(
+  "<4.50"       = "#2E5D87",
+  "4.50–<4.60"  = "#4F93C2",
+  "4.60–<4.70"  = "#83C7DC",
+  "4.70–<4.75"  = "#C9EDE8",
+  "4.75–<4.80"  = "#FFF4D9",
+  "4.80–<4.85"  = "#FDC567",
+  "4.85–<4.90"  = "#F8924C",
+  "4.90–5.00"   = "#EF6F6C",
+  "n < 30 / no data" = "#D9DDE3"
+)
+
+# Color each area by its median location rating.
+c3_rating_band <- function(x) {
+  cut(
+    x,
+    breaks = c(
+      -Inf, 4.5, 4.6, 4.7, 4.75,
+      4.8, 4.85, 4.9, Inf
+    ),
+    labels = c3_score_labels,
+    right = FALSE
+  )
+}
+
+
+c3_min_n <- 30
+
+c3_areas <- c3_areas %>%
+  mutate(
+    rating_band = c3_rating_band(median_location),
+    map_group = if_else(
+      n >= c3_min_n & !is.na(median_location),
+      as.character(rating_band),
+      "n < 30 / no data"
+    ),
+    map_group = factor(
+      map_group,
+      levels = names(c3_map_colors)
+    )
+  )
+
+# Keep the mainland Tokyo extent used in the original map.
+
+# Crop the displayed geometry only. The listing sample and ratings are unaffected.
+c3_bbox <- st_bbox(c3_areas)
+
+c3_mainland <- suppressWarnings(
+  st_crop(
+    c3_areas,
+    xmin = unname(c3_bbox["xmin"]) - 0.01,
+    xmax = unname(c3_bbox["xmax"]) + 0.01,
+    ymin = 35,
+    ymax = unname(c3_bbox["ymax"]) + 0.01
+  )
+)
+# Dissolve every displayed municipality, including those below the sample
+# threshold, so the perimeter follows the coast and excludes internal borders.
+tokyo_perimeter <- c3_mainland %>% st_geometry() %>% st_transform(6677) %>%
+  st_union() %>% st_boundary() %>% st_transform(4326)
+perimeter_bbox <- as.numeric(st_bbox(tokyo_perimeter))
+```
+
+```{r small-area-statistics, include=FALSE}
+# Match listings against the original e-Stat 2020 Census town boundaries, then simplify the geometry for display.
+town_raw <- st_read(file.path(data_dir, "tokyo_small_areas/towns.shp"),
+                    options="ENCODING=CP932", quiet=TRUE) %>%
+  st_make_valid() %>% st_transform(6677) %>%
+  filter(!is.na(S_NAME), !is.na(CITY_NAME)) %>%
+  mutate(town_id=paste0(PREF, CITY, "-", S_AREA)) %>%
+  group_by(town_id, CITY_NAME, S_NAME) %>% summarise(.groups="drop")
+parent_geo <- st_transform(c3_mainland, 6677)
+town_parent_hits <- st_intersects(st_point_on_surface(town_raw), parent_geo)
+town_raw$parent_id <- vapply(town_parent_hits, function(v) {
+  if(length(v)==1) as.character(parent_geo$area_id[v]) else NA_character_
+}, character(1))
+town_raw <- town_raw %>% filter(!is.na(parent_id))
+point_data <- c3_sample %>% filter(!is.na(latitude), !is.na(longitude),
+                                 between(latitude,35,36.5), between(longitude,138,141))
+point_sf <- st_as_sf(point_data, coords=c("longitude","latitude"), crs=4326) %>% st_transform(6677)
+town_hits <- st_intersects(point_sf, town_raw)
+# Assign a town only for an unambiguous boundary match consistent with the listing's recorded district.
+point_data$town_id <- vapply(seq_along(town_hits), function(i) {
+  v <- town_hits[[i]]
+  v <- v[town_raw$parent_id[v] == point_data$area_id[i]]
+  if(length(v)==1) town_raw$town_id[v] else NA_character_
+}, character(1))
+town_stats <- point_data %>% filter(!is.na(town_id)) %>% group_by(town_id) %>%
+  summarise(n=n(), median_location=median(review_scores_location), .groups="drop")
+# Keep raw percentiles for plotting and the map's two-decimal median for labels.
+location_box_stats <- function(scores) {
+  percentiles <- quantile(scores, probs=c(0.10, 0.25, 0.50, 0.75, 0.90),
+                          type=7, names=FALSE)
+  c(length(scores), percentiles, as.numeric(sprintf("%.2f", median(scores))))
+}
+location_boxes <- list(
+  city = location_box_stats(c3_sample$review_scores_location),
+  districts = lapply(split(c3_sample$review_scores_location, c3_sample$area_id), location_box_stats),
+  towns = lapply(split(point_data$review_scores_location, point_data$town_id), location_box_stats)
+)
+# Official Japanese names come from the 2020 census boundaries. The romanized
+# lookup matches Japan Post names within the same municipality, with numbered
+# chome suffixes retained. Unmatched neighborhoods keep their census name.
+# https://www.post.japanpost.jp/service/search/zipcode/download/roman-zip.html
+town_names_en <- readr::read_csv(
+  file.path(data_dir, "tokyo_small_areas", "town_names_en.csv"),
+  col_types = readr::cols(.default = readr::col_character()), show_col_types = FALSE
+)
+stopifnot(!anyDuplicated(town_names_en[c("city_jp", "town_jp")]))
+district_names_en <- c3_mainland %>% st_drop_geometry() %>% select(area_id, area_name)
+town_display <- town_raw %>%
+  left_join(town_stats, by="town_id") %>%
+  left_join(town_names_en, by=c("CITY_NAME"="city_jp", "S_NAME"="town_jp")) %>%
+  left_join(district_names_en, by=c("parent_id"="area_id")) %>%
+  mutate(n=coalesce(n,0L), eligible=n>=1,
+         fill_color=ifelse(eligible, unname(c3_map_colors[as.character(c3_rating_band(median_location))]), "#D9DDE3"),
+         label=paste0(coalesce(town_en, S_NAME), ", ", area_name),
+         rating_text=ifelse(eligible,paste0(sprintf("%.2f",median_location),ifelse(n<30," (fewer than 30 listings)","")),"No rated listings")) %>%
+  select(town_id,parent_id,label,n,fill_color,rating_text) %>%
+  st_simplify(dTolerance=3, preserveTopology=TRUE) %>% st_transform(4326)
+town_file <- tempfile(fileext=".geojson")
+st_write(town_display,town_file,driver="GeoJSON",quiet=TRUE)
+town_geojson <- jsonlite::fromJSON(town_file,simplifyVector=FALSE)
+unlink(town_file)
+```
+
+```{r c2-location-map, include=FALSE}
+library(leaflet)
+library(htmlwidgets)
+library(htmltools)
+# MapLibre and its Leaflet adapter are embedded by rmarkdown in the finished HTML.
+# Store the pinned browser libraries locally so subsequent knits work offline.
+basemap_dependency <- function(package, version, paths) {
+  index <- sprintf("%s@%s", package, version)
+  cache <- file.path(tools::R_user_dir("tokyo-airbnb-dashboard", "cache"),
+                     gsub("[^A-Za-z0-9.-]", "_", package), version)
+  dir.create(cache, recursive = TRUE, showWarnings = FALSE)
+  files <- basename(paths)
+  for (i in seq_along(paths)) {
+    destination <- file.path(cache, files[i])
+    if (!file.exists(destination) || is.na(file.size(destination)) || file.size(destination) == 0) {
+      partial <- tempfile(tmpdir = cache)
+      on.exit(unlink(partial), add = TRUE)
+      utils::download.file(sprintf("https://unpkg.com/%s/%s", index, paths[i]),
+                           partial, method = "libcurl", mode = "wb", quiet = TRUE)
+      if (!file.rename(partial, destination) && !file.exists(destination))
+        stop("Cannot cache JavaScript dependency: ", destination)
+    }
+  }
+  htmltools::htmlDependency(
+    name = basename(package), version = version, src = c(file = normalizePath(cache)),
+    script = files[endsWith(files, ".js")], stylesheet = files[endsWith(files, ".css")],
+    all_files = FALSE
+  )
+}
+
+openfreemap_dependencies <- if (!nzchar(Sys.getenv("CARTO_API_KEY"))) list(
+  basemap_dependency("maplibre-gl", "4.7.1", c("dist/maplibre-gl.js", "dist/maplibre-gl.css")),
+  basemap_dependency("@maplibre/maplibre-gl-leaflet", "0.1.0", "leaflet-maplibre-gl.js")
+)
+
+map_data <- c3_mainland %>% mutate(fill_color = unname(c3_map_colors[as.character(map_group)]))
+region_choices <- map_data %>% st_drop_geometry() %>% arrange(area_name)
+region_options <- paste0('<option value="', htmlEscape(region_choices$area_id, attribute=TRUE), '">',
+                        htmlEscape(region_choices$area_name), '</option>', collapse="")
+controls <- paste0('<div class="district-card">',
+  '<select class="region-picker" aria-label="Select a district"><option value="">Select a district</option>',region_options,'</select>',
+  '<button type="button" class="reset-map">Return to Tokyo overview</button>',
+  '</div>')
+
+# Mirror the reference raster service when a browser-usable CARTO key is configured.
+# Without it, the default uses the public OpenFreeMap Positron vector style.
+carto_key <- Sys.getenv("CARTO_API_KEY")
+carto_tiles <- if (nzchar(carto_key)) {
+  paths <- c(Positron = "light_all", Voyager = "voyager")
+  as.list(setNames(paste0("https://basemaps.cartocdn.com/rastertiles/", paths,
+                          "/{z}/{x}/{y}.png?key=", utils::URLencode(carto_key, reserved=TRUE)), names(paths)))
+}
+location_map <- leaflet(map_data, width="100%", height=NULL,
+  options=leafletOptions(minZoom=7, maxZoom=19, scrollWheelZoom=TRUE, zoomSnap=0.5)) %>%
+  addMapPane("districtEdge", zIndex=440) %>%
+  addMapPane("tokyoEdge", zIndex=450) %>%
+  addPolygons(layerId=~area_id, group="Location ratings", color="#FFFFFF", weight=0.8,
+              fillColor=~fill_color, fillOpacity=0.75,
+              label=~area_name,
+              highlightOptions=highlightOptions(weight=2, color="#193447", fillOpacity=0.9, bringToFront=TRUE)) %>%
+  addPolylines(data=tokyo_perimeter, color="#FFFFFF", weight=5.6, opacity=0.94,
+               options=pathOptions(pane="tokyoEdge", interactive=FALSE, lineCap="round", lineJoin="round")) %>%
+  addPolylines(data=tokyo_perimeter, color="#263F50", weight=2.8, opacity=1,
+               options=pathOptions(pane="tokyoEdge", interactive=FALSE, lineCap="round", lineJoin="round")) %>%
+  addLegend(position="bottomleft", colors=unname(c3_map_colors),
+            labels=c(c3_score_labels, '<span class="sample-threshold">Fewer than 30 rated listings</span>'),
+            title="Median location rating", className="info legend score-legend", opacity=0.75) %>%
+  addScaleBar(position="bottomleft") %>%
+  addControl(HTML(controls), position="topleft", className="region-control") %>%
+  fitBounds(perimeter_bbox[1], perimeter_bbox[2], perimeter_bbox[3], perimeter_bbox[4])
+if (is.null(carto_tiles)) {
+  location_map$dependencies <- c(location_map$dependencies, openfreemap_dependencies)
+}
+location_map <- onRender(location_map, '
+function(el, x, data) {
+ var map = this, layers = {}, selected = null, detailLayer = null, selectedTown=null;
+ var districtEdge = null;
+ map.getPane("tokyoEdge").style.pointerEvents = "none";
+ map.getPane("districtEdge").style.pointerEvents = "none";
+ var boundaryCredit = document.createElement("a");
+ boundaryCredit.href = "https://www.e-stat.go.jp/gis/statmap-search?page=1&type=2";
+ boundaryCredit.textContent = "e-Stat 2020";
+ boundaryCredit.target = "_blank";
+ boundaryCredit.rel = "noopener";
+ map.attributionControl.addAttribution(boundaryCredit.outerHTML);
+ el.style.background="#F7F9FA";
+ var ratingLayer = map.layerManager.getLayerGroup("Location ratings");
+ // CARTO and OpenFreeMap provide the cartography. Leaflet keeps the rating polygons above it.
+ var gsiCredit = "<a href=https://maps.gsi.go.jp/development/ichiran.html>Geospatial Information Authority of Japan</a>";
+ var ofmCredit = "<a href=https://openfreemap.org/>OpenFreeMap</a> · <a href=https://openmaptiles.org/>OpenMapTiles</a> · © <a href=https://www.openstreetmap.org/copyright>OpenStreetMap</a>";
+ function gsiTiles(name) {
+   return L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/" + name + "/{z}/{x}/{y}.png",
+                      {maxNativeZoom:18, maxZoom:19, attribution:gsiCredit});
+ }
+ var pale = gsiTiles("pale"), streets = gsiTiles("std"), offline = L.layerGroup();
+ var baseChoices = {}, firstBase;
+ function fallback(failed, next) {
+   if (!map.hasLayer(failed)) return;
+   map.removeLayer(failed);
+   next.addTo(map);
+ }
+ function fallbackOnTileErrors(layer, next) {
+   var good = 0, bad = 0;
+   layer.on("loading",function(){good=0;bad=0;});
+   layer.on("tileload",function(){good++;});
+   layer.on("tileerror",function(){bad++;});
+   layer.on("load",function(){
+     if(bad>0 && good===0) setTimeout(function(){if(bad>0 && good===0) fallback(layer,next);},0);
+   });
+ }
+ function hasWebGL() {
+   try {
+     var context = document.createElement("canvas").getContext("webgl2");
+     if (!context) return false;
+     var release = context.getExtension("WEBGL_lose_context");
+     if (release) release.loseContext();
+     return true;
+   } catch (error) {return false;}
+ }
+ if (data.cartoTiles) {
+   var cartoCredit = "© <a href=https://www.openstreetmap.org/copyright>OpenStreetMap</a> · © <a href=https://carto.com/attributions>CARTO</a>";
+   ["Positron","Voyager"].forEach(function(name){
+     var tiles = L.tileLayer(data.cartoTiles[name], {attribution:cartoCredit,maxZoom:19});
+     baseChoices[name] = tiles;
+     fallbackOnTileErrors(tiles,pale);
+   });
+   firstBase = baseChoices.Positron;
+ } else if (L.maplibreGL && hasWebGL()) {
+   var positron = L.maplibreGL({style:"https://tiles.openfreemap.org/styles/positron",interactive:false,
+                                attribution:ofmCredit,attributionControl:false,pane:"tilePane"});
+   var watchdog;
+   positron.on("add",function(){
+     var gl = positron.getMaplibreMap();
+     gl.once("style.load", function(){
+       var englishName = ["coalesce", ["get","name:en"], ["get","name_en"],
+                          ["get","name:latin"], ["get","name"]];
+       gl.getStyle().layers.forEach(function(layer){
+         var field = layer.layout && layer.layout["text-field"];
+         if (layer.type==="symbol" && field && JSON.stringify(field).includes("name:latin"))
+           gl.setLayoutProperty(layer.id, "text-field", englishName);
+       });
+     });
+     requestAnimationFrame(syncPositronSize);
+     clearTimeout(watchdog);
+     watchdog = setTimeout(function(){
+       if (!gl.isStyleLoaded() || gl.queryRenderedFeatures().length===0) fallback(positron,pale);
+     },20000);
+     gl.once("idle",function(){if(gl.queryRenderedFeatures().length>0) clearTimeout(watchdog);});
+   });
+   positron.on("remove",function(){clearTimeout(watchdog);});
+   baseChoices.Positron = firstBase = positron;
+ }
+ baseChoices["GSI light streets (Japanese labels)"] = pale;
+ baseChoices["GSI standard streets (Japanese labels)"] = streets;
+ baseChoices["Rating boundaries only"] = offline;
+ if (!firstBase) firstBase=pale;
+ fallbackOnTileErrors(pale,offline);
+ fallbackOnTileErrors(streets,pale);
+ L.control.layers(baseChoices, null, {collapsed:L.Browser.mobile || window.innerWidth<768,position:"topright"}).addTo(map);
+ // The adapter sets its container size only when first added. A dashboard tab can
+ // grow after that, so resize both the DOM container and its WebGL drawing area.
+ function syncPositronSize(){
+   if(!positron || !map.hasLayer(positron) || !el.clientWidth || !el.clientHeight) return;
+   var size=positron.getSize(), box=positron.getContainer();
+   box.style.width=size.x+"px";
+   box.style.height=size.y+"px";
+   positron.getMaplibreMap().resize();
+   positron._update();
+ }
+ var baseStarted=false;
+ function startBasemap(){
+   if (baseStarted) return;
+   baseStarted=true;
+   var initial=navigator.onLine===false ? offline : firstBase;
+   try {initial.addTo(map);} catch(error) {pale.addTo(map);}
+ }
+ var b = data.perimeterBBox;
+ var overviewBounds = L.latLngBounds([b[1],b[0]],[b[3],b[2]]).pad(0.055);
+ var fittedOverview = false, sizeFrame = null, openingView = null;
+ // Remember the view after Leaflet finishes laying out the initially hidden page.
+ // Stop recording at the first gesture so a later pan or zoom cannot replace it.
+ var recordingOpening = true;
+ function rememberOpening() {
+   if (!recordingOpening || !el.clientWidth || !el.clientHeight) return;
+   openingView = {center:map.getCenter(), zoom:map.getZoom(), w:el.clientWidth, h:el.clientHeight};
+ }
+ function finishOpening() {
+   if (!recordingOpening) return;
+   rememberOpening(); recordingOpening = false;
+   map.off("moveend",rememberOpening);
+   ["pointerdown","wheel","keydown"].forEach(function(type){el.removeEventListener(type,finishOpening,true);});
+ }
+ map.on("moveend",rememberOpening);
+ ["pointerdown","wheel","keydown"].forEach(function(type){el.addEventListener(type,finishOpening,true);});
+ function syncSize() {
+   if (sizeFrame !== null) cancelAnimationFrame(sizeFrame);
+   sizeFrame = requestAnimationFrame(function() {
+     sizeFrame = null;
+     if (el.clientWidth === 0 || el.clientHeight === 0) return;
+     map.invalidateSize({animate:false});
+     if (!fittedOverview) {
+       map.fitBounds(overviewBounds,{animate:false});
+       fittedOverview = true;
+       rememberOpening();
+     }
+     startBasemap();
+     syncPositronSize();
+   });
+ }
+ if (el._dashboardMapObserver) el._dashboardMapObserver.disconnect();
+ if (el._dashboardMapResize) window.removeEventListener("resize",el._dashboardMapResize);
+ if (window.ResizeObserver) {
+   el._dashboardMapObserver = new ResizeObserver(syncSize);
+   el._dashboardMapObserver.observe(el);
+ } else {
+   el._dashboardMapResize = syncSize;
+   window.addEventListener("resize",syncSize);
+ }
+ syncSize();
+ var outline="#FFFFFF", hoverColor="#193447";
+ function districtStyle(muted) {
+   return {color:outline,weight:0.8,fillOpacity:muted ? 0.25 : 0.75};
+ }
+ function townStyle(layer) {
+   if (selectedTown===layer) return {color:hoverColor,weight:2,fillOpacity:0.9};
+   return districtStyle(selectedTown!==null);
+ }
+ function hoverStyle(){return {color:hoverColor,weight:2,fillOpacity:0.9};}
+ var legend = el.querySelector(".score-legend");
+ var legendEntries=document.createElement("div");
+ legendEntries.className="legend-entries";
+ while(legend.firstChild) legendEntries.appendChild(legend.firstChild);
+ var legendToggle=document.createElement("button");
+ legendToggle.type="button";
+ legendToggle.className="legend-toggle";
+ legendToggle.textContent="Map legend";
+ legendToggle.setAttribute("aria-expanded","false");
+ legendToggle.onclick=function(){
+   this.setAttribute("aria-expanded",String(this.getAttribute("aria-expanded")!=="true"));
+ };
+ legend.append(legendToggle,legendEntries);
+ var boundaryKey = document.createElement("div");
+ boundaryKey.className = "boundary-key";
+ boundaryKey.innerHTML = "<div><span class=tokyo-key-line></span>Tokyo mainland boundary</div>" +
+                         "<div class=district-key hidden><span class=district-key-line></span>Selected district boundary</div>";
+ legendEntries.appendChild(boundaryKey);
+ function setLegend(detail) {
+   var label=el.querySelector(".score-legend .sample-threshold");
+   if(label) label.textContent=detail ? "No rated listings" : "Fewer than 30 rated listings";
+   boundaryKey.querySelector(".district-key").hidden = !detail;
+ }
+ function textSafe(v){var d=document.createElement("div");d.textContent=String(v);return d.innerHTML;}
+ function showDetails(id){
+   if(detailLayer) ratingLayer.removeLayer(detailLayer);
+   if(districtEdge) map.removeLayer(districtEdge);
+   districtEdge=L.geoJSON(layers[id].toGeoJSON(), {
+     pane:"districtEdge", interactive:false,
+     style:{color:"#36556A",weight:2,opacity:1,dashArray:"6 4",fill:false}
+   }).addTo(map);
+   selectedTown=null;
+   Object.keys(layers).forEach(function(k){
+     if(k===id) ratingLayer.removeLayer(layers[k]);
+     else {
+       if(!ratingLayer.hasLayer(layers[k])) ratingLayer.addLayer(layers[k]);
+       layers[k].setStyle(districtStyle(true));
+     }
+   });
+   setLegend(true);
+   var features=data.features.filter(function(f){return f.properties.parent_id===id;});
+   detailLayer=L.geoJSON({type:"FeatureCollection",features:features},{
+     style:function(f){return Object.assign({fillColor:f.properties.fill_color},districtStyle(false));},
+     onEachFeature:function(f,layer){
+       var p=f.properties;
+       var name=textSafe(p.label);
+       layer.bindTooltip(name);
+       layer.bindPopup(name,{className:"place-name-popup",autoPan:false});
+       layer.options.bubblingMouseEvents=false;
+       layer.on("click",function(){
+         selectedTown = selectedTown===layer ? null : layer;
+         detailLayer.eachLayer(function(other){other.setStyle(townStyle(other));});
+         if(selectedTown){
+           selectedTown.bringToFront();
+           showBox(p.label,data.boxStats.towns[p.town_id]);
+         } else {layer.closePopup();showDistrictBox();}
+       });
+       layer.on("mouseover",function(){layer.setStyle(hoverStyle());layer.bringToFront();});
+       layer.on("mouseout",function(){layer.setStyle(townStyle(layer));});
+     }
+   }).addTo(ratingLayer);
+ }
+
+ var picker = el.querySelector(".region-picker");
+ var boxPanel = document.getElementById("location-boxplot");
+ var chart = boxPanel.querySelector("svg");
+ function drawMark(name, attrs, text) {
+   var node = document.createElementNS("http://www.w3.org/2000/svg",name);
+   Object.keys(attrs).forEach(function(key){node.setAttribute(key,attrs[key]);});
+   if(text!==undefined) node.textContent=text;
+   chart.appendChild(node);
+ }
+ function showBox(place, stats) {
+   var n=stats ? stats[0] : 0;
+   var sample=n.toLocaleString("en-US") + (n===1 ? " rated listing" : " rated listings");
+   boxPanel.querySelector(".box-place").textContent=place;
+   boxPanel.querySelector(".box-count").textContent=sample + (n>0 && n<30 ? " · Small sample" : "");
+   var readout=boxPanel.querySelector(".box-readout");
+   chart.replaceChildren();
+   chart.style.display=n ? "block" : "none";
+   if(!n){
+     readout.textContent="No rated listings in this area.";
+     return;
+   }
+   var p10=stats[1], q1=stats[2], median=stats[3], q3=stats[4], p90=stats[5];
+   var medianText=stats[6].toFixed(2);
+   readout.textContent=n===1 ? "Location rating " + medianText + " · One observation" :
+     "Median " + medianText + "   ·   Middle 50% (Q1–Q3) " + q1.toFixed(2) + "–" + q3.toFixed(2) +
+     "   ·   Whiskers (P10–P90) " + p10.toFixed(2) + "–" + p90.toFixed(2);
+   chart.setAttribute("aria-label",place + ", " + sample + ". " + readout.textContent);
+   // Keep the usual 4–5 view comparable and expand it for lower ratings.
+   var lower=Math.min(4,Math.floor(p10));
+   function span(points){return (points/(5-lower)*100)+"%";}
+   function position(score){return span(score-lower);}
+   function line(x1,x2,y1,y2,cls){
+     drawMark("line",{x1:position(x1),x2:position(x2),y1:y1,y2:y2,"class":cls});
+   }
+   line(lower,5,46,46,"box-axis");
+   for(var i=0;i<=4;i++){
+     var tick=lower+(5-lower)*i/4;
+     line(tick,tick,44,50,"box-tick");
+     drawMark("text",{x:position(tick),y:65,"text-anchor":"middle","class":"box-tick-label"},
+              String(Number(tick.toFixed(2))));
+   }
+   if(n===1) {
+     drawMark("circle",{cx:position(median),cy:23,r:5,"class":"box-observation"});
+     return;
+   }
+   line(p10,p90,23,23,"box-whisker");
+   line(p10,p10,15,31,"box-whisker");
+   line(p90,p90,15,31,"box-whisker");
+   drawMark("rect",{x:position(q1),y:10,width:span(q3-q1),height:26,"class":"box-quartiles"});
+   line(median,median,9,37,"box-median");
+ }
+ function showDistrictBox() {
+   showBox(picker.options[picker.selectedIndex].text, data.boxStats.districts[picker.value]);
+ }
+ showBox("Tokyo overall",data.boxStats.city);
+ Array.prototype.forEach.call(picker.options, function(option) {
+   if (!option.value) return;
+   var layer = map.layerManager.getLayer("shape", option.value);
+   if (layer) layers[option.value] = layer;
+ });
+ function selectRegion(id, point) {
+   var layer = layers[id]; if (!layer) return;
+   finishOpening();
+   selected = layer; picker.value = id;
+   map.fitBounds(layer.getBounds(), {padding:[35,35],maxZoom:14});
+   map.closePopup(); showDetails(id);
+   showDistrictBox();
+   if(point) L.popup({className:"place-name-popup",autoPan:false}).setLatLng(point)
+     .setContent(textSafe(picker.options[picker.selectedIndex].text)).openOn(map);
+ }
+ Object.keys(layers).forEach(function(id) {
+   var layer=layers[id];
+   layer.options.bubblingMouseEvents=false;
+   layer.on("click",function(event){selectRegion(id,event.latlng);});
+   layer.on("mouseout",function(){layer.setStyle(districtStyle(selected!==null));});
+ });
+ picker.addEventListener("change",function(){if (this.value) selectRegion(this.value); else resetOverview();});
+ function resetOverview(){
+   if(detailLayer){ratingLayer.removeLayer(detailLayer);detailLayer=null;}
+   if(districtEdge){map.removeLayer(districtEdge);districtEdge=null;}
+   setLegend(false);
+   selectedTown=null;
+   Object.keys(layers).forEach(function(id){
+     if(!ratingLayer.hasLayer(layers[id])) ratingLayer.addLayer(layers[id]);
+     layers[id].setStyle(districtStyle(false));
+   });
+   selected=null;picker.value="";map.closePopup();
+   showBox("Tokyo overall",data.boxStats.city);
+   if(openingView && Math.abs(openingView.w-el.clientWidth)<=1 && Math.abs(openingView.h-el.clientHeight)<=1) {
+     map.setView(openingView.center,openingView.zoom,{animate:false});
+   } else {map.fitBounds(overviewBounds,{animate:false});}
+ }
+ el.querySelector(".reset-map").addEventListener("click",resetOverview);
+ map.on("click",function(e){
+   var target=e.originalEvent && e.originalEvent.target;
+   if(target && target.closest(".leaflet-interactive,.leaflet-control,.leaflet-popup"))return;
+   if(selected)resetOverview();
+ });
+ if(el._outsideReset)document.removeEventListener("click",el._outsideReset);
+ el._outsideReset=function(e){
+   if(!selected || !el.getClientRects().length || !document.body.contains(el) || el.contains(e.target))return;
+   if(e.target.closest("#location-distribution-panel"))return;
+   if(e.composedPath && e.composedPath().indexOf(el)!==-1)return;
+   if(e.target.closest("a,button,input,select,textarea,label,[role=button],.html-widget"))return;
+   resetOverview();
+ };
+ document.addEventListener("click",el._outsideReset);
+ var panel=picker.parentNode; L.DomEvent.disableClickPropagation(panel); L.DomEvent.disableScrollPropagation(panel);
+}
+', data=list(features=town_geojson$features, cartoTiles=carto_tiles, perimeterBBox=perimeter_bbox, boxStats=location_boxes))
+```
+
+
+<style>
+body, .chart-title { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+.chart-title { font-weight: 600; }
+.chart-stage-flex { min-height: 0; }
+.girafe_container_std { height: 100%; }
+.girafe_container_std svg.ggiraph-svg { width: 100%; height: 100%; }
+#locations .leaflet-top.leaflet-left { display:flex; align-items:flex-start; }
+#locations .district-card { display:grid; grid-template-columns:minmax(0,1fr); gap:4px; width:170px; box-sizing:border-box; padding:6px 10px;
+  background:white; border-radius:5px; box-shadow:0 1px 5px #aaa; font:12px sans-serif; }
+#locations .district-card > select, #locations .district-card > button { box-sizing:border-box; width:100%; min-width:0; margin:0; }
+#locations .place-name-popup .leaflet-popup-content { margin:8px 24px 8px 12px; font-weight:600; }
+#locations .leaflet-gl-layer { pointer-events: none; }
+#locations .boundary-key { clear:both; margin-top:4px; padding-top:4px; border-top:1px solid #ccd4d8; font-size:inherit; }
+#locations .boundary-key span { display:inline-block; width:18px; margin-right:6px; vertical-align:middle; }
+#locations .tokyo-key-line { border-top:3px solid #263F50; }
+#locations .district-key-line { border-top:2px dashed #36556A; }
+#locations .legend-toggle { display:none; background:transparent; border:0; padding:2px 0; color:#263f50; font-weight:600; }
+#location-boxplot { color:#263f50; max-width:1150px; padding:6px 15px 3px; }
+#location-boxplot .box-heading { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 10px; }
+#location-boxplot .box-place { font-size:16px; font-weight:600; }
+#location-boxplot .box-count, #location-boxplot .box-readout { font-size:13px; }
+#location-boxplot .box-readout { margin-top:2px; line-height:1.45; color:#455966; }
+#location-boxplot .box-drawing { margin:1px 16px 0; }
+#location-boxplot svg { display:block; width:100%; height:70px; overflow:visible; }
+#location-boxplot .box-axis, #location-boxplot .box-tick { stroke:#acb8bf; stroke-width:1; }
+#location-boxplot .box-tick-label { fill:#455966; font-size:12px; }
+#location-boxplot .box-whisker { stroke:#4f93c2; stroke-width:2.5; }
+#location-boxplot .box-quartiles { fill:#c9ede8; stroke:#4f93c2; stroke-width:1.5; }
+#location-boxplot .box-median { stroke:#d76e2e; stroke-width:3; }
+#location-boxplot .box-observation { fill:#d76e2e; stroke:#fff; stroke-width:1; }
+#locations .region-picker { color: #233d52; }
+#locations .reset-map { color: #165b9b; border: 1px solid #a7bccc; background: #f4f8fb; border-radius: 3px; padding: 3px 2px; white-space:nowrap; }
+@media (min-width: 768px) {
+  #dashboard-container { min-height: 620px; }
+  #locations-distribution-row { flex:0 0 180px !important; }
+}
+@media (min-width:768px) and (max-width:1100px) {
+  #locations .score-legend { font-size:11px; line-height:14px; }
+  #locations .score-legend i { width:14px; height:14px; }
+}
+@media (max-width: 767px) {
+  .mobile-layout #location-panel { height: max(380px,66vh) !important; flex-basis: max(380px,66vh) !important; }
+  #locations .legend-toggle { display:block; }
+  #locations .legend-toggle::before { content:"▸ "; }
+  #locations .legend-toggle[aria-expanded="true"]::before { content:"▾ "; }
+  #locations .legend-toggle[aria-expanded="false"] + .legend-entries { display:none; }
+  .mobile-layout #location-distribution-panel { min-height:185px; }
+  #location-boxplot { padding:5px 8px; }
+}
+</style>
+
+# WangLinchen_2430034067 {#ratings}
+
+## Row {#ratings-distribution data-height=45}
+
+### Task 1 · Overall Rating Distribution {#distribution data-width=43 data-height=280}
+
+```{r view-distribution}
+hist_widget
+```
+
+
+### Task 1 · Distribution and Spread of Six Rating Dimensions {#dimensions data-width=57 data-height=245}
+
+```{r view-dimensions}
+detail_widget
+```
+
+
+## Row {#ratings-comparison data-height=55}
+
+### Task 2 · Correlations with Overall Rating {#correlation data-width=27 data-height=300}
+
+```{r view-correlation}
+radar_widget
+```
+
+
+### Task 3 · Ratings by Room Type {#room-types data-width=38 data-height=330}
+
+```{r view-room-types}
+room_widget
+```
+
+
+### Task 3 · Amenities and Ratings in Entire Homes for Two {#facilities data-width=35 data-height=260}
+
+```{r view-facilities}
+facility_widget
+```
+
+
+# Location Ratings Map {#locations}
+
+## Row {#locations-map-row data-height=75}
+
+### Task 2 · Median Location Ratings by Tokyo District and Neighborhood {#location-panel data-padding=0 data-height=560}
+
+```{r view-map}
+location_map
+```
+
+## Row {#locations-distribution-row data-height=25}
+
+### Task 2 · Location Rating Distribution {#location-distribution-panel data-padding=5 data-height=170}
+
+```{=html}
+<div id="location-boxplot">
+  <div aria-live="polite" aria-atomic="true">
+    <div class="box-heading"><strong class="box-place"></strong><span class="box-count"></span></div>
+    <div class="box-readout"></div>
+  </div>
+  <div class="box-drawing"><svg role="img" aria-label="Location rating distribution"></svg></div>
+</div>
+```

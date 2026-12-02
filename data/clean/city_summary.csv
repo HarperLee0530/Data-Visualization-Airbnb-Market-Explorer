@@ -1,0 +1,6 @@
+city,snapshot_date,currency,raw_rows,clean_rows,invalid_id,identical_duplicates_removed,positive_price,missing_price,invalid_price,nonpositive_price,missing_rating_all_rows,invalid_rating_all_rows,eligible_rating,positive_price_entire_for_two,missing_rating_in_priced_entire_for_two,invalid_rating_in_priced_entire_for_two,rated_entire_for_two_5plus,exact_490_in_rated_two,three_night_priced_entire_for_two,unknown_night_limits_in_priced_two,amenities_unknown,unmatched_boundary
+tokyo,2026-09-25,JPY,35970,35970,0,0,33581,2389,0,0,4262,0,25232,6287,733,0,4634,82,2386,2932,4,0
+london,2026-09-17,GBP,91954,91954,0,0,59905,32049,0,0,20694,3,35243,10547,2024,0,6245,146,8535,0,175,0
+new-york-city,2026-09-14,USD,29918,29918,0,0,19406,10512,0,0,8114,1,10439,3705,946,0,1995,59,396,1,45,0
+cape-town,2026-09-23,ZAR,27760,27760,0,0,24952,2808,0,0,5513,0,14759,9011,1270,0,6072,179,8349,1,10,0
+sydney,2026-09-16,AUD,20833,20833,0,0,17721,3112,0,0,3210,0,11845,3565,331,0,2779,75,2869,2,24,0
