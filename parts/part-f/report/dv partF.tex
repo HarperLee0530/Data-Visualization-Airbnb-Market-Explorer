@@ -1,0 +1,257 @@
+% APA 7 student paper. Fill in the four bracketed title-page fields.
+% Keep the partF-figures directory beside this source and compile twice.
+\documentclass[12pt,letterpaper]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{newtxtext}
+\else
+  \usepackage{fontspec}
+  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\fi
+\usepackage{textcomp}
+\usepackage[margin=1in,headheight=15pt,headsep=0.28in]{geometry}
+\usepackage{setspace}
+\usepackage{ragged2e}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{indentfirst}
+\usepackage{graphicx}
+\usepackage{placeins}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{partF-figures/}}
+
+\newcommand{\PaperTitle}{Part F: Global Airbnb Host Strategy}
+\newcommand{\PaperAuthor}{Yingyao LI}
+\newcommand{\PaperAffiliation}{[Department, University]}
+\newcommand{\PaperCourse}{[Course Number and Name]}
+\newcommand{\PaperInstructor}{[Instructor Name]}
+\newcommand{\PaperDueDate}{[Assignment Due Date]}
+\hypersetup{pdftitle={\PaperTitle},pdfauthor={\PaperAuthor}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+\doublespacing
+\setlength{\RaggedRightParindent}{0.5in}
+\setlength{\parskip}{0pt}
+\setcounter{secnumdepth}{0}
+\titleformat{\section}{\normalfont\bfseries\centering}{}{0pt}{}
+\titleformat{\subsection}{\normalfont\bfseries\raggedright}{}{0pt}{}
+\titlespacing{\section}{0pt}{0pt}{0pt}
+\titlespacing{\subsection}{0pt}{0pt}{0pt}
+\setlength{\textfloatsep}{\baselineskip}
+
+\newcommand{\APAFigure}[2]{%
+  \doublespacing
+  \refstepcounter{figure}\label{#1}%
+  \noindent\textbf{Figure \thefigure}\par
+  \noindent\textit{#2}\par
+}
+\newcommand{\APAContinued}[2]{%
+  \doublespacing
+  \noindent\textbf{Figure~\ref{#1}}\par
+  \noindent\textit{#2}\par
+}
+\newcommand{\APAPanel}[3]{%
+  {\centering
+    \includegraphics[width=0.82\linewidth]{#2}\par
+    \textbf{(#1)} #3\par}%
+}
+\newcommand{\APANote}[1]{\noindent\textit{Note.} #1\par}
+\newcommand{\APAReference}[1]{\noindent\hangindent=0.5in\hangafter=1 #1\par}
+
+\begin{document}
+\RaggedRight
+\vspace*{3\baselineskip}
+{\centering
+  \textbf{\PaperTitle}\par
+  \vspace{\baselineskip}
+  \PaperAuthor\par
+  \PaperAffiliation\par
+  \PaperCourse\par
+  \PaperInstructor\par
+  \PaperDueDate\par
+}
+\clearpage
+\section{\PaperTitle}
+
+
+This section examines which Airbnb hosting strategies can be transferred from Tokyo to London, New York, Cape Town and Sydney. From the perspective of a Tokyo host considering expansion, it addresses four decisions: where to operate, which amenities to offer, how to benchmark nightly prices, and how to maintain perceived value at higher price points.
+
+The dataset contains 206,435 listings from the September 2026 Inside Airbnb snapshots (Inside Airbnb, 2026). It reports nightly asking prices in Japanese yen (JPY), standardised using the European Central Bank exchange rates for September 25, 2026 (European Central Bank, 2026). Rating-based analyses required valid scores on a 1--5 scale and at least five reviews per listing. Missing values were left as recorded, and eligibility criteria were applied separately for each analysis. The share of listings with both valid prices and eligible overall ratings ranged from 34.9\% in New York to 70.1\% in Tokyo, so coverage matters when comparing findings across cities.
+
+\section{Global Location and Rating Strategy}
+
+\subsection{Research Questions}
+
+How do location satisfaction, nightly prices, highly rated listings, listing supply and perceived value vary across neighbourhoods? Do the rating dimensions most strongly associated with overall guest ratings in Tokyo show the same pattern in the other four cities?
+
+\subsection{Task Abstraction}
+
+The task combines spatial exploration with multivariate comparison. The spatial units are neighbourhood polygons. Their attributes are median location rating, median nightly price, the share of listings with an overall rating of at least 4.90, observed listing count, and the median of listing-level differences between location and value ratings. Each price or rating indicator requires at least 30 eligible observations per neighbourhood. The analytical actions are to locate spatial patterns, compare neighbourhoods and identify areas for closer investigation. The listing count includes all observed listings assigned to each mapped neighbourhood.
+
+For the cross-city comparison, the analysis calculates Spearman's rank correlation between overall rating and each of six dimensions: accuracy, cleanliness, check-in, communication, location and value. Within each city, all six correlations use the same set of listings with seven valid scores, including the overall rating.
+
+\subsection{Visualization Design and Justification}
+
+Figure~\ref{fig:f1-1} shows an interactive choropleth map because neighbourhood boundaries and geographic position provide context for identifying clusters. Indicator-specific colour classes distinguish location ratings, prices, high-rating shares and supply. A diverging scale shows the direction of the location--value gap, and grey marks insufficient data. Each indicator uses a shared scale across cities. The high-rating layer uses eight classes based on pooled neighbourhood quantiles to distinguish shares concentrated within a narrow range. City markers and zoom controls support navigation, the layer selector changes the displayed indicator, and clicking a neighbourhood opens its statistics and sample sizes. Panel (a) shows the world view and panels (b)--(f) compare the five cities on each indicator.
+
+Figure~\ref{fig:f1-2} uses a heatmap with cities as columns and rating dimensions as rows. Colour intensity makes relative association strengths easy to scan, while numerical labels support precise comparison. An orange outline highlights Tokyo, and hover details show the coefficient, rank and sample size.
+
+\subsection{Visualization Results and Analysis}
+
+\begin{figure}[tbp]
+\APAFigure{fig:f1-1}{Global Market Explorer and Neighbourhood Indicators}
+\APAPanel{a}{f1-1a-world}{World view of the interactive map.}
+\APAPanel{b}{f1-1b-location}{Median location rating.}
+\APAPanel{c}{f1-1c-price}{Median nightly asking price in JPY.}
+\APANote{Dashboard F1.1. Panel (a) shows the world view. The street basemap credits Esri, HERE, Garmin, USGS, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), OpenStreetMap contributors, and the GIS user community. Panels (b)--(f) share indicator scales across cities. Tokyo panels focus on the mainland. City medians include all eligible neighbourhoods.}
+\end{figure}
+
+\begin{figure}[tbp]
+\APAContinued{fig:f1-1}{Global Market Explorer and Neighbourhood Indicators (Continued)}
+\APAPanel{d}{f1-1d-high}{Share of eligible listings rated 4.90 or above.}
+\APAPanel{e}{f1-1e-supply}{Observed listing count.}
+\APAPanel{f}{f1-1f-gap}{Median paired location-value rating gap.}
+\end{figure}
+
+Figure~\ref{fig:f1-1}(b)--(d) shows that Cape Town had a median neighbourhood location rating of 4.89 and a median high-rating share of 45.7\%. Sydney's median neighbourhood high-rating share was 28.9\%. Cape Town also had a lower median neighbourhood nightly price, approximately \textyen{}15,136, compared with \textyen{}28,722 in Sydney and \textyen{}28,056 in London. Coverage qualified the comparison: 38 of Cape Town's 116 mapped neighbourhoods met the high-rating threshold for sample size, compared with 37 of Sydney's 38. The supply layer in Figure~\ref{fig:f1-1}(e) adds context about observed listing activity. Booking demand would require separate data. The paired gap in Figure~\ref{fig:f1-1}(f) had a median across eligible Sydney neighbourhoods of +0.08 rating points.
+
+\begin{figure}[tbp]
+\APAFigure{fig:f1-2}{Spearman Correlations Between Overall and Dimension Ratings}
+{\centering
+\includegraphics[width=\linewidth,height=0.43\textheight,keepaspectratio]{f1-2-heatmap}\par}
+\APANote{Dashboard F1.2. The orange outline marks Tokyo.}
+\end{figure}
+
+Figure~\ref{fig:f1-2} shows the same ordering of rating associations in all five cities. Accuracy ranked first, followed by value and cleanliness. Accuracy's Spearman coefficients ranged from 0.793 to 0.859, while location ranked last in every city, with coefficients from 0.409 to 0.553.
+
+\FloatBarrier
+
+\subsection{Task Conclusion}
+
+Neighbourhood shortlists should reflect local prices, guest ratings, listing supply and sample coverage. Accurate descriptions, perceived value and cleanliness emerged as consistent management priorities across the five markets. The correlations describe how ratings vary together and cannot establish the effect of improving any individual dimension.
+
+\section{Global Amenity Investment Strategy}
+
+\subsection{Research Questions}
+
+How is listing a kitchen, kitchenette or washer associated with nightly price, overall rating and perceived value? How consistent are these associations across cities when the comparison is restricted to the same neighbourhood, room type and guest capacity?
+
+\subsection{Task Abstraction}
+
+The source data are listing-level records with categorical amenity flags and quantitative price and rating attributes. The comparison is restricted to entire homes or apartments for two guests with valid prices, overall and value ratings, and at least five reviews. For each amenity, a neighbourhood with a matched map boundary qualifies if it has at least 30 eligible listings in each group: those that list the amenity and those that do not. Unknown amenity status is excluded.
+
+Within each neighbourhood, the analysis subtracts the median overall and value ratings of the group without the listed amenity from those of the group with it. The price difference is expressed as a percentage of the median price for the group without the listed amenity. City-level results use the median of the qualifying neighbourhood differences. Amenity prevalence is the share of listings with the amenity among listings with known status in the qualifying neighbourhoods. The task compares the direction, magnitude and coverage of these differences across cities.
+
+\subsection{Visualization Design and Justification}
+
+Figure~\ref{fig:f2-1} uses an animated quadrant bubble chart. Horizontal position shows the relative price difference, vertical position shows the overall rating difference, colour identifies the amenity, and bubble area indicates the number of qualifying neighbourhoods. Zero lines show whether each difference is positive or negative. The play control and city selector cycle through markets on fixed axes, and hovering reveals the figures behind each bubble.
+
+Figure~\ref{fig:f2-2} uses parallel coordinates to compare prevalence, overall rating difference, value rating difference and relative price difference together. Each coloured line represents a city for the selected amenity. The amenity menu changes the comparison, and dragging along an axis filters the displayed profiles.
+
+\subsection{Visualization Results and Analysis}
+
+\begin{figure}[tbp]
+\APAFigure{fig:f2-1}{Amenity Differences in Nightly Price and Overall Rating}
+{\centering
+\includegraphics[width=\linewidth,height=0.43\textheight,keepaspectratio]{f2-1-bubbles}\par}
+\APANote{Dashboard F2.1, shown for Tokyo. Bubble area represents the number of qualifying neighbourhoods.}
+\end{figure}
+
+In Figure~\ref{fig:f2-1}, washers were associated with higher overall and value ratings in all five cities, but the price differences varied. Tokyo had the largest overall rating difference at +0.160 points alongside a median relative price difference of -3.48\%. London showed a +0.130-point overall rating difference and a +25.8\% price difference.
+
+\begin{figure}[tbp]
+\APAFigure{fig:f2-2}{Amenity Prevalence and Outcome Differences}
+{\centering
+\includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{f2-2-parallel}\par}
+\APANote{Dashboard F2.2, shown with Kitchen selected. Each line represents an eligible city.}
+\end{figure}
+
+Figure~\ref{fig:f2-2} compares prevalence and outcome differences. Kitchens appeared in 75.5--91.3\% of listings in the qualifying neighbourhoods, yet London was the only eligible city with a positive overall rating difference for kitchens. Kitchenettes were less prevalent, at 4.74--11.2\%, and their rating and price differences varied across markets. New York had enough comparable listings only for the washer analysis, and Sydney's amenity comparisons drew on relatively few neighbourhoods.
+
+\FloatBarrier
+
+\subsection{Task Conclusion}
+
+Washers showed the most consistent positive rating association and merit consideration when hosts assess local costs and guest needs. The results for kitchens and kitchenettes support city-specific decisions. These comparisons account for neighbourhood, room type and capacity, while other property differences may still influence prices and ratings.
+
+\section{Global Competitive Pricing and the Location--Value Trade-off}
+
+\subsection{Research Questions}
+
+Among comparable listings, do lower-priced properties have a higher share of overall ratings of at least 4.90? How can hosts benchmark a proposed price against local listings and highly rated competitors? Does the gap between location and value ratings widen at higher price tiers?
+
+\subsection{Task Abstraction}
+
+For the pricing comparison, listings with valid prices and eligible overall ratings are grouped by city, mapped neighbourhood, room type and positive guest capacity. A listing belongs to the lower-price group if its price is at or below the first tertile cut-off, and to the upper-price group if its price is at or above the second cut-off. The analysis retains groups with distinct cut-offs and at least 20 listings in each of the two price groups. The outcome is the lower-price group's high-rating share minus the upper-price group's share, measured in percentage points. The local pricing explorer uses the same profile attributes. At least 20 eligible listings are required for the all-listings curve, and at least 20 highly rated listings are required for the high-rating curve and reference interval.
+
+The location--value analysis uses entire homes or apartments for two guests with valid positive prices, eligible overall ratings and valid location and value ratings. Listings are grouped into price deciles within each city. Identical prices stay in the same tier. The analysis compares the proportions of listings for which location exceeds, equals or falls below value, as well as the median location rating, median value rating and median of the paired listing-level gaps.
+
+\subsection{Visualization Design and Justification}
+
+Figure~\ref{fig:f3-1} uses boxplots to show the distribution of high-rating share differences by city. Jittered points reveal individual comparable groups, hover details help identify them, and a zero line makes the direction of each difference apparent. Figure~\ref{fig:f3-2} uses empirical cumulative distribution curves to show the percentage of comparable listings priced at or below a given rate. Users can filter by city, neighbourhood, room type and capacity, move a proposed-price slider to inspect its percentile, and expand the view to the full price range. A shaded band marks the middle 50\% of highly rated prices where the sample is sufficient.
+
+Figure~\ref{fig:f4-1} uses city-faceted diverging stacked bars to show how the three location--value categories are distributed across price deciles. Equal ratings are centred at zero, with location and value advantages extending in opposite directions. Hover details show proportions, price ranges and sample sizes. In Figure~\ref{fig:f4-2}, a dumbbell chart connects the median location and median value ratings for each decile. An aligned dot plot shows the median of the paired listing-level gaps, which can differ from the distance between the two median ratings. A dropdown switches cities while preserving common scales.
+
+\subsection{Visualization Results and Analysis}
+
+\begin{figure}[tbp]
+\APAFigure{fig:f3-1}{Differences in High-Rating Shares by Price Group and City}
+{\centering
+\includegraphics[width=\linewidth,height=0.47\textheight,keepaspectratio]{f3-1-boxplot}\par}
+\APANote{Dashboard F3.1. Each point is one comparable listing group. The difference is the lower-price share minus the upper-price share, in percentage points.}
+\end{figure}
+
+As Figure~\ref{fig:f3-1} shows, across 368 comparable groups, every city had a negative median difference between the high-rating shares of its lower- and upper-priced listings. The largest median advantage for upper-priced listings was 24.2 percentage points in London, followed by 19.1 in New York and 17.9 in Tokyo. Cape Town and Sydney showed advantages of 16.3 and 17.0 percentage points, respectively. Individual groups varied. In New York, 26.9\% of the 10,439 eligible listings belonged to qualifying groups, and 18.2\% were in the lower or upper price groups used for the comparison.
+
+\begin{figure}[tbp]
+\APAFigure{fig:f3-2}{Local Pricing Explorer for Katsushika Ku, Tokyo}
+{\centering
+\includegraphics[width=\linewidth,height=0.61\textheight,keepaspectratio]{f3-2-pricing}\par}
+\APANote{Dashboard F3.2. The profile is for entire homes or apartments for two guests. The shaded interval is the middle 50\% of asking prices among highly rated listings.}
+\end{figure}
+
+The pricing explorer contained 847 comparable profiles, of which 381 (45.0\%) had enough highly rated listings for a reference range. Figure~\ref{fig:f3-2} shows 98 eligible entire homes or apartments for two guests in Tokyo's Katsushika Ku, of which 29 had an overall rating of at least 4.90. The middle 50\% of nightly asking prices for these highly rated listings ranged from \textyen{}12,000 to \textyen{}18,700, with a displayed median of \textyen{}14,826. At the proposed rate of \textyen{}14,826, 48.0\% of eligible listings and 48.3\% of highly rated listings were priced at or below that rate.
+
+\FloatBarrier
+
+\begin{figure}[tbp]
+\APAFigure{fig:f4-1}{Location and Value Rating Comparisons by Price Decile}
+{\centering
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{f4-1-bars}\par}
+\APANote{Dashboard F4.1. Bars show the shares of listings with location ratings below, equal to, or above their value ratings.}
+\end{figure}
+
+\begin{figure}[tbp]
+\APAFigure{fig:f4-2}{Median Location and Value Ratings and Paired Rating Gaps}
+{\centering
+\includegraphics[width=\linewidth,height=0.47\textheight,keepaspectratio]{f4-2-dumbbell}\par}
+\APANote{Dashboard F4.2, shown for Tokyo. The right panel displays the median of listing-level differences.}
+\end{figure}
+
+Across all five city views of Figure~\ref{fig:f4-2}, every city had a larger median paired gap in the highest price decile than in the lowest. Sydney had the largest top-decile gap at 0.17 rating points, followed by London at 0.16. In Figure~\ref{fig:f4-1}, New York's share of listings with a higher location than value rating rose from 41.5\% in the lowest decile to 83.4\% in the highest. Sydney had the highest top-decile share at 88.8\%. Location ratings generally improved across price tiers, while value ratings improved less consistently.
+
+\FloatBarrier
+
+\subsection{Task Conclusion}
+
+Comparable groups generally showed a higher share of excellent ratings among upper-priced listings, so the observed data provide little support for discounting alone as a way to improve ratings. Hosts can benchmark a proposed nightly rate against the distribution for highly rated local competitors. The widening location--value gap at the top of the market suggests that premium pricing should be accompanied by attention to property quality and the guest experience. The analysis uses asking prices and review scores, so it cannot establish what guests actually paid or which price would maximise profit.
+
+\section{Conclusion}
+
+The five-city comparison identifies management priorities that carry across markets and decisions that depend on local conditions. Accuracy, perceived value and cleanliness were consistently the rating dimensions most strongly associated with overall guest scores. Washer listings also showed consistently positive rating differences, although the associated price difference varied. Neighbourhood selection and nightly pricing should draw on local evidence, especially when sample coverage varies across markets. For premium listings, the widening gap between location and value ratings highlights the importance of delivering a stay guests consider worth the price.
+
+\clearpage
+\section{References}
+
+\APAReference{European Central Bank. (2026, September 25). \textit{Euro foreign exchange reference rates} [Data set]. ECB Data Portal. \url{https://data-api.ecb.europa.eu/service/data/EXR/D.USD+GBP+AUD+ZAR+JPY.EUR.SP00.A?startPeriod=2026-09-25&endPeriod=2026-09-25}}
+
+\APAReference{Inside Airbnb. (2026, September). \textit{Cape Town, London, New York City, Sydney, and Tokyo listings and neighbourhood boundaries} [Data set]. \url{https://insideairbnb.com/get-the-data/}}
+
+\end{document}

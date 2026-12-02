@@ -1,0 +1,4259 @@
+---
+title: "Yingyao LI2430024140"
+output:
+  flexdashboard::flex_dashboard:
+    orientation: rows
+    vertical_layout: scroll
+    theme: cosmo
+    self_contained: true
+    source_code: null
+    resize_reload: false
+    mathjax: null
+---
+
+<style>
+.navbar-inverse { background-color: #2780e3; border-color: #1967be; }
+.navbar .navbar-brand { display: none; }
+.navbar-inverse .navbar-nav > .active > a,
+.navbar-inverse .navbar-nav > .active > a:hover,
+.navbar-inverse .navbar-nav > .active > a:focus { background-color: #1967be; }
+#variable-overview .value-box { min-height: 115px; }
+#variable-overview .value-box .value { font-size: 20px; }
+#variable-overview .value-box .caption { font-size: 15px; white-space: normal; }
+#harper-lee .chart-wrapper { min-width: 0; }
+#harper-lee .chart-stage { overflow: visible; }
+/* Keep the explorer's controls and the viewport-sized map in document flow. */
+#local-pricing, #map-row { height: auto !important; flex: 0 0 auto !important; }
+#local-pricing-explorer .chart-stage, #map-panel .chart-stage { flex: 0 0 auto; }
+#local-pricing-explorer .chart-shim, #map-panel .chart-shim { position: static; }
+#local-pricing-explorer .plotly { height: 480px !important; }
+#map-panel .chart-stage { padding: 0; }
+.map-frame {
+  height: calc(100vh - 122px);
+  min-height: 400px;
+}
+@media (max-width: 1100px) {
+  #rating-and-amenities, #amenities-and-pricing {
+    display: flex;
+    flex-direction: column;
+    height: auto !important;
+  }
+  #rating-and-amenities > .chart-wrapper, #amenities-and-pricing > .chart-wrapper {
+    flex: 0 0 auto !important;
+  }
+  #rating-and-amenities > .chart-wrapper { height: 560px; }
+  #amenities-and-pricing > .chart-wrapper { height: 645px; }
+}
+@media (max-width: 540px) {
+  #variable-overview { display: block; height: auto !important; }
+  .pricing-explorer .price-value { overflow-wrap: anywhere; }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // Refit visible widgets after flexdashboard reveals the destination page.
+  function fitVisibleWidgets() {
+    requestAnimationFrame(function () {
+      document.querySelectorAll('#harper-lee .js-plotly-plot').forEach(function (plot) {
+        if (plot.offsetWidth && plot._fullLayout) Plotly.Plots.resize(plot);
+      });
+      const mapElement = document.querySelector('#map-panel .leaflet');
+      if (mapElement && mapElement.offsetWidth && window.HTMLWidgets) {
+        const widget = HTMLWidgets.find('#' + mapElement.id);
+        if (widget && widget.getMap()) widget.getMap().invalidateSize({pan: false});
+      }
+    });
+  }
+  $(document).on('shown.bs.tab', fitVisibleWidgets);
+  $(document).on('flexdashboard:layoutcomplete', fitVisibleWidgets);
+  window.addEventListener('resize', fitVisibleWidgets);
+});
+</script>
+
+```{r setup, include=FALSE}
+# The relative data paths contain Chinese characters.
+if (.Platform$OS.type == "windows" && !l10n_info()[["UTF-8"]]) {
+  Sys.setlocale("LC_CTYPE", "en_US.UTF-8")
+}
+
+knitr::opts_chunk$set(
+  echo = FALSE,
+  message = FALSE,
+  warning = FALSE
+)
+
+library(flexdashboard)
+library(dplyr)
+library(tidyr)
+library(readr)
+library(ggplot2)
+library(plotly)
+library(leaflet)
+library(sf)
+library(htmlwidgets)
+library(scales)
+library(jsonlite)
+```
+
+<!-- Data preparation and chart computations are adapted from Global1(for C D).Rmd. -->
+
+```{r data-loading, include=FALSE}
+# Use an explicit data directory when the cleaned data are stored elsewhere.
+data_dir <- Sys.getenv("AIRBNB_DATA_DIR", unset = "../../data")
+
+clean_dir <- file.path(data_dir, "clean")
+
+# Define file paths
+listings_path <- file.path(clean_dir, "listings.csv.gz")
+geojson_path <- file.path(clean_dir, "neighbourhoods.geojson")
+
+# Verify file existence
+stopifnot(
+  file.exists(listings_path),
+  file.exists(geojson_path)
+)
+
+# Load Airbnb listings
+listings <- read_csv(
+  listings_path,
+  col_types = cols(
+    id = col_character(),
+    host_id = col_character()
+  ),
+  show_col_types = FALSE
+)
+
+# Load neighbourhood boundaries
+neighbourhoods <- st_read(
+  geojson_path,
+  quiet = TRUE
+)
+```
+
+```{r global-standardization, include=FALSE}
+# ============================================================
+# F0.3 Global Data Standardization
+# ============================================================
+
+# Fixed city order: Tokyo as the reference market
+city_order <- c(
+  "Tokyo",
+  "London",
+  "New York",
+  "Cape Town",
+  "Sydney"
+)
+
+# Original city identifiers
+city_labels <- c(
+  "tokyo" = "Tokyo",
+  "london" = "London",
+  "new-york-city" = "New York",
+  "cape-town" = "Cape Town",
+  "sydney" = "Sydney"
+)
+
+# Guest rating variables
+rating_fields <- c(
+  "review_scores_rating",
+  "review_scores_accuracy",
+  "review_scores_cleanliness",
+  "review_scores_checkin",
+  "review_scores_communication",
+  "review_scores_location",
+  "review_scores_value"
+)
+
+# Amenity variables
+amenity_fields <- c(
+  "has_kitchen",
+  "has_kitchenette",
+  "has_washer"
+)
+
+# Required variables
+required_fields <- c(
+  "city", "id", "area_id",
+  "price_local", "price_jpy", "price_status",
+  "rating_status", "number_of_reviews",
+  "room_type", "accommodates",
+  "bedrooms", "latitude", "longitude",
+  rating_fields, amenity_fields
+)
+
+missing_fields <- setdiff(
+  required_fields,
+  names(listings)
+)
+
+stopifnot(length(missing_fields) == 0)
+
+# Check uniqueness of listing identifiers
+stopifnot(
+  !anyNA(listings$city),
+  !anyNA(listings$id),
+  anyDuplicated(listings[c("city", "id")]) == 0
+)
+
+# Standardize amenity flags without replacing unknown values
+as_amenity_flag <- function(x) {
+  x <- tolower(trimws(as.character(x)))
+
+  dplyr::case_when(
+    x %in% c("true", "t", "1") ~ TRUE,
+    x %in% c("false", "f", "0") ~ FALSE,
+    TRUE ~ NA
+  )
+}
+
+# Create standardized analytical dataset
+global_data <- listings %>%
+  mutate(
+    city_name = factor(
+      unname(city_labels[as.character(city)]),
+      levels = city_order
+    ),
+
+    across(
+      all_of(amenity_fields),
+      as_amenity_flag
+    ),
+
+    valid_price =
+      !is.na(price_jpy) &
+      is.finite(price_jpy) &
+      price_jpy > 0 &
+      price_status == "positive",
+
+    valid_rating =
+      rating_status == "valid" &
+      !is.na(review_scores_rating) &
+      between(review_scores_rating, 1, 5),
+
+    sufficient_reviews =
+      !is.na(number_of_reviews) &
+      number_of_reviews >= 5,
+
+    is_rated_sample =
+      valid_rating & sufficient_reviews
+  )
+
+stopifnot(!anyNA(global_data$city_name))
+
+# Rating sample: no price requirement
+rating_data <- global_data %>%
+  dplyr::filter(is_rated_sample)
+
+# Price sample: no rating requirement
+price_data <- global_data %>%
+  dplyr::filter(valid_price)
+
+# Joint price-rating sample
+price_rating_data <- global_data %>%
+  dplyr::filter(valid_price, is_rated_sample)
+
+# Standardize geographical boundaries
+global_boundaries <- neighbourhoods %>%
+  mutate(
+    city_name = factor(
+      unname(city_labels[as.character(city)]),
+      levels = city_order
+    )
+  ) %>%
+  st_transform(4326)
+
+# Ensure each geographical key is unique
+stopifnot(
+  !anyNA(global_boundaries$area_id),
+  anyDuplicated(global_boundaries$area_id) == 0
+)
+
+# Check neighbourhood matching
+global_data <- global_data %>%
+  mutate(
+    matched_boundary =
+      !is.na(area_id) &
+      area_id %in% global_boundaries$area_id
+  )
+```
+
+```{r global-visual-theme, include=FALSE}
+# ============================================================
+# Global Visualization Theme
+# ============================================================
+
+global_colors <- c(
+  navy = "#193447",
+  teal = "#176D78",
+  blue = "#4F93C2",
+  sky = "#83C7DC",
+  mint = "#70B6AD",
+  pale_mint = "#C9EDE8",
+  cream = "#FFF4D9",
+  amber = "#FDC567",
+  orange = "#F8924C",
+  coral = "#EF6F6C",
+  grey = "#D9DDE3"
+)
+
+# Consistent city colours
+city_colors <- c(
+  "Tokyo" = "#F8924C",
+  "London" = "#4F93C2",
+  "New York" = "#176D78",
+  "Cape Town" = "#EF6F6C",
+  "Sydney" = "#70B6AD"
+)
+
+# Original Part C rating colour scale
+rating_palette <- c(
+  "#2E5D87", "#4F93C2",
+  "#83C7DC", "#C9EDE8",
+  "#FFF4D9", "#FDC567",
+  "#F8924C", "#EF6F6C"
+)
+
+# Diverging colour scale
+diverging_palette <- c(
+  "#2E5D87", "#4F93C2",
+  "#83C7DC", "#EDF1F3",
+  "#FDC567", "#F8924C",
+  "#B24E31"
+)
+
+# Consistent price formatting
+format_jpy <- scales::label_number(
+  prefix = "\u00a5",
+  big.mark = ",",
+  accuracy = 1
+)
+
+# Shared ggplot2 theme
+theme_global <- function(base_size = 12) {
+
+  theme_minimal(base_size = base_size) +
+
+    theme(
+      text = element_text(
+        colour = global_colors["navy"]
+      ),
+
+      plot.title = element_text(
+        size = 17,
+        face = "bold"
+      ),
+
+      plot.subtitle = element_text(
+        size = 11,
+        colour = "#52666B"
+      ),
+
+      axis.title = element_text(
+        face = "bold"
+      ),
+
+      panel.grid.minor = element_blank(),
+
+      panel.grid.major = element_line(
+        colour = "#E9EDF2",
+        linewidth = 0.35
+      ),
+
+      legend.position = "bottom",
+
+      plot.background = element_rect(
+        fill = "white",
+        colour = NA
+      )
+    )
+}
+```
+
+```{r e1-spatial-data, include=FALSE}
+# Minimum sample size
+min_area_n <- 30L
+
+# Calculate neighbourhood-level location ratings
+e1_location <- rating_data %>%
+  dplyr::filter(
+    !is.na(area_id),
+    between(review_scores_location, 1, 5)
+  ) %>%
+  group_by(area_id) %>%
+  summarise(
+    location_n = n(),
+    median_location = median(review_scores_location),
+    .groups = "drop"
+  )
+
+# Join statistics with geographical boundaries
+e1_map_data <- global_boundaries %>%
+  left_join(e1_location, by = "area_id") %>%
+  mutate(
+    location_n = coalesce(location_n, 0L),
+    map_location = if_else(
+      location_n >= min_area_n,
+      median_location,
+      NA_real_
+    )
+  )
+```
+
+```{r e1-additional-indicators, include=FALSE}
+# 1. Median nightly price in JPY
+e1_price <- price_data %>%
+  dplyr::filter(!is.na(area_id)) %>%
+  group_by(area_id) %>%
+  summarise(
+    price_n = n(),
+    median_price = median(price_jpy),
+    .groups = "drop"
+  )
+
+# 2. Proportion of highly rated listings
+e1_high_rating <- rating_data %>%
+  dplyr::filter(!is.na(area_id)) %>%
+  group_by(area_id) %>%
+  summarise(
+    rating_n = n(),
+    high_rating_share = mean(
+      review_scores_rating >= 4.90
+    ),
+    .groups = "drop"
+  )
+
+# 3. Observed listing supply
+e1_supply <- global_data %>%
+  dplyr::filter(!is.na(area_id)) %>%
+  group_by(area_id) %>%
+  summarise(
+    listing_n = n(),
+    .groups = "drop"
+  )
+
+# 4. Paired location-value rating difference
+e1_gap <- rating_data %>%
+  dplyr::filter(
+    !is.na(area_id),
+    between(review_scores_location, 1, 5),
+    between(review_scores_value, 1, 5)
+  ) %>%
+  group_by(area_id) %>%
+  summarise(
+    gap_n = n(),
+    median_gap = median(
+      review_scores_location -
+        review_scores_value
+    ),
+    .groups = "drop"
+  )
+
+# Combine all five spatial indicators
+e1_map_data <- global_boundaries %>%
+  left_join(e1_location, by = "area_id") %>%
+  left_join(e1_price, by = "area_id") %>%
+  left_join(e1_high_rating, by = "area_id") %>%
+  left_join(e1_supply, by = "area_id") %>%
+  left_join(e1_gap, by = "area_id") %>%
+  mutate(
+    across(
+      c(location_n, price_n, rating_n,
+        listing_n, gap_n),
+      ~ coalesce(.x, 0L)
+    ),
+
+    map_location = if_else(
+      location_n >= min_area_n,
+      median_location,
+      NA_real_
+    ),
+
+    map_price = if_else(
+      price_n >= min_area_n,
+      median_price,
+      NA_real_
+    ),
+
+    map_high_share = if_else(
+      rating_n >= min_area_n,
+      high_rating_share,
+      NA_real_
+    ),
+
+    map_gap = if_else(
+      gap_n >= min_area_n,
+      median_gap,
+      NA_real_
+    )
+  )
+```
+
+```{r e1-map-palette, include=FALSE}
+location_breaks <- c(
+  -Inf, 4.5, 4.6, 4.7, 4.75,
+  4.8, 4.85, 4.9, Inf
+)
+
+pal_location <- colorBin(
+  palette = rating_palette,
+  domain = c(1, 5),
+  bins = location_breaks,
+  pretty = FALSE,
+  na.color = "#D9DDE3"
+)
+
+# Prepare neighbourhood popup
+e1_map_data$popup_info <- paste0(
+  "<b>", e1_map_data$city_name, "</b>",
+  "<br>", htmltools::htmlEscape(
+    e1_map_data$neighbourhood
+  ),
+  "<hr>",
+  "Median location rating: ",
+  ifelse(
+    is.na(e1_map_data$map_location),
+    "Insufficient data",
+    sprintf("%.2f", e1_map_data$map_location)
+  ),
+  "<br>Sample size: ",
+  e1_map_data$location_n
+)
+```
+
+```{r e1-additional-palettes, include=FALSE}
+# ============================================================
+# Custom bin-based colour mapping
+# ============================================================
+
+make_bin_palette <- function(palette, breaks) {
+
+  stopifnot(
+    length(breaks) >= 2,
+    all(diff(breaks) > 0)
+  )
+
+  colour_function <- leaflet::colorNumeric(
+    palette = palette,
+    domain = c(1, length(breaks) - 1),
+    na.color = "#D9DDE3"
+  )
+
+  force(breaks)
+
+  function(x) {
+    bins <- base::cut(
+      x,
+      breaks = breaks,
+      labels = FALSE,
+      include.lowest = TRUE,
+      right = FALSE
+    )
+
+    colour_function(bins)
+  }
+}
+
+# 1. Nightly price: warm orange
+price_palette <- c(
+  "#FFF4D9", "#FCE3AC", "#FDC567",
+  "#F5A65B", "#F8924C", "#B24E31"
+)
+
+pal_price <- make_bin_palette(
+  palette = price_palette,
+  breaks = c(
+    0, 10000, 20000, 30000,
+    50000, 75000, 100000
+  )
+)
+
+# 2. High-rating share: pooled quantile-based bins
+valid_high_share <- e1_map_data$map_high_share
+
+valid_high_share <- valid_high_share[
+  is.finite(valid_high_share)
+]
+
+stopifnot(
+  length(valid_high_share) > 0
+)
+
+high_share_breaks <- c(
+  0,
+  as.numeric(
+    stats::quantile(
+      valid_high_share,
+      probs = (1:7) / 8,
+      names = FALSE
+    )
+  ),
+  1
+)
+
+stopifnot(
+  length(high_share_breaks) == 9,
+  all(diff(high_share_breaks) > 0)
+)
+
+high_rating_palette <- c(
+  "#F1F8E9",
+  "#DCEFC0",
+  "#B3DB93",
+  "#83C77D",
+  "#4BA86A",
+  "#248653",
+  "#08603C",
+  "#003820"
+)
+
+pal_high_share <- make_bin_palette(
+  palette = high_rating_palette,
+  breaks = high_share_breaks
+)
+
+# 3. Listing supply: cool blue
+supply_palette <- c(
+  "#EDF4FA", "#D1E6F3", "#83C7DC",
+  "#4F93C2", "#3977A5", "#2E5D87"
+)
+
+pal_supply <- make_bin_palette(
+  palette = supply_palette,
+  breaks = c(
+    0, 10, 50, 100,
+    500, 1000, 5000, 12000
+  )
+)
+
+# 4. Location-value gap: diverging colours
+pal_gap <- leaflet::colorNumeric(
+  palette = diverging_palette,
+  domain = c(-0.5, 0.5),
+  na.color = "#D9DDE3"
+)
+```
+
+```{r e1-map-popup, include=FALSE}
+# Format indicators and insufficient samples
+format_indicator <- function(x, digits = 2) {
+  ifelse(
+    is.na(x),
+    "Insufficient data",
+    formatC(x, format = "f", digits = digits)
+  )
+}
+
+# Update neighbourhood popup
+e1_map_data$popup_info <- paste0(
+  "<div style='min-width:230px;color:#193447;'>",
+
+  "<b style='font-size:16px;'>",
+  e1_map_data$city_name,
+  "</b><br>",
+
+  htmltools::htmlEscape(e1_map_data$neighbourhood),
+  "<hr>",
+
+  "<b>Location rating:</b> ",
+  format_indicator(e1_map_data$map_location),
+  "<br>Sample size: ", e1_map_data$location_n,
+
+  "<br><br><b>Median nightly price:</b> ",
+  ifelse(
+    is.na(e1_map_data$map_price),
+    "Insufficient data",
+    format_jpy(e1_map_data$map_price)
+  ),
+  "<br>Sample size: ", e1_map_data$price_n,
+
+  "<br><br><b>High-rating share:</b> ",
+  ifelse(
+    is.na(e1_map_data$map_high_share),
+    "Insufficient data",
+    scales::percent(
+      e1_map_data$map_high_share,
+      accuracy = 0.1
+    )
+  ),
+  "<br>Sample size: ", e1_map_data$rating_n,
+
+  "<br><br><b>Listing supply:</b> ",
+  format(
+    e1_map_data$listing_n,
+    big.mark = ",",
+    trim = TRUE
+  ),
+
+  "<br><br><b>Location-value gap:</b> ",
+  format_indicator(e1_map_data$map_gap),
+  "<br>Sample size: ", e1_map_data$gap_n,
+
+  "</div>"
+)
+```
+
+```{r e1-correlation-data, include=FALSE}
+# Rating dimensions
+correlation_dimensions <- c(
+  "Accuracy" = "review_scores_accuracy",
+  "Value" = "review_scores_value",
+  "Cleanliness" = "review_scores_cleanliness",
+  "Communication" = "review_scores_communication",
+  "Check-in" = "review_scores_checkin",
+  "Location" = "review_scores_location"
+)
+
+# Common complete-case sample
+e1_correlation_sample <- rating_data %>%
+  dplyr::filter(
+    if_all(
+      all_of(rating_fields),
+      ~ !is.na(.x) & between(.x, 1, 5)
+    )
+  )
+
+# Calculate Spearman correlations by city
+e1_correlations <- e1_correlation_sample %>%
+  group_by(city_name) %>%
+  summarise(
+    sample_n = n(),
+    across(
+      all_of(unname(correlation_dimensions)),
+      ~ cor(
+        .x,
+        review_scores_rating,
+        method = "spearman"
+      )
+    ),
+    .groups = "drop"
+  ) %>%
+  pivot_longer(
+    cols = all_of(unname(correlation_dimensions)),
+    names_to = "dimension",
+    values_to = "rho"
+  ) %>%
+  mutate(
+    dimension_label = names(correlation_dimensions)[
+      match(
+        dimension,
+        unname(correlation_dimensions)
+      )
+    ]
+  ) %>%
+  group_by(city_name) %>%
+  mutate(
+    correlation_rank = min_rank(desc(rho))
+  ) %>%
+  ungroup()
+```
+
+```{r e2-amenity-data, include=FALSE}
+# Amenity labels
+amenity_labels <- c(
+  has_kitchen = "Kitchen",
+  has_kitchenette = "Kitchenette",
+  has_washer = "Washer"
+)
+
+min_amenity_n <- 30L
+
+# Select comparable listings
+e2_base <- price_rating_data %>%
+  dplyr::filter(
+    room_type == "Entire home/apt",
+    accommodates == 2,
+    between(review_scores_value, 1, 5),
+    !is.na(area_id),
+    area_id %in% global_boundaries$area_id
+  )
+
+# Convert amenity variables to long format
+e2_long <- e2_base %>%
+  select(
+    city_name, area_id, id,
+    price_jpy,
+    review_scores_rating,
+    review_scores_value,
+    all_of(names(amenity_labels))
+  ) %>%
+  pivot_longer(
+    cols = all_of(names(amenity_labels)),
+    names_to = "amenity",
+    values_to = "listed"
+  ) %>%
+  dplyr::filter(!is.na(listed)) %>%
+  mutate(
+    amenity = unname(amenity_labels[amenity]),
+    status = factor(
+      if_else(listed, "listed", "not_listed"),
+      levels = c("not_listed", "listed")
+    )
+  )
+
+# Calculate group statistics within neighbourhoods
+e2_group_stats <- e2_long %>%
+  group_by(city_name, area_id, amenity, status) %>%
+  summarise(
+    n = n(),
+    price = median(price_jpy),
+    overall = median(review_scores_rating),
+    value = median(review_scores_value),
+    .groups = "drop"
+  ) %>%
+  pivot_wider(
+    names_from = status,
+    values_from = c(n, price, overall, value),
+    names_glue = "{.value}_{status}",
+    names_expand = TRUE,
+    values_fill = list(n = 0L)
+  )
+
+# Retain neighbourhoods with sufficient observations
+e2_area_results <- e2_group_stats %>%
+  dplyr::filter(
+    n_listed >= min_amenity_n,
+    n_not_listed >= min_amenity_n
+  ) %>%
+  mutate(
+    overall_delta = overall_listed - overall_not_listed,
+
+    value_delta = value_listed - value_not_listed,
+
+    price_delta = (
+      price_listed / price_not_listed - 1
+    ) * 100
+  )
+
+# Summarize neighbourhood differences by city
+e2_city_results <- e2_area_results %>%
+  group_by(city_name, amenity) %>%
+  summarise(
+    area_n = n(),
+
+    listing_n = sum(n_listed + n_not_listed),
+
+    prevalence = sum(n_listed) / listing_n,
+
+    overall_delta = median(overall_delta),
+
+    value_delta = median(value_delta),
+
+    price_delta = median(price_delta),
+
+    .groups = "drop"
+  )
+
+# Check sample coverage
+e2_coverage <- e2_long %>%
+  group_by(city_name, amenity) %>%
+  summarise(
+    base_n = n(),
+    .groups = "drop"
+  ) %>%
+  left_join(
+    e2_city_results %>%
+      select(city_name, amenity, area_n, listing_n),
+    by = c("city_name", "amenity")
+  ) %>%
+  mutate(
+    area_n = coalesce(area_n, 0L),
+    listing_n = coalesce(listing_n, 0L),
+    coverage = listing_n / base_n
+  )
+```
+
+```{r e3-pricing-data, include=FALSE}
+# ============================================================
+# F3: Comparable listing groups
+# ============================================================
+
+e3_min_n <- 20L
+e3_rating_threshold <- 4.90
+
+e3_base <- price_rating_data %>%
+  dplyr::filter(
+    !is.na(area_id),
+    area_id %in% global_boundaries$area_id,
+    !is.na(room_type),
+    room_type != "",
+    !is.na(accommodates),
+    accommodates > 0
+  ) %>%
+  mutate(
+    high_rating = review_scores_rating >=
+      e3_rating_threshold
+  )
+
+# Calculate within-group price tertiles
+e3_grouped <- e3_base %>%
+  group_by(
+    city_name,
+    area_id,
+    room_type,
+    accommodates
+  ) %>%
+  mutate(
+    group_n = n(),
+
+    q33 = quantile(
+      price_jpy,
+      probs = 1 / 3,
+      names = FALSE
+    ),
+
+    q67 = quantile(
+      price_jpy,
+      probs = 2 / 3,
+      names = FALSE
+    ),
+
+    price_group = case_when(
+      q33 >= q67 ~ NA_character_,
+      price_jpy <= q33 ~ "Lower",
+      price_jpy >= q67 ~ "Upper",
+      TRUE ~ "Middle"
+    )
+  ) %>%
+  ungroup()
+
+# ============================================================
+# Compare high-rating shares
+# ============================================================
+
+e3_group_results <- e3_grouped %>%
+  group_by(
+    city_name,
+    area_id,
+    room_type,
+    accommodates
+  ) %>%
+  summarise(
+    group_n = first(group_n),
+
+    n_lower = sum(
+      price_group == "Lower",
+      na.rm = TRUE
+    ),
+
+    n_upper = sum(
+      price_group == "Upper",
+      na.rm = TRUE
+    ),
+
+    lower_price = first(q33),
+    upper_price = first(q67),
+
+    lower_high_share = if (n_lower > 0) {
+      mean(
+        high_rating[
+          which(price_group == "Lower")
+        ]
+      )
+    } else {
+      NA_real_
+    },
+
+    upper_high_share = if (n_upper > 0) {
+      mean(
+        high_rating[
+          which(price_group == "Upper")
+        ]
+      )
+    } else {
+      NA_real_
+    },
+
+    .groups = "drop"
+  ) %>%
+  dplyr::filter(
+    n_lower >= e3_min_n,
+    n_upper >= e3_min_n
+  ) %>%
+  mutate(
+    rating_share_delta =
+      (lower_high_share - upper_high_share) * 100
+  )
+
+# ============================================================
+# City-level summary
+# ============================================================
+
+e3_city_summary <- e3_group_results %>%
+  group_by(city_name) %>%
+  summarise(
+    comparable_groups = n(),
+
+    median_delta = median(rating_share_delta),
+
+    q1_delta = quantile(
+      rating_share_delta, 0.25,
+      names = FALSE
+    ),
+
+    q3_delta = quantile(
+      rating_share_delta, 0.75,
+      names = FALSE
+    ),
+
+    positive_share = mean(
+      rating_share_delta > 0
+    ),
+
+    eligible_listings = sum(group_n),
+
+    compared_listings = sum(
+      n_lower + n_upper
+    ),
+
+    .groups = "drop"
+  )
+
+# ============================================================
+# Sample coverage
+# ============================================================
+
+e3_coverage <- e3_base %>%
+  count(city_name, name = "base_n") %>%
+  left_join(
+    e3_city_summary,
+    by = "city_name"
+  ) %>%
+  mutate(
+    comparable_groups = coalesce(
+      comparable_groups, 0L
+    ),
+
+    eligible_listings = coalesce(
+      eligible_listings, 0L
+    ),
+
+    compared_listings = coalesce(
+      compared_listings, 0L
+    ),
+
+    coverage = eligible_listings / base_n,
+
+    comparison_coverage =
+      compared_listings / base_n
+  )
+```
+
+```{r e3-ecdf-data, include=FALSE}
+# ============================================================
+# F3.2: Local pricing reference data
+# ============================================================
+
+# Extract neighbourhood names
+e3_area_names <- global_boundaries %>%
+  sf::st_drop_geometry() %>%
+  dplyr::select(area_id, neighbourhood) %>%
+  distinct(area_id, .keep_all = TRUE)
+
+# Minimum sample requirements
+e3_ecdf_min_n <- 20L
+e3_ecdf_min_high <- 20L
+
+# Prepare comparable listing groups
+e3_ecdf_data <- e3_base %>%
+  dplyr::select(
+    city_name,
+    area_id,
+    room_type,
+    accommodates,
+    price_jpy,
+    high_rating
+  ) %>%
+  left_join(
+    e3_area_names,
+    by = "area_id"
+  ) %>%
+  group_by(
+    city_name,
+    area_id,
+    neighbourhood,
+    room_type,
+    accommodates
+  ) %>%
+  summarise(
+    n_all = n(),
+
+    n_high = sum(high_rating),
+
+    prices_all = list(
+      sort(price_jpy)
+    ),
+
+    prices_high = list(
+      sort(price_jpy[high_rating])
+    ),
+
+    .groups = "drop"
+  ) %>%
+  dplyr::filter(
+    n_all >= e3_ecdf_min_n
+  ) %>%
+  arrange(
+    city_name,
+    neighbourhood,
+    room_type,
+    accommodates
+  )
+
+# Convert data into browser-readable records
+e3_ecdf_records <- lapply(
+  seq_len(nrow(e3_ecdf_data)),
+  function(i) {
+
+    d <- e3_ecdf_data[i, ]
+
+    list(
+      city = as.character(d$city_name),
+
+      area = as.character(d$area_id),
+
+      neighbourhood = as.character(d$neighbourhood),
+
+      room = as.character(d$room_type),
+
+      capacity = as.integer(d$accommodates),
+
+      n_all = d$n_all,
+
+      n_high = d$n_high,
+
+      all = d$prices_all[[1]],
+
+      high = if (
+        d$n_high >= e3_ecdf_min_high
+      ) {
+        d$prices_high[[1]]
+      } else {
+        numeric(0)
+      }
+    )
+  }
+)
+
+stopifnot(length(e3_ecdf_records) > 0)
+
+# Summarize available pricing profiles
+e3_ecdf_summary <- e3_ecdf_data %>%
+  group_by(city_name) %>%
+  summarise(
+    available_profiles = n(),
+
+    high_rating_profiles = sum(
+      n_high >= e3_ecdf_min_high
+    ),
+
+    listings = sum(n_all),
+
+    .groups = "drop"
+  ) %>%
+  mutate(
+    profile_coverage =
+      high_rating_profiles / available_profiles
+  )
+```
+
+# Yingyao LI2430024140 {#harper-lee}
+
+## Row {#variable-overview}
+
+###
+
+```{r market-variables}
+valueBox("Market Variables", caption = htmltools::HTML("City · Neighbourhood"), color = "primary")
+```
+
+###
+
+```{r property-variables}
+valueBox("Property Variables", caption = htmltools::HTML("Room Type · Guest Capacity<br>Kitchen · Kitchenette · Washer"), color = "primary")
+```
+
+###
+
+```{r pricing-variables}
+valueBox("Pricing Variables", caption = htmltools::HTML("Nightly Price (JPY)<br>Price Tertile · Price Decile"), color = "primary")
+```
+
+###
+
+```{r review-variables}
+valueBox("Review Variables", caption = htmltools::HTML("Overall Rating · Six Rating Dimensions<br>High-rating Share"), color = "primary")
+```
+
+## Row {#rating-and-amenities data-height="540"}
+
+### F1.2 — Correlation Heatmap {#correlation-heatmap}
+
+```{r e1-correlation-heatmap}
+# Fixed dimension order
+dimension_order <- names(correlation_dimensions)
+
+# Prepare correlation matrix
+heatmap_wide <- e1_correlations %>%
+  select(dimension_label, city_name, rho) %>%
+  pivot_wider(
+    names_from = city_name,
+    values_from = rho
+  )
+
+heatmap_wide <- heatmap_wide[
+  match(dimension_order, heatmap_wide$dimension_label),
+]
+
+heatmap_matrix <- as.matrix(
+  heatmap_wide[, city_order]
+)
+
+rownames(heatmap_matrix) <- dimension_order
+
+# Prepare interactive hover information
+hover_matrix <- matrix(
+  "",
+  nrow = length(dimension_order),
+  ncol = length(city_order)
+)
+
+for (i in seq_along(dimension_order)) {
+  for (j in seq_along(city_order)) {
+
+    info <- e1_correlations %>%
+      dplyr::filter(
+        dimension_label == dimension_order[i],
+        city_name == city_order[j]
+      )
+
+    hover_matrix[i, j] <- paste0(
+      "<b>", city_order[j], "</b>",
+      "<br>Rating dimension: ", dimension_order[i],
+      "<br>Spearman correlation: ",
+      sprintf("%.3f", info$rho),
+      "<br>Rank: ", info$correlation_rank, " / 6",
+      "<br>Sample size: ",
+      format(info$sample_n, big.mark = ",")
+    )
+  }
+}
+
+# Sequential colour scale
+heatmap_colors <- list(
+  list(0.00, "#FFF4D9"),
+  list(0.18, "#F7DFA8"),
+  list(0.36, "#CBEFE7"),
+  list(0.55, "#8ED8DD"),
+  list(0.75, "#52A7D8"),
+  list(1.00, "#0E7490")
+)
+
+# Shared display range
+heatmap_min <- min(0.4, heatmap_matrix, na.rm = TRUE)
+heatmap_max <- max(0.9, heatmap_matrix, na.rm = TRUE)
+
+# Create interactive heatmap
+e1_heatmap <- plot_ly(
+  x = city_order,
+  y = dimension_order,
+  z = heatmap_matrix,
+  type = "heatmap",
+
+  colorscale = heatmap_colors,
+  zmin = heatmap_min,
+  zmax = heatmap_max,
+
+  text = hover_matrix,
+  hoverinfo = "text",
+
+  xgap = 4,
+  ygap = 4,
+
+  colorbar = list(
+    title = "Spearman<br>correlation",
+    thickness = 16,
+    tickformat = ".2f"
+  )
+)
+
+# Add numerical labels
+for (i in seq_along(dimension_order)) {
+  for (j in seq_along(city_order)) {
+
+    rho_value <- heatmap_matrix[i, j]
+
+    e1_heatmap <- e1_heatmap %>%
+      add_annotations(
+        x = city_order[j],
+        y = dimension_order[i],
+        text = sprintf("%.3f", rho_value),
+        showarrow = FALSE,
+
+        font = list(
+          size = 15,
+          color = ifelse(
+            rho_value >= 0.80,
+            "#FFFFFF",
+            "#193447"
+          )
+        )
+      )
+  }
+}
+
+# Layout and Tokyo reference highlight
+e1_heatmap <- e1_heatmap %>%
+  plotly::layout(
+
+    xaxis = list(
+      title = "",
+      side = "top",
+      categoryorder = "array",
+      categoryarray = city_order,
+      fixedrange = TRUE
+    ),
+
+    yaxis = list(
+      title = "",
+      autorange = "reversed",
+      categoryorder = "array",
+      categoryarray = dimension_order,
+      fixedrange = TRUE
+    ),
+
+    shapes = list(
+      list(
+        type = "rect",
+        xref = "x",
+        yref = "paper",
+        x0 = -0.49,
+        x1 = 0.49,
+        y0 = 0,
+        y1 = 1,
+        line = list(
+          color = "#F8924C",
+          width = 3
+        )
+      )
+    ),
+
+    font = list(
+      family = "Arial",
+      color = "#193447"
+    ),
+
+    paper_bgcolor = "white",
+    plot_bgcolor = "white",
+
+    margin = list(
+      t = 58,
+      l = 125,
+      r = 90,
+      b = 35
+    ),
+
+    hoverlabel = list(
+      bgcolor = "#193447",
+      font = list(color = "white")
+    )
+  ) %>%
+  config(
+    displaylogo = FALSE,
+    responsive = TRUE
+  )
+
+e1_heatmap
+```
+
+### F2.1 — Animated Amenity Bubble Chart {#amenity-bubble}
+
+```{r e2-quadrant-bubble}
+# Consistent amenity colours
+amenity_colors <- c(
+  "Kitchen" = "#F8924C",
+  "Kitchenette" = "#70B6AD",
+  "Washer" = "#4F93C2"
+)
+
+# Retain all city-amenity combinations,
+# including combinations with insufficient data
+e2_plot_data <- e2_coverage %>%
+  left_join(
+    e2_city_results %>%
+      select(
+        city_name, amenity, prevalence,
+        overall_delta, value_delta, price_delta
+      ),
+    by = c("city_name", "amenity")
+  ) %>%
+  mutate(
+    city_name = factor(
+      city_name,
+      levels = city_order
+    ),
+
+    amenity = factor(
+      amenity,
+      levels = names(amenity_colors)
+    ),
+
+    amenity_color = unname(
+      amenity_colors[as.character(amenity)]
+    ),
+
+    point_label = if_else(
+      area_n > 0,
+      as.character(amenity),
+      ""
+    ),
+
+    label_position = case_when(
+      amenity == "Kitchen" ~ "bottom left",
+      amenity == "Kitchenette" ~ "top left",
+      TRUE ~ "top right"
+    ),
+
+    hover_info = paste0(
+      "<b>", city_name, " | ", amenity, "</b>",
+      "<br>Price difference: ",
+      sprintf("%+.2f%%", price_delta),
+      "<br>Overall rating difference: ",
+      sprintf("%+.3f", overall_delta),
+      "<br>Value rating difference: ",
+      sprintf("%+.3f", value_delta),
+      "<br>Amenity prevalence: ",
+      scales::percent(prevalence, accuracy = 0.1),
+      "<br>Eligible neighbourhoods: ", area_n,
+      "<br>Eligible listings: ", listing_n,
+      "<br>Sample coverage: ",
+      scales::percent(coverage, accuracy = 0.1)
+    )
+  ) %>%
+  arrange(city_name, amenity)
+
+# Shared bubble area scale
+bubble_sizeref <- 2 * max(e2_plot_data$area_n) / 48^2
+
+# Create animated quadrant bubble chart
+e2_bubble <- plot_ly(
+  data = e2_plot_data,
+
+  x = ~price_delta,
+  y = ~overall_delta,
+
+  frame = ~city_name,
+  ids = ~amenity,
+
+  type = "scatter",
+  mode = "markers+text",
+
+  text = ~point_label,
+  textposition = ~label_position,
+
+  hovertext = ~hover_info,
+  hoverinfo = "text",
+
+  marker = list(
+    color = ~amenity_color,
+    size = ~area_n,
+    sizemode = "area",
+    sizeref = bubble_sizeref,
+    opacity = 0.88,
+    line = list(
+      color = "white",
+      width = 1.5
+    )
+  ),
+
+  textfont = list(
+    size = 12,
+    color = "#193447"
+  ),
+
+  showlegend = FALSE
+)
+
+# Quadrant background colours
+quadrants <- list(
+  list(
+    type = "rect",
+    x0 = -30, x1 = 0,
+    y0 = 0, y1 = 0.22,
+    fillcolor = "#C9EDE8",
+    opacity = 0.40,
+    line = list(width = 0),
+    layer = "below"
+  ),
+
+  list(
+    type = "rect",
+    x0 = 0, x1 = 40,
+    y0 = 0, y1 = 0.22,
+    fillcolor = "#FFF4D9",
+    opacity = 0.65,
+    line = list(width = 0),
+    layer = "below"
+  ),
+
+  list(
+    type = "rect",
+    x0 = -30, x1 = 0,
+    y0 = -0.26, y1 = 0,
+    fillcolor = "#DCE3E2",
+    opacity = 0.25,
+    line = list(width = 0),
+    layer = "below"
+  ),
+
+  list(
+    type = "rect",
+    x0 = 0, x1 = 40,
+    y0 = -0.26, y1 = 0,
+    fillcolor = "#EF6F6C",
+    opacity = 0.10,
+    line = list(width = 0),
+    layer = "below"
+  )
+)
+
+# Layout
+e2_bubble <- e2_bubble %>%
+  plotly::layout(
+
+    xaxis = list(
+      title = "Relative Price Difference (%)",
+      range = c(-30, 40),
+      ticksuffix = "%",
+      zeroline = TRUE,
+      zerolinecolor = "#52666B",
+      zerolinewidth = 1.5,
+      gridcolor = "#E9EDF2",
+      fixedrange = TRUE
+    ),
+
+    yaxis = list(
+      title = "Overall Rating Difference",
+      range = c(-0.26, 0.22),
+      tickformat = ".2f",
+      zeroline = TRUE,
+      zerolinecolor = "#52666B",
+      zerolinewidth = 1.5,
+      gridcolor = "#E9EDF2",
+      fixedrange = TRUE
+    ),
+
+    shapes = quadrants,
+
+    font = list(
+      family = "Arial",
+      color = "#193447"
+    ),
+
+    paper_bgcolor = "white",
+    plot_bgcolor = "white",
+
+    margin = list(
+      t = 45,
+      b = 130,
+      l = 85,
+      r = 40
+    ),
+
+    hoverlabel = list(
+      bgcolor = "#193447",
+      font = list(color = "white")
+    )
+  ) %>%
+
+  animation_opts(
+    frame = 1200,
+    transition = 300,
+    redraw = TRUE
+  ) %>%
+
+  animation_slider(
+    currentvalue = list(
+      prefix = "City: ",
+      font = list(
+        size = 14,
+        color = "#193447"
+      )
+    )
+  ) %>%
+
+  animation_button(
+    x = 0,
+    xanchor = "left",
+    y = -0.20,
+    yanchor = "top"
+  ) %>%
+
+  config(
+    displaylogo = FALSE,
+    responsive = TRUE
+  )
+
+e2_bubble
+```
+
+## Row {#amenities-and-pricing data-height="625"}
+
+### F2.2 — Parallel Coordinates {#parallel-coordinates}
+
+```{r e2-parallel-coordinates}
+# ============================================================
+# Prepare parallel coordinates data
+# ============================================================
+
+e2_parallel_data <- e2_city_results %>%
+  mutate(
+    prevalence_pct = prevalence * 100,
+    city_index = match(
+      as.character(city_name),
+      city_order
+    )
+  ) %>%
+  arrange(city_index)
+
+amenity_order <- c(
+  "Kitchen", "Kitchenette", "Washer"
+)
+
+# ============================================================
+# Enhanced city colours
+# ============================================================
+
+parallel_city_colors <- c(
+  "Tokyo" = "#F28E2B",
+  "London" = "#3478C5",
+  "New York" = "#008FA3",
+  "Cape Town" = "#E15759",
+  "Sydney" = "#59A14F"
+)
+
+# Discrete colour scale
+parallel_colorscale <- list()
+
+for (i in seq_along(city_order)) {
+
+  current_color <- unname(
+    parallel_city_colors[city_order[i]]
+  )
+
+  parallel_colorscale <- c(
+    parallel_colorscale,
+    list(
+      list(
+        (i - 1) / length(city_order),
+        current_color
+      ),
+      list(
+        i / length(city_order),
+        current_color
+      )
+    )
+  )
+}
+
+# ============================================================
+# Create parallel coordinates chart
+# ============================================================
+
+e2_parallel <- plot_ly()
+
+for (i in seq_along(amenity_order)) {
+
+  current_amenity <- amenity_order[i]
+
+  current_data <- e2_parallel_data %>%
+    dplyr::filter(
+      amenity == current_amenity
+    )
+
+  e2_parallel <- e2_parallel %>%
+    add_trace(
+      type = "parcoords",
+      name = current_amenity,
+      inherit = FALSE,
+      visible = (i == 1),
+
+      line = list(
+        color = current_data$city_index,
+        colorscale = parallel_colorscale,
+        cmin = 0.5,
+        cmax = length(city_order) + 0.5,
+        showscale = TRUE,
+
+        colorbar = list(
+          title = list(text = "City"),
+          tickmode = "array",
+          tickvals = seq_along(city_order),
+          ticktext = city_order,
+          thickness = 18,
+          len = 0.72,
+          x = 1.04,
+          y = 0.5,
+          outlinewidth = 0
+        )
+      ),
+
+      dimensions = list(
+
+        # Amenity prevalence
+        list(
+          label = "Prevalence",
+          values = current_data$prevalence_pct,
+          range = c(0, 100),
+          tickvals = seq(0, 100, 25),
+          ticktext = paste0(
+            seq(0, 100, 25), "%"
+          )
+        ),
+
+        # Overall rating difference
+        list(
+          label = "Overall Rating Δ",
+          values = current_data$overall_delta,
+          range = c(-0.25, 0.25),
+          tickvals = c(
+            -0.2, -0.1, 0, 0.1, 0.2
+          ),
+          tickformat = ".2f"
+        ),
+
+        # Value rating difference
+        list(
+          label = "Value Rating Δ",
+          values = current_data$value_delta,
+          range = c(-0.25, 0.25),
+          tickvals = c(
+            -0.2, -0.1, 0, 0.1, 0.2
+          ),
+          tickformat = ".2f"
+        ),
+
+        # Relative price difference
+        list(
+          label = "Relative Price Δ",
+          values = current_data$price_delta,
+          range = c(-40, 40),
+          tickvals = seq(-40, 40, 20),
+          ticktext = paste0(
+            seq(-40, 40, 20), "%"
+          )
+        )
+      ),
+
+      labelfont = list(
+        size = 13,
+        color = "#193447"
+      ),
+
+      tickfont = list(
+        size = 11,
+        color = "#52666B"
+      )
+    )
+}
+
+# ============================================================
+# Interactive amenity selector
+# ============================================================
+
+amenity_buttons <- lapply(
+  seq_along(amenity_order),
+  function(i) {
+    list(
+      label = amenity_order[i],
+      method = "restyle",
+      args = list(
+        "visible",
+        seq_along(amenity_order) == i
+      )
+    )
+  }
+)
+
+# ============================================================
+# Final chart layout
+# ============================================================
+
+e2_parallel <- e2_parallel %>%
+  plotly::layout(
+
+    # Title and subtitle
+
+    # Amenity dropdown menu
+    updatemenus = list(
+      list(
+        type = "dropdown",
+        buttons = amenity_buttons,
+        active = 0,
+        direction = "down",
+
+        x = 1,
+        y = 1.16,
+
+        xanchor = "right",
+        yanchor = "top",
+
+        bgcolor = "#F4F7F9",
+        bordercolor = "#D9DDE3",
+        borderwidth = 1,
+
+        font = list(
+          size = 13,
+          color = "#193447"
+        )
+      )
+    ),
+
+    font = list(
+      family = "Arial",
+      color = "#193447"
+    ),
+
+    paper_bgcolor = "white",
+    plot_bgcolor = "white",
+
+    autosize = TRUE,
+
+    margin = list(
+      t = 135,
+      b = 55,
+      l = 70,
+      r = 145
+    )
+
+  ) %>%
+
+  config(
+    displaylogo = FALSE,
+    displayModeBar = FALSE,
+    responsive = TRUE
+  )
+
+e2_parallel
+```
+
+### F3.1 — Competitive Pricing Boxplot {#pricing-boxplot}
+
+```{r e3-pricing-boxplot}
+# ============================================================
+# Prepare visualization data
+# ============================================================
+
+# Extract neighbourhood names
+e3_area_names <- global_boundaries %>%
+  sf::st_drop_geometry() %>%
+  select(area_id, neighbourhood) %>%
+  distinct(area_id, .keep_all = TRUE)
+
+e3_plot_data <- e3_group_results %>%
+  left_join(
+    e3_area_names,
+    by = "area_id"
+  ) %>%
+  mutate(
+    city_index = match(
+      as.character(city_name),
+      city_order
+    )
+  )
+
+# Reproducible horizontal jitter
+set.seed(2026)
+
+e3_plot_data <- e3_plot_data %>%
+  mutate(
+    jitter_x = city_index +
+      runif(n(), -0.20, 0.20),
+
+    hover_info = paste0(
+      "<b>", city_name, " | ",
+      neighbourhood, "</b>",
+
+      "<br>Room type: ", room_type,
+      "<br>Guest capacity: ", accommodates,
+      "<br>Total group size: ", group_n,
+
+      "<br><br><b>Lower-price group</b>",
+      "<br>Price threshold: ",
+      format_jpy(lower_price),
+      "<br>Listings: ", n_lower,
+      "<br>High-rating share: ",
+      scales::percent(
+        lower_high_share, accuracy = 0.1
+      ),
+
+      "<br><br><b>Upper-price group</b>",
+      "<br>Price threshold: ",
+      format_jpy(upper_price),
+      "<br>Listings: ", n_upper,
+      "<br>High-rating share: ",
+      scales::percent(
+        upper_high_share, accuracy = 0.1
+      ),
+
+      "<br><br><b>Difference: ",
+      sprintf(
+        "%+.2f pp",
+        rating_share_delta
+      ),
+      "</b>"
+    )
+  )
+
+# ============================================================
+# City labels and plotting range
+# ============================================================
+
+e3_axis_data <- tibble(
+  city_name = city_order
+) %>%
+  left_join(
+    e3_city_summary %>%
+      mutate(
+        city_name = as.character(city_name)
+      ),
+    by = "city_name"
+  ) %>%
+  mutate(
+    comparable_groups = coalesce(
+      comparable_groups, 0L
+    ),
+
+    axis_label = paste0(
+      city_name,
+      "<br><sup>n = ",
+      comparable_groups,
+      " groups</sup>"
+    )
+  )
+
+# Data-driven y-axis limits
+e3_ymin <- min(
+  -10,
+  floor(
+    min(
+      e3_plot_data$rating_share_delta,
+      na.rm = TRUE
+    ) / 10
+  ) * 10 - 5
+)
+
+e3_ymax <- max(
+  10,
+  ceiling(
+    max(
+      e3_plot_data$rating_share_delta,
+      na.rm = TRUE
+    ) / 10
+  ) * 10 + 5
+)
+
+# ============================================================
+# Create interactive boxplot
+# ============================================================
+
+e3_boxplot <- plot_ly()
+
+for (i in seq_along(city_order)) {
+
+  current_city <- city_order[i]
+
+  current_data <- e3_plot_data %>%
+    dplyr::filter(
+      city_name == current_city
+    )
+
+  if (nrow(current_data) == 0) {
+    next
+  }
+
+  current_color <- unname(
+    city_colors[current_city]
+  )
+
+  # Boxplot
+  e3_boxplot <- e3_boxplot %>%
+    add_trace(
+      type = "box",
+
+      x = rep(i, nrow(current_data)),
+      y = current_data$rating_share_delta,
+
+      name = current_city,
+      legendgroup = current_city,
+
+      boxpoints = FALSE,
+      width = 0.40,
+      quartilemethod = "linear",
+
+      fillcolor = scales::alpha(
+        current_color, 0.28
+      ),
+
+      line = list(
+        color = current_color,
+        width = 2
+      ),
+
+      showlegend = FALSE
+    )
+
+  # Jittered points
+  e3_boxplot <- e3_boxplot %>%
+    add_trace(
+      type = "scatter",
+      mode = "markers",
+
+      x = current_data$jitter_x,
+      y = current_data$rating_share_delta,
+
+      name = current_city,
+      legendgroup = current_city,
+
+      hovertext = current_data$hover_info,
+      hoverinfo = "text",
+
+      marker = list(
+        color = current_color,
+        size = 7,
+        opacity = 0.65,
+
+        line = list(
+          color = "white",
+          width = 0.6
+        )
+      ),
+
+      showlegend = FALSE
+    )
+}
+
+# ============================================================
+# Background regions
+# ============================================================
+
+e3_regions <- list(
+
+  # Positive differences
+  list(
+    type = "rect",
+
+    xref = "paper",
+    x0 = 0,
+    x1 = 1,
+
+    yref = "y",
+    y0 = 0,
+    y1 = e3_ymax,
+
+    fillcolor = "#C9EDE8",
+    opacity = 0.22,
+    line = list(width = 0),
+    layer = "below"
+  ),
+
+  # Negative differences
+  list(
+    type = "rect",
+
+    xref = "paper",
+    x0 = 0,
+    x1 = 1,
+
+    yref = "y",
+    y0 = e3_ymin,
+    y1 = 0,
+
+    fillcolor = "#FCE3E0",
+    opacity = 0.20,
+    line = list(width = 0),
+    layer = "below"
+  ),
+
+  # Zero reference line
+  list(
+    type = "line",
+
+    xref = "paper",
+    x0 = 0,
+    x1 = 1,
+
+    yref = "y",
+    y0 = 0,
+    y1 = 0,
+
+    line = list(
+      color = "#52666B",
+      width = 1.5,
+      dash = "dash"
+    )
+  )
+)
+
+# ============================================================
+# Final chart layout
+# ============================================================
+
+e3_boxplot <- e3_boxplot %>%
+  plotly::layout(
+
+
+    xaxis = list(
+      title = "",
+      type = "linear",
+
+      tickmode = "array",
+      tickvals = seq_along(city_order),
+      ticktext = e3_axis_data$axis_label,
+
+      range = c(
+        0.5,
+        length(city_order) + 0.5
+      ),
+
+      showgrid = FALSE,
+      zeroline = FALSE,
+      fixedrange = TRUE
+    ),
+
+    yaxis = list(
+      title = "High-rating Share Difference (pp)",
+
+      range = c(
+        e3_ymin,
+        e3_ymax
+      ),
+
+      gridcolor = "#E3E9ED",
+      zeroline = FALSE,
+      fixedrange = TRUE
+    ),
+
+    shapes = e3_regions,
+
+    annotations = list(
+
+      list(
+        xref = "paper",
+        yref = "paper",
+
+        x = 0.99,
+        y = 0.98,
+
+        text = "Lower-price rating advantage",
+
+        showarrow = FALSE,
+        xanchor = "right",
+        yanchor = "top",
+
+        font = list(
+          size = 11,
+          color = "#378C82"
+        )
+      ),
+
+      list(
+        xref = "paper",
+        yref = "paper",
+
+        x = 0.99,
+        y = 0.02,
+
+        text = "Higher-price rating advantage",
+
+        showarrow = FALSE,
+        xanchor = "right",
+        yanchor = "bottom",
+
+        font = list(
+          size = 11,
+          color = "#C46A66"
+        )
+      )
+    ),
+
+    font = list(
+      family = "Arial",
+      color = "#193447",
+      size = 12
+    ),
+
+    hoverlabel = list(
+      bgcolor = "#193447",
+      font = list(
+        color = "white",
+        size = 12
+      ),
+      align = "left"
+    ),
+
+    paper_bgcolor = "white",
+    plot_bgcolor = "white",
+
+    autosize = TRUE,
+
+    margin = list(
+      t = 55,
+      b = 85,
+      l = 85,
+      r = 30
+    )
+
+  ) %>%
+  config(
+    displaylogo = FALSE,
+    displayModeBar = FALSE,
+    responsive = TRUE
+  )
+
+e3_boxplot
+```
+
+## Row {#local-pricing}
+
+### F3.2 — Interactive Local Pricing Explorer {#local-pricing-explorer}
+
+```{r e3-pricing-explorer}
+# ============================================================
+# Create initial Plotly widget
+# ============================================================
+
+e3_explorer <- plot_ly(
+  x = c(0, 1),
+  y = c(0, 1),
+  type = "scatter",
+  mode = "lines",
+  height = 480
+) %>%
+  plotly::layout(
+    paper_bgcolor = "white",
+    plot_bgcolor = "white"
+  ) %>%
+  config(
+    displaylogo = FALSE,
+    displayModeBar = FALSE,
+    responsive = TRUE
+  )
+
+# ============================================================
+# Browser-side interactive pricing explorer
+# ============================================================
+
+e3_explorer <- htmlwidgets::onRender(
+
+  e3_explorer,
+
+  r"(
+function(el, x, data) {
+
+  const groups = data.groups;
+  const cities = data.cities;
+
+  const blue = '#4F93C2';
+  const orange = '#F8924C';
+  const dark = '#193447';
+
+  // ========================================================
+  // Formatting helpers
+  // ========================================================
+
+  const yen = v =>
+    Number.isFinite(v)
+      ? '¥' + Math.round(v).toLocaleString('en-US')
+      : 'N/A';
+
+  const pct = v =>
+    Number.isFinite(v)
+      ? (v * 100).toFixed(1) + '%'
+      : 'N/A';
+
+  function quantile(values, p) {
+
+    if (!values.length) return NaN;
+
+    const h = (values.length - 1) * p;
+    const lo = Math.floor(h);
+    const hi = Math.ceil(h);
+
+    return values[lo] +
+      (values[hi] - values[lo]) * (h - lo);
+  }
+
+  function percentile(values, price) {
+
+    if (!values.length) return NaN;
+
+    return values.filter(v => v <= price).length /
+      values.length;
+  }
+
+  function asArray(v) {
+    if (v == null) return [];
+    return Array.isArray(v) ? v : [v];
+  }
+
+  // ========================================================
+  // Build independent control panel
+  // ========================================================
+
+  const panel = document.createElement('div');
+
+  panel.style.cssText = [
+    'font-family:Arial,sans-serif',
+    'color:' + dark,
+    'border:1px solid #D9E1E7',
+    'border-radius:2px',
+    'padding:20px',
+    'margin-bottom:12px',
+    'background:#FFFFFF',
+    'box-sizing:border-box'
+  ].join(';');
+
+  panel.innerHTML = `
+    <div style="display:grid;
+                grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+                gap:15px;">
+
+      <label>City
+        <select data-field="city"></select>
+      </label>
+
+      <label>Neighbourhood
+        <select data-field="area"></select>
+      </label>
+
+      <label>Room Type
+        <select data-field="room"></select>
+      </label>
+
+      <label>Guest Capacity
+        <select data-field="capacity"></select>
+      </label>
+
+    </div>
+
+    <div data-field="sample"
+         style="margin:15px 0;
+                font-size:13px;
+                color:#647781;">
+    </div>
+
+    <hr style="border:0;border-top:1px solid #E3E9ED;">
+
+    <div style="font-weight:600;margin:15px 0 10px;">
+      Highly Rated Listings — Reference Prices
+    </div>
+
+    <div style="display:grid;
+                grid-template-columns:repeat(3,minmax(0,1fr));
+                gap:10px;">
+
+      <div class="price-card">
+        <div class="small-label">25th Percentile</div>
+        <div class="price-value" data-field="q25">—</div>
+      </div>
+
+      <div class="price-card" style="background:#FFF4E7;">
+        <div class="small-label">Median Price</div>
+        <div class="price-value" data-field="q50">—</div>
+      </div>
+
+      <div class="price-card">
+        <div class="small-label">75th Percentile</div>
+        <div class="price-value" data-field="q75">—</div>
+      </div>
+
+    </div>
+
+    <hr style="border:0;border-top:1px solid #E3E9ED;
+               margin:20px 0;">
+
+    <div style="font-weight:600;margin-bottom:10px;">
+      Proposed Nightly Price (JPY)
+    </div>
+
+    <input data-field="priceInput"
+           type="number"
+           min="1"
+           step="1"
+           style="width:150px;padding:8px;
+                  border:1px solid #D9DDE3;
+                  border-radius:2px;">
+
+    <input data-field="priceSlider"
+           type="range"
+           style="display:block;width:100%;
+                  margin:15px 0;accent-color:#F8924C;">
+
+    <div style="display:grid;
+                grid-template-columns:repeat(2,minmax(0,1fr));
+                gap:12px;">
+
+      <div class="price-card">
+        <div class="small-label">
+          All eligible listings at or below this price
+        </div>
+        <div class="price-value"
+             style="color:#3478A8;"
+             data-field="pctAll">—</div>
+      </div>
+
+      <div class="price-card">
+        <div class="small-label">
+          Highly rated listings at or below this price
+        </div>
+        <div class="price-value"
+             style="color:#D77E2C;"
+             data-field="pctHigh">—</div>
+      </div>
+
+    </div>
+
+    <div data-field="interpretation"
+         style="margin-top:15px;
+                padding:12px;
+                border-radius:2px;
+                background:#F4F7F9;
+                font-size:13px;
+                line-height:1.6;">
+    </div>
+
+    <label style="display:flex;align-items:center;
+                  gap:6px;margin-top:15px;font-size:12px;">
+      <input data-field="fullRange" type="checkbox">
+      Show full market price range
+    </label>
+  `;
+
+  // Style form controls
+  panel.querySelectorAll('select').forEach(s => {
+    s.style.cssText = [
+      'display:block',
+      'width:100%',
+      'padding:9px',
+      'margin-top:5px',
+      'border:1px solid #D9DDE3',
+      'border-radius:2px',
+      'background:#FFFFFF',
+      'font-size:13px',
+      'color:' + dark
+    ].join(';');
+  });
+
+  panel.querySelectorAll('.price-card').forEach(c => {
+    c.style.cssText += [
+      ';padding:12px',
+      'border-radius:2px',
+      'border:1px solid #E3E9ED',
+      'min-width:0',
+      'box-sizing:border-box'
+    ].join(';');
+  });
+
+  panel.querySelectorAll('.small-label').forEach(c => {
+    c.style.cssText =
+      'font-size:12px;color:#647781;line-height:1.4;';
+  });
+
+  panel.querySelectorAll('.price-value').forEach(c => {
+    c.style.cssText +=
+      ';font-size:22px;font-weight:700;margin-top:7px;';
+  });
+
+  // Prevent duplicate panels
+  if (el._pricingPanel) {
+    el._pricingPanel.remove();
+  }
+
+  el._pricingPanel = panel;
+
+  el.parentNode.insertBefore(panel, el);
+
+  const field = name =>
+    panel.querySelector('[data-field="' + name + '"]');
+
+  const citySelect = field('city');
+  const areaSelect = field('area');
+  const roomSelect = field('room');
+  const capacitySelect = field('capacity');
+
+  const slider = field('priceSlider');
+  const input = field('priceInput');
+
+  let current = null;
+
+  // ========================================================
+  // Cascading property filters
+  // ========================================================
+
+  function fillSelect(select, options, preferred) {
+
+    const previous = select.value;
+
+    select.innerHTML = '';
+
+    options.forEach(item => {
+      const option = document.createElement('option');
+      option.value = String(item.value);
+      option.textContent = item.label;
+      select.appendChild(option);
+    });
+
+    const values = options.map(o => String(o.value));
+
+    if (values.includes(previous)) {
+      select.value = previous;
+    } else if (values.includes(String(preferred))) {
+      select.value = String(preferred);
+    }
+  }
+
+  function updateFilters() {
+
+    const cityGroups = groups.filter(
+      g => g.city === citySelect.value
+    );
+
+    const areaMap = new Map();
+
+    cityGroups.forEach(g => {
+      areaMap.set(g.area, g.neighbourhood);
+    });
+
+    const areaOptions = Array.from(areaMap.entries())
+      .map(([value, label]) => ({value, label}))
+      .sort((a, b) => a.label.localeCompare(b.label));
+
+    fillSelect(areaSelect, areaOptions);
+
+    const areaGroups = cityGroups.filter(
+      g => g.area === areaSelect.value
+    );
+
+    const rooms = [...new Set(
+      areaGroups.map(g => g.room)
+    )];
+
+    fillSelect(
+      roomSelect,
+      rooms.map(v => ({value:v, label:v})),
+      'Entire home/apt'
+    );
+
+    const roomGroups = areaGroups.filter(
+      g => g.room === roomSelect.value
+    );
+
+    const capacities = [...new Set(
+      roomGroups.map(g => g.capacity)
+    )].sort((a,b) => a-b);
+
+    fillSelect(
+      capacitySelect,
+      capacities.map(v => ({
+        value:v,
+        label:v + ' guests'
+      })),
+      2
+    );
+
+    current = roomGroups.find(
+      g => g.capacity === Number(capacitySelect.value)
+    );
+
+    if (!current) return;
+
+    const all = asArray(current.all);
+    const high = asArray(current.high);
+
+    const reference = high.length ? high : all;
+
+    const initialPrice = Math.max(
+      1,
+      Math.round(quantile(reference, 0.5))
+    );
+
+    slider.min = 1;
+    slider.max = Math.ceil(all[all.length - 1]);
+    slider.step = 1;
+
+    slider.value = initialPrice;
+    input.value = initialPrice;
+
+    renderExplorer(initialPrice);
+  }
+
+  // ========================================================
+  // ECDF trace
+  // ========================================================
+
+  function ecdfTrace(values, name, colour) {
+
+    return {
+      x: [0].concat(values),
+
+      y: [0].concat(
+        values.map((v,i) => (i+1)/values.length)
+      ),
+
+      type: 'scatter',
+      mode: 'lines',
+      name: name,
+
+      line: {
+        color: colour,
+        width: 3,
+        shape: 'hv'
+      },
+
+      hovertemplate:
+        'Price: ¥%{x:,.0f}' +
+        '<br>Cumulative share: %{y:.1%}' +
+        '<extra>' + name + '</extra>'
+    };
+  }
+
+  // ========================================================
+  // Update statistics and chart
+  // ========================================================
+
+  function renderExplorer(price) {
+
+    if (!current) return;
+
+    const all = asArray(current.all);
+    const high = asArray(current.high);
+
+    const hasHigh =
+      current.n_high >= data.minHigh &&
+      high.length > 0;
+
+    const q25 = hasHigh ? quantile(high,0.25) : NaN;
+    const q50 = hasHigh ? quantile(high,0.50) : NaN;
+    const q75 = hasHigh ? quantile(high,0.75) : NaN;
+
+    field('sample').textContent =
+      'Eligible listings: ' + current.n_all +
+      '  |  Highly rated listings: ' + current.n_high +
+      '  |  High-rating threshold: 4.90';
+
+    field('q25').textContent = yen(q25);
+    field('q50').textContent = yen(q50);
+    field('q75').textContent = yen(q75);
+
+    field('pctAll').textContent =
+      pct(percentile(all, price));
+
+    field('pctHigh').textContent =
+      hasHigh
+        ? pct(percentile(high, price))
+        : 'N/A';
+
+    // Market interpretation
+    let message = '';
+
+    if (!hasHigh) {
+
+      message =
+        'Insufficient highly rated observations. ' +
+        'At least ' + data.minHigh +
+        ' highly rated listings are required ' +
+        'for a high-rating price reference.';
+
+    } else if (price < q25) {
+
+      message =
+        'Your proposed price is below the central ' +
+        'price range of highly rated local listings.';
+
+    } else if (price > q75) {
+
+      message =
+        'Your proposed price is above the central ' +
+        'price range of highly rated local listings. ' +
+        'Consider whether your property offers ' +
+        'comparable quality and amenities.';
+
+    } else {
+
+      message =
+        'Your proposed price is within the ' +
+        'interquartile price range of highly rated ' +
+        'local listings.';
+    }
+
+    field('interpretation').textContent = message;
+
+    // Main ECDF curves
+    const traces = [
+      ecdfTrace(
+        all,
+        'All eligible listings',
+        blue
+      )
+    ];
+
+    if (hasHigh) {
+      traces.push(
+        ecdfTrace(
+          high,
+          'Highly rated listings',
+          orange
+        )
+      );
+    }
+
+    // Reference price band and proposed price line
+    const shapes = [];
+
+    if (hasHigh) {
+
+      shapes.push({
+        type: 'rect',
+
+        xref: 'x',
+        yref: 'paper',
+
+        x0: q25,
+        x1: q75,
+        y0: 0,
+        y1: 1,
+
+        fillcolor: '#F8924C',
+        opacity: 0.12,
+        line: {width:0},
+        layer: 'below'
+      });
+
+      shapes.push({
+        type: 'line',
+
+        xref: 'x',
+        yref: 'paper',
+
+        x0: q50,
+        x1: q50,
+        y0: 0,
+        y1: 1,
+
+        line: {
+          color: orange,
+          width: 1.5,
+          dash: 'dot'
+        }
+      });
+    }
+
+    shapes.push({
+      type: 'line',
+
+      xref: 'x',
+      yref: 'paper',
+
+      x0: price,
+      x1: price,
+      y0: 0,
+      y1: 1,
+
+      line: {
+        color: dark,
+        width: 2,
+        dash: 'dash'
+      }
+    });
+
+    // Display range:
+    // Focus on the central market distribution by default.
+    // Percentiles always use the complete selected sample.
+
+    const fullMax = all[all.length-1];
+
+    const focusedMax = Math.max(
+      quantile(all,0.95),
+      hasHigh ? quantile(high,0.95) : 0,
+      price
+    );
+
+    const showFull = field('fullRange').checked;
+
+    const displayMax = Math.max(
+      1,
+      price,
+      showFull ? fullMax : focusedMax
+    ) * 1.04;
+
+    const annotations = [
+      {
+        xref:'paper',
+        yref:'paper',
+
+        x:0.01,
+        y:1.06,
+
+        text:'Proposed price: ' + yen(price),
+
+        showarrow:false,
+        xanchor:'left',
+
+        font:{
+          size:13,
+          color:dark
+        }
+      }
+    ];
+
+    Plotly.react(
+      el,
+
+      traces,
+
+      {
+        autosize:true,
+
+        height:480,
+
+        xaxis:{
+          title:'Nightly Listing Price (JPY)',
+          range:[0,displayMax],
+          tickprefix:'¥',
+          tickformat:',.0f',
+          gridcolor:'#E9EDF2',
+          zeroline:false
+        },
+
+        yaxis:{
+          title:'Cumulative Share',
+          range:[0,1.02],
+          tickformat:'.0%',
+          dtick:0.25,
+          gridcolor:'#E9EDF2'
+        },
+
+        shapes:shapes,
+        annotations:annotations,
+
+        legend:{
+          orientation:'h',
+          x:0,
+          y:-0.24,
+          font:{size:12}
+        },
+
+        font:{
+          family:'Arial',
+          color:dark
+        },
+
+        hoverlabel:{
+          bgcolor:dark,
+          font:{color:'white'}
+        },
+
+        hovermode:'closest',
+
+        paper_bgcolor:'white',
+        plot_bgcolor:'white',
+
+        margin:{
+          t:45,
+          b:110,
+          l:80,
+          r:25
+        }
+      },
+
+      {
+        responsive:true,
+        displaylogo:false,
+        displayModeBar:false
+      }
+    );
+  }
+
+  // ========================================================
+  // Connect interactive controls
+  // ========================================================
+
+  fillSelect(
+    citySelect,
+    cities
+      .filter(c => groups.some(g => g.city === c))
+      .map(c => ({value:c,label:c})),
+    'Tokyo'
+  );
+
+  [
+    citySelect,
+    areaSelect,
+    roomSelect,
+    capacitySelect
+  ].forEach(select => {
+    select.addEventListener(
+      'change',
+      updateFilters
+    );
+  });
+
+  slider.addEventListener('input', function() {
+
+    const price = Number(slider.value);
+
+    input.value = price;
+
+    renderExplorer(price);
+  });
+
+  input.addEventListener('change', function() {
+
+    let price = Number(input.value);
+
+    if (!Number.isFinite(price) || price <= 0) {
+      price = 1;
+    }
+
+    price = Math.round(price);
+
+    slider.max = Math.max(
+      Number(slider.max),
+      price
+    );
+
+    slider.value = price;
+    input.value = price;
+
+    renderExplorer(price);
+  });
+
+  field('fullRange').addEventListener(
+    'change',
+    function() {
+      renderExplorer(Number(input.value));
+    }
+  );
+
+  // Initial profile
+  updateFilters();
+
+}
+)",
+
+  data = list(
+    groups = e3_ecdf_records,
+    cities = city_order,
+    minHigh = e3_ecdf_min_high
+  )
+)
+
+htmltools::div(class = "pricing-explorer", e3_explorer)
+```
+
+## Row {#location-value-balance data-height="760"}
+
+### F4.1 — Diverging Location–Value Balance Chart {#location-value-diverging}
+
+```{r e4-location-value-diverging}
+# ============================================================
+# 1. Prepare comparable listings
+# ============================================================
+
+e4_base <- price_rating_data %>%
+  dplyr::filter(
+    room_type == "Entire home/apt",
+    accommodates == 2,
+    is.finite(review_scores_location),
+    is.finite(review_scores_value),
+    dplyr::between(review_scores_location, 1, 5),
+    dplyr::between(review_scores_value, 1, 5)
+  ) %>%
+  dplyr::mutate(
+    location_value_gap =
+      review_scores_location - review_scores_value,
+
+    gap_category = dplyr::case_when(
+      abs(location_value_gap) < 1e-8 ~
+        "Location = Value",
+
+      location_value_gap > 0 ~
+        "Location > Value",
+
+      TRUE ~ "Location < Value"
+    )
+  )
+
+stopifnot(nrow(e4_base) > 0)
+
+# ============================================================
+# 2. Calculate city-specific price deciles
+# ============================================================
+
+e4_data <- e4_base %>%
+  dplyr::group_by(city_name) %>%
+  dplyr::mutate(
+    price_decile = as.integer(
+      1L + rowSums(
+        outer(
+          price_jpy,
+
+          quantile(
+            price_jpy,
+            probs = seq(0.1, 0.9, by = 0.1),
+            names = FALSE
+          ),
+
+          FUN = ">"
+        )
+      )
+    )
+  ) %>%
+  dplyr::ungroup()
+
+# ============================================================
+# 3. Summarize price deciles
+# ============================================================
+
+e4_decile_summary <- e4_data %>%
+  dplyr::group_by(
+    city_name,
+    price_decile
+  ) %>%
+  dplyr::summarise(
+    listing_n = dplyr::n(),
+
+    min_price = min(price_jpy),
+    median_price = median(price_jpy),
+    max_price = max(price_jpy),
+
+    median_location = median(
+      review_scores_location
+    ),
+
+    median_value = median(
+      review_scores_value
+    ),
+
+    median_gap = median(
+      location_value_gap
+    ),
+
+    share_location_higher = mean(
+      gap_category == "Location > Value"
+    ),
+
+    share_equal = mean(
+      gap_category == "Location = Value"
+    ),
+
+    share_value_higher = mean(
+      gap_category == "Location < Value"
+    ),
+
+    .groups = "drop"
+  )
+
+# ============================================================
+# 4. City-level summary
+# ============================================================
+
+e4_city_summary <- e4_data %>%
+  dplyr::group_by(city_name) %>%
+  dplyr::summarise(
+    listings = dplyr::n(),
+
+    median_location = median(
+      review_scores_location
+    ),
+
+    median_value = median(
+      review_scores_value
+    ),
+
+    median_gap = median(
+      location_value_gap
+    ),
+
+    location_higher_share = mean(
+      gap_category == "Location > Value"
+    ),
+
+    equal_share = mean(
+      gap_category == "Location = Value"
+    ),
+
+    value_higher_share = mean(
+      gap_category == "Location < Value"
+    ),
+
+    .groups = "drop"
+  )
+
+# ============================================================
+# 5. Prepare diverging stacked bar data
+# ============================================================
+
+# Calculate the centre before reshaping
+e4_diverging_data <- e4_decile_summary %>%
+  dplyr::mutate(
+    equal_half = share_equal / 2
+  ) %>%
+  tidyr::pivot_longer(
+    cols = c(
+      share_location_higher,
+      share_equal,
+      share_value_higher
+    ),
+
+    names_to = "relationship",
+    values_to = "proportion"
+  ) %>%
+  dplyr::mutate(
+    gap_category = dplyr::case_when(
+      relationship == "share_location_higher" ~
+        "Location > Value",
+
+      relationship == "share_equal" ~
+        "Location = Value",
+
+      TRUE ~ "Location < Value"
+    ),
+
+    gap_category = factor(
+      gap_category,
+      levels = c(
+        "Location < Value",
+        "Location = Value",
+        "Location > Value"
+      )
+    ),
+
+    xmin = dplyr::case_when(
+      gap_category == "Location < Value" ~
+        -equal_half - proportion,
+
+      gap_category == "Location = Value" ~
+        -equal_half,
+
+      TRUE ~ equal_half
+    ),
+
+    xmax = dplyr::case_when(
+      gap_category == "Location < Value" ~
+        -equal_half,
+
+      gap_category == "Location = Value" ~
+        equal_half,
+
+      TRUE ~ equal_half + proportion
+    ),
+
+    ymin = price_decile - 0.38,
+    ymax = price_decile + 0.38,
+
+    hover_info = paste0(
+      "<b>", city_name, "</b>",
+
+      "<br>Price decile: D", price_decile,
+
+      "<br><br>Relationship: ",
+      htmltools::htmlEscape(
+        as.character(gap_category)
+      ),
+
+      "<br>Share: ",
+      scales::percent(
+        proportion,
+        accuracy = 0.1
+      ),
+
+      "<br>Listings in price tier: ",
+      listing_n,
+
+      "<br><br>Minimum price: ",
+      format_jpy(min_price),
+
+      "<br>Median price: ",
+      format_jpy(median_price),
+
+      "<br>Maximum price: ",
+      format_jpy(max_price),
+
+      "<br><br>Median paired gap: ",
+      sprintf("%+.2f", median_gap)
+    )
+  )
+
+# ============================================================
+# 6. Validate proportions and segment lengths
+# ============================================================
+
+stopifnot(
+  !anyNA(e4_diverging_data$equal_half),
+
+  all(
+    abs(
+      e4_decile_summary$share_location_higher +
+      e4_decile_summary$share_equal +
+      e4_decile_summary$share_value_higher - 1
+    ) < 1e-8
+  ),
+
+  all(
+    abs(
+      e4_diverging_data$xmax -
+      e4_diverging_data$xmin -
+      e4_diverging_data$proportion
+    ) < 1e-8
+  )
+)
+
+# ============================================================
+# 7. Colour settings
+# ============================================================
+
+e4_diverging_colors <- c(
+  "Location < Value" = "#4F93C2",
+  "Location = Value" = "#C8D4D9",
+  "Location > Value" = "#F8924C"
+)
+
+# ============================================================
+# 8. Create diverging stacked bar chart
+# ============================================================
+
+e4_diverging_plot <- ggplot(
+  e4_diverging_data
+) +
+
+  geom_rect(
+    aes(
+      xmin = xmin,
+      xmax = xmax,
+      ymin = ymin,
+      ymax = ymax,
+      fill = gap_category,
+      text = hover_info
+    ),
+
+    colour = "white",
+    linewidth = 0.25
+  ) +
+
+  geom_vline(
+    xintercept = 0,
+    colour = "#82949C",
+    linewidth = 0.5,
+    linetype = "dashed"
+  ) +
+
+  facet_wrap(
+    ~ city_name,
+    ncol = 3
+  ) +
+
+  scale_fill_manual(
+    values = e4_diverging_colors,
+
+    breaks = c(
+      "Location < Value",
+      "Location = Value",
+      "Location > Value"
+    ),
+
+    labels = c(
+      "Value higher",
+      "Equal ratings",
+      "Location higher"
+    ),
+
+    drop = FALSE
+  ) +
+
+  scale_x_continuous(
+    limits = c(-1, 1),
+
+    breaks = seq(
+      -1, 1, by = 0.5
+    ),
+
+    labels = function(x) {
+      scales::percent(
+        abs(x),
+        accuracy = 1
+      )
+    },
+
+    expand = expansion(
+      mult = c(0.02, 0.02)
+    )
+  ) +
+
+  scale_y_reverse(
+    breaks = 1:10,
+
+    labels = paste0(
+      "D", 1:10
+    ),
+
+    limits = c(10.6, 0.4)
+  ) +
+
+  labs(
+    x = "Share of Listings",
+    y = "Price Decile",
+    fill = NULL
+  ) +
+
+  theme_minimal(
+    base_size = 12,
+    base_family = "Arial"
+  ) +
+
+  theme(
+    text = element_text(
+      colour = "#193447"
+    ),
+
+    panel.grid.major.y =
+      element_blank(),
+
+    panel.grid.minor =
+      element_blank(),
+
+    panel.grid.major.x =
+      element_line(
+        colour = "#E3E9ED",
+        linewidth = 0.4
+      ),
+
+    strip.text = element_text(
+      size = 13,
+      face = "bold",
+      colour = "#193447"
+    ),
+
+    strip.background = element_rect(
+      fill = "#F4F7F9",
+      colour = NA
+    ),
+
+    panel.spacing =
+      grid::unit(1.4, "lines"),
+
+    axis.text = element_text(
+      colour = "#52666B"
+    ),
+
+    legend.position = "bottom",
+
+    plot.background = element_rect(
+      fill = "white",
+      colour = NA
+    ),
+
+    panel.background = element_rect(
+      fill = "white",
+      colour = NA
+    )
+  )
+
+# ============================================================
+# 9. Convert to interactive Plotly chart
+# ============================================================
+
+e4_diverging_interactive <- plotly::ggplotly(
+  e4_diverging_plot,
+  tooltip = "text",
+  height = 760,
+  dynamicTicks = FALSE
+) %>%
+
+  plotly::layout(
+
+
+    legend = list(
+      orientation = "h",
+      x = 0.5,
+      xanchor = "center",
+      y = -0.12,
+      yanchor = "top",
+
+      font = list(
+        size = 12
+      )
+    ),
+
+    font = list(
+      family = "Arial",
+      color = "#193447"
+    ),
+
+    hoverlabel = list(
+      bgcolor = "#193447",
+
+      font = list(
+        color = "white",
+        size = 12
+      ),
+
+      align = "left"
+    ),
+
+    paper_bgcolor = "white",
+    plot_bgcolor = "white",
+
+    margin = list(
+      t = 55,
+      b = 105,
+      l = 70,
+      r = 25
+    )
+  ) %>%
+
+  plotly::config(
+    displaylogo = FALSE,
+    displayModeBar = FALSE,
+    responsive = TRUE
+  )
+
+# Let the dashboard set the display height after ggplot conversion.
+e4_diverging_interactive$x$layout$height <- NULL
+e4_diverging_interactive
+```
+
+## Row {#location-value-gap data-height="650"}
+
+### F4.2 — Interactive Location–Value Dumbbell Chart {#location-value-dumbbell}
+
+```{r e4-location-value-dumbbell}
+# ============================================================
+# 1. Prepare rating data
+# ============================================================
+
+e4_dumbbell_data <- e4_decile_summary %>%
+  dplyr::arrange(
+    city_name,
+    price_decile
+  ) %>%
+  dplyr::mutate(
+    hover_info = paste0(
+      "<b>", city_name, "</b>",
+
+      "<br>Price decile: D", price_decile,
+
+      "<br>Listings: ", listing_n,
+
+      "<br><br>Median nightly price: ",
+      format_jpy(median_price),
+
+      "<br>Price range: ",
+      format_jpy(min_price),
+      " - ",
+      format_jpy(max_price),
+
+      "<br><br>Median location rating: ",
+      sprintf("%.2f", median_location),
+
+      "<br>Median value rating: ",
+      sprintf("%.2f", median_value),
+
+      "<br>Difference between medians: ",
+      sprintf(
+        "%+.2f",
+        median_location - median_value
+      ),
+
+      "<br>Median paired gap: ",
+      sprintf("%+.3f", median_gap)
+    )
+  )
+
+# ============================================================
+# 2. Unified axis ranges
+# ============================================================
+
+e4_rating_min <- floor(
+  min(
+    e4_dumbbell_data$median_location,
+    e4_dumbbell_data$median_value
+  ) * 10
+) / 10 - 0.02
+
+e4_gap_min <- min(
+  0,
+  e4_dumbbell_data$median_gap
+) - 0.02
+
+e4_gap_max <- max(
+  0,
+  e4_dumbbell_data$median_gap
+) + 0.025
+
+# Colours
+e4_location_color <- "#F8924C"
+e4_value_color <- "#4F93C2"
+e4_gap_color <- "#176D78"
+
+# ============================================================
+# 3. Initialize Plotly
+# ============================================================
+
+e4_dumbbell <- plotly::plot_ly()
+
+# ============================================================
+# 4. Create traces for each city
+# ============================================================
+
+for (i in seq_along(city_order)) {
+
+  current_city <- city_order[i]
+
+  d <- e4_dumbbell_data %>%
+    dplyr::filter(
+      city_name == current_city
+    )
+
+  initial_visible <- i == 1
+
+  # Connect the two median ratings
+  segment_x <- as.vector(
+    rbind(
+      d$median_location,
+      d$median_value,
+      NA_real_
+    )
+  )
+
+  segment_y <- as.vector(
+    rbind(
+      d$price_decile,
+      d$price_decile,
+      NA_real_
+    )
+  )
+
+  e4_dumbbell <- e4_dumbbell %>%
+    plotly::add_trace(
+      x = segment_x,
+      y = segment_y,
+
+      type = "scatter",
+      mode = "lines",
+
+      line = list(
+        color = "#C8D4D9",
+        width = 4
+      ),
+
+      hoverinfo = "skip",
+      showlegend = FALSE,
+
+      visible = initial_visible
+    )
+
+  # Value rating
+  e4_dumbbell <- e4_dumbbell %>%
+    plotly::add_trace(
+      x = d$median_value,
+      y = d$price_decile,
+
+      type = "scatter",
+      mode = "markers",
+
+      name = "Value rating",
+
+      marker = list(
+        color = e4_value_color,
+        size = 11,
+
+        line = list(
+          color = "white",
+          width = 1
+        )
+      ),
+
+      hovertext = d$hover_info,
+      hoverinfo = "text",
+
+      visible = initial_visible
+    )
+
+  # Location rating
+  e4_dumbbell <- e4_dumbbell %>%
+    plotly::add_trace(
+      x = d$median_location,
+      y = d$price_decile,
+
+      type = "scatter",
+      mode = "markers",
+
+      name = "Location rating",
+
+      marker = list(
+        color = e4_location_color,
+        size = 11,
+
+        line = list(
+          color = "white",
+          width = 1
+        )
+      ),
+
+      hovertext = d$hover_info,
+      hoverinfo = "text",
+
+      visible = initial_visible
+    )
+
+  # Median paired gap: aligned right panel
+  e4_dumbbell <- e4_dumbbell %>%
+    plotly::add_trace(
+      x = d$median_gap,
+      y = d$price_decile,
+
+      xaxis = "x2",
+      yaxis = "y",
+
+      type = "scatter",
+      mode = "markers",
+
+      name = "Median paired gap",
+
+      marker = list(
+        color = e4_gap_color,
+        size = 9,
+
+        line = list(
+          color = "white",
+          width = 0.8
+        )
+      ),
+
+      hovertext = d$hover_info,
+      hoverinfo = "text",
+
+      visible = initial_visible
+    )
+}
+
+# ============================================================
+# 5. Interactive city selection
+# ============================================================
+
+e4_city_buttons <- lapply(
+  seq_along(city_order),
+  function(i) {
+
+    visible_traces <- rep(
+      FALSE,
+      length(city_order) * 4
+    )
+
+    selected <- (
+      (i - 1) * 4 + 1
+    ):(i * 4)
+
+    visible_traces[selected] <- TRUE
+
+    list(
+      method = "restyle",
+
+      args = list(
+        "visible",
+        as.list(visible_traces)
+      ),
+
+      label = city_order[i]
+    )
+  }
+)
+
+# ============================================================
+# 6. Chart layout
+# ============================================================
+
+e4_dumbbell <- e4_dumbbell %>%
+  plotly::layout(
+
+
+    # Left panel: median ratings
+    xaxis = list(
+      title = "Median Rating",
+
+      domain = c(0, 0.65),
+
+      range = c(
+        e4_rating_min,
+        5.02
+      ),
+
+      dtick = 0.1,
+      tickformat = ".1f",
+
+      gridcolor = "#E3E9ED",
+      zeroline = FALSE,
+
+      fixedrange = TRUE
+    ),
+
+    # Right panel: median paired gap
+    xaxis2 = list(
+      title = "Median Paired Gap",
+
+      domain = c(0.73, 1),
+
+      range = c(
+        e4_gap_min,
+        e4_gap_max
+      ),
+
+      dtick = 0.05,
+      tickformat = ".2f",
+
+      gridcolor = "#E3E9ED",
+
+      zeroline = TRUE,
+      zerolinecolor = "#82949C",
+      zerolinewidth = 1,
+
+      anchor = "y",
+      fixedrange = TRUE
+    ),
+
+    # Shared price decile axis
+    yaxis = list(
+      title = "Price Decile",
+
+      tickmode = "array",
+      tickvals = 1:10,
+
+      ticktext = paste0(
+        "D", 1:10
+      ),
+
+      range = c(
+        10.6, 0.4
+      ),
+
+      gridcolor = "#EDF1F3",
+      zeroline = FALSE,
+
+      fixedrange = TRUE
+    ),
+
+    # City dropdown
+    updatemenus = list(
+      list(
+        type = "dropdown",
+        direction = "down",
+
+        active = 0,
+
+        x = 1,
+        y = 1.15,
+
+        xanchor = "right",
+        yanchor = "top",
+
+        bgcolor = "white",
+        bordercolor = "#D9E1E7",
+        borderwidth = 1,
+
+        font = list(
+          size = 12,
+          color = "#193447"
+        ),
+
+        buttons = e4_city_buttons
+      )
+    ),
+
+    # Panel headings
+    annotations = list(
+      list(
+        xref = "paper",
+        yref = "paper",
+
+        x = 0.325,
+        y = 1.035,
+
+        text = "<b>Median Ratings</b>",
+
+        showarrow = FALSE,
+
+        font = list(
+          size = 13,
+          color = "#193447"
+        )
+      ),
+
+      list(
+        xref = "paper",
+        yref = "paper",
+
+        x = 0.865,
+        y = 1.035,
+
+        text = "<b>Paired Difference</b>",
+
+        showarrow = FALSE,
+
+        font = list(
+          size = 13,
+          color = "#193447"
+        )
+      )
+    ),
+
+    legend = list(
+      orientation = "h",
+
+      x = 0.5,
+      xanchor = "center",
+
+      y = -0.16,
+
+      font = list(
+        size = 12
+      )
+    ),
+
+    font = list(
+      family = "Arial",
+      color = "#193447",
+      size = 12
+    ),
+
+    hoverlabel = list(
+      bgcolor = "#193447",
+
+      font = list(
+        color = "white",
+        size = 12
+      ),
+
+      align = "left"
+    ),
+
+    hovermode = "closest",
+
+    paper_bgcolor = "white",
+    plot_bgcolor = "white",
+
+    margin = list(
+      t = 125,
+      b = 110,
+      l = 85,
+      r = 30
+    )
+
+  ) %>%
+
+  plotly::config(
+    displaylogo = FALSE,
+    displayModeBar = FALSE,
+    responsive = TRUE
+  )
+
+e4_dumbbell
+```
+
+# Map-Yingyao LI2430024140 {#harper-lee-map}
+
+## Row {#map-row}
+
+### F1.1 — Interactive Choropleth Map {#map-panel}
+
+```{r e1-interactive-map}
+# ============================================================
+# Figure F1.1: Global Market Explorer
+# ============================================================
+
+# Public reference layers keep the standalone HTML free of credentials.
+esri_tiles <- "https://server.arcgisonline.com/ArcGIS/rest/services/"
+e1_map <- leaflet(
+  data = e1_map_data,
+  width = "100%",
+  height = "100%",
+  options = leafletOptions(
+    minZoom = 0,
+    maxZoom = 19,
+    worldCopyJump = TRUE
+  )
+) %>%
+  addTiles(
+    urlTemplate = paste0(
+      esri_tiles, "Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+    ),
+    attribution = paste(
+      "Esri, HERE, Garmin,",
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>,',
+      "and the GIS user community"
+    ),
+    group = "Light Gray",
+    options = tileOptions(maxNativeZoom = 16)
+  ) %>%
+  addTiles(
+    urlTemplate = paste0(esri_tiles, "World_Street_Map/MapServer/tile/{z}/{y}/{x}"),
+    attribution = paste(
+      "Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan,",
+      "METI, Esri China (Hong Kong), Esri Korea, Esri (Thailand), NGCC,",
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>,',
+      "and the GIS user community"
+    ),
+    group = "Street Map"
+  )
+
+# Five statistical layers
+map_layers <- list(
+  "Location Rating" =
+    pal_location(e1_map_data$map_location),
+
+  "Nightly Price (JPY)" =
+    pal_price(e1_map_data$map_price),
+
+  "High-rating Share" =
+    pal_high_share(e1_map_data$map_high_share),
+
+  "Listing Supply" =
+    pal_supply(e1_map_data$listing_n),
+
+  "Location-Value Gap" =
+    pal_gap(e1_map_data$map_gap)
+)
+
+# Add geographical polygons
+for (layer_name in names(map_layers)) {
+
+  e1_map <- e1_map %>%
+    addPolygons(
+      data = e1_map_data,
+      group = layer_name,
+      fillColor = map_layers[[layer_name]],
+      fillOpacity = if (
+  layer_name == "High-rating Share"
+) 0.90 else 0.75,
+      color = "#FFFFFF",
+      weight = 0.8,
+      opacity = 1,
+      label = ~neighbourhood,
+      popup = ~popup_info,
+      highlightOptions = highlightOptions(
+        weight = 2,
+        color = "#193447",
+        fillOpacity = 0.9,
+        bringToFront = TRUE
+      )
+    )
+}
+
+# Legend specifications
+legend_specs <- list(
+
+  "Location Rating" = list(
+    colors = pal_location(
+      c(4.4, 4.55, 4.65, 4.72,
+        4.77, 4.82, 4.87, 4.95)
+    ),
+    labels = c(
+      "Below 4.50",
+      "4.50 - <4.60",
+      "4.60 - <4.70",
+      "4.70 - <4.75",
+      "4.75 - <4.80",
+      "4.80 - <4.85",
+      "4.85 - <4.90",
+      "4.90 - 5.00"
+    ),
+    missing = TRUE
+  ),
+
+  "Nightly Price (JPY)" = list(
+    colors = pal_price(
+      c(5000, 15000, 25000,
+        40000, 60000, 90000)
+    ),
+    labels = c(
+      "Below 10,000",
+      "10,000 - <20,000",
+      "20,000 - <30,000",
+      "30,000 - <50,000",
+      "50,000 - <75,000",
+      "75,000 - 100,000"
+    ),
+    missing = TRUE
+  ),
+
+  "High-rating Share" = list(
+  colors = pal_high_share(
+    (
+      head(high_share_breaks, -1) +
+      tail(high_share_breaks, -1)
+    ) / 2
+  ),
+
+  labels = paste0(
+    scales::percent(
+      head(high_share_breaks, -1),
+      accuracy = 0.1
+    ),
+    " - ",
+    scales::percent(
+      tail(high_share_breaks, -1),
+      accuracy = 0.1
+    )
+  ),
+
+  missing = TRUE
+),
+  "Listing Supply" = list(
+    colors = pal_supply(
+      c(5, 30, 75, 300, 750, 3000, 8000)
+    ),
+    labels = c(
+      "0 - 9", "10 - 49", "50 - 99",
+      "100 - 499", "500 - 999",
+      "1,000 - 4,999", "5,000 - 12,000"
+    ),
+    missing = FALSE
+  ),
+
+  "Location-Value Gap" = list(
+    colors = pal_gap(
+      c(-0.5, -0.25, 0, 0.25, 0.5)
+    ),
+    labels = c(
+      "-0.50", "-0.25", "0",
+      "+0.25", "+0.50"
+    ),
+    missing = TRUE
+  )
+)
+
+# Initial map settings
+e1_map <- e1_map %>%
+  addLayersControl(
+    baseGroups = c("Light Gray", "Street Map"),
+    options = layersControlOptions(
+      collapsed = FALSE
+    )
+  ) %>%
+  hideGroup(
+    c(
+      "Street Map",
+      setdiff(names(map_layers), "Location Rating")
+    )
+  ) %>%
+  addScaleBar(position = "bottomleft") %>%
+  setView(lng = 15, lat = 20, zoom = 1)
+
+# Interactive controls
+e1_map <- htmlwidgets::onRender(
+  e1_map,
+  "
+function(el, x, specs) {
+
+  var map = this;
+  var layerNames = Object.keys(specs);
+
+  // Dynamic legend
+  var legend = L.control({position: 'bottomright'});
+  var legendDiv;
+
+  legend.onAdd = function() {
+    legendDiv = L.DomUtil.create('div');
+
+    legendDiv.style.cssText =
+      'background:white;padding:12px;' +
+      'border-radius:6px;color:#193447;' +
+      'box-shadow:0 1px 6px #0003;' +
+      'font-size:12px;line-height:19px;';
+
+    L.DomEvent.disableClickPropagation(legendDiv);
+
+    return legendDiv;
+  };
+
+  legend.addTo(map);
+
+  function updateLegend(name) {
+
+    var info = specs[name];
+
+    legendDiv.innerHTML =
+      '<b>' + name + '</b><br>';
+
+    info.labels.forEach(function(label, i) {
+
+      legendDiv.innerHTML +=
+        '<span style=\"display:inline-block;' +
+        'width:18px;height:13px;' +
+        'margin-right:7px;background:' +
+        info.colors[i] +
+        ';\"></span>' + label + '<br>';
+
+    });
+
+    if (info.missing) {
+      legendDiv.innerHTML +=
+        '<span style=\"display:inline-block;' +
+        'width:18px;height:13px;' +
+        'margin-right:7px;background:#D9DDE3;' +
+        '\"></span>Insufficient data';
+    }
+  }
+
+  updateLegend('Location Rating');
+
+  // Statistical indicator selector
+  var selector = L.control({position: 'topright'});
+
+  selector.onAdd = function() {
+
+    var div = L.DomUtil.create('div');
+
+    div.style.cssText =
+      'background:white;padding:10px;' +
+      'border-radius:6px;color:#193447;' +
+      'box-shadow:0 1px 6px #0003;';
+
+    var title = document.createElement('div');
+    title.textContent = 'Market Indicator';
+    title.style.fontWeight = 'bold';
+    title.style.marginBottom = '6px';
+
+    var select = document.createElement('select');
+    select.style.cssText =
+      'padding:6px;max-width:190px;color:#193447;';
+
+    layerNames.forEach(function(name) {
+
+      var option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      select.appendChild(option);
+
+    });
+
+    select.value = 'Location Rating';
+
+    select.onchange = function() {
+
+      map.closePopup();
+
+      layerNames.forEach(function(name) {
+
+        var group =
+          map.layerManager.getLayerGroup(name);
+
+        if (group && map.hasLayer(group)) {
+          map.removeLayer(group);
+        }
+
+      });
+
+      var selected =
+        map.layerManager.getLayerGroup(select.value);
+
+      if (selected) {
+        map.addLayer(selected);
+      }
+
+      updateLegend(select.value);
+    };
+
+    div.appendChild(title);
+    div.appendChild(select);
+
+    L.DomEvent.disableClickPropagation(div);
+    L.DomEvent.disableScrollPropagation(div);
+
+    return div;
+  };
+
+  selector.addTo(map);
+
+  // City navigation
+  var cities = [
+    ['Tokyo', 35.6762, 139.6503, '#F8924C'],
+    ['London', 51.5074, -0.1278, '#4F93C2'],
+    ['New York', 40.7128, -74.0060, '#176D78'],
+    ['Cape Town', -33.9249, 18.4241, '#EF6F6C'],
+    ['Sydney', -33.8688, 151.2093, '#70B6AD']
+  ];
+
+  var markers = L.layerGroup().addTo(map);
+
+  cities.forEach(function(c) {
+
+    L.circleMarker([c[1], c[2]], {
+      radius: 9,
+      color: 'white',
+      weight: 2,
+      fillColor: c[3],
+      fillOpacity: 1
+    })
+    .addTo(markers)
+    .bindTooltip(c[0], {
+      permanent: true,
+      direction: 'top'
+    })
+    .on('click', function() {
+      map.flyTo([c[1], c[2]], 11, {
+        duration: 1.2
+      });
+    });
+
+  });
+
+  map.on('zoomend', function() {
+
+    if (map.getZoom() >= 7) {
+      map.removeLayer(markers);
+    } else {
+      map.addLayer(markers);
+      markers.eachLayer(function(marker) {
+        marker.bringToFront();
+      });
+    }
+
+  });
+
+  // Reset world view
+  var reset = L.control({position: 'topleft'});
+
+  reset.onAdd = function() {
+
+    var div = L.DomUtil.create('div');
+
+    div.innerHTML =
+      '<button style=\"background:white;' +
+      'padding:8px 12px;' +
+      'border:1px solid #D9DDE3;' +
+      'border-radius:5px;cursor:pointer;' +
+      'color:#193447;font-weight:bold;\">' +
+      'World View</button>';
+
+    L.DomEvent.disableClickPropagation(div);
+
+    div.onclick = function() {
+      map.closePopup();
+      map.flyTo([20, 15], 1, {
+        duration: 1.2
+      });
+    };
+
+    return div;
+  };
+
+  reset.addTo(map);
+}
+",
+  data = legend_specs
+)
+
+htmltools::div(class = "map-frame", e1_map)
+```
