@@ -11,6 +11,7 @@ output:
 ---
 
 ```{r setup, include=FALSE}
+# For the final interactive histogram and area box plots, see rating_bins.R and area_profiles.R.
 knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
 library(plotly)
 library(ggiraph)
