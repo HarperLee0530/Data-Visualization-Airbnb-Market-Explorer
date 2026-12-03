@@ -1,0 +1,1608 @@
+% APA 7 student paper -- compile with XeLaTeX and Biber.
+% Keep references.bib and the original figures/ directory in the project.
+\documentclass[12pt,letterpaper]{article}
+\usepackage[margin=1in,headheight=15pt,headsep=0.29in]{geometry}
+\usepackage[american]{babel}
+\usepackage{iftex}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath}
+\ifPDFTeX
+  % Times-compatible fallback for pdfLaTeX.
+\else
+  % Use actual Times New Roman when installed or uploaded to Overleaf.
+  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{}
+\fi
+\usepackage{textcomp}
+\usepackage{graphicx,booktabs,tabularx,array,longtable}
+\usepackage{float,placeins,caption,needspace}
+\usepackage{setspace,ragged2e}
+\usepackage{csquotes}
+\usepackage[style=apa,backend=biber]{biblatex}
+\addbibresource{references.bib}
+\usepackage{titlesec,fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Visual Exploration of Airbnb Listings: Pricing, Capacity, Spatial Patterns and Guest Ratings}}
+
+% APA 7: double spacing, left-aligned text, half-inch paragraph indentation.
+\doublespacing
+\setlength{\parindent}{0.5in}
+\setlength{\RaggedRightParindent}{0.5in}
+\setlength{\parskip}{0pt}
+\AtBeginDocument{\RaggedRight}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\emergencystretch}{4em}
+\raggedbottom
+
+% Student paper: page number only, top right, including the title page.
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\normalfont\normalsize\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[R]{\normalfont\normalsize\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% APA's five unnumbered heading levels. Levels 4 and 5 are run-in headings.
+\setcounter{secnumdepth}{-1}
+\titleformat{\section}[block]{\normalfont\normalsize\bfseries\centering}{}{0pt}{}
+\titleformat{\subsection}[block]{\normalfont\normalsize\bfseries\RaggedRight}{}{0pt}{}
+\titleformat{\subsubsection}[block]{\normalfont\normalsize\bfseries\itshape\RaggedRight}{}{0pt}{}
+\titleformat{\paragraph}[runin]{\normalfont\normalsize\bfseries}{}{0pt}{}[.]
+\titleformat{\subparagraph}[runin]{\normalfont\normalsize\bfseries\itshape}{}{0pt}{}[.]
+\titlespacing{\section}{0pt}{0pt}{0pt}
+\titlespacing{\subsection}{0pt}{0pt}{0pt}
+\titlespacing{\subsubsection}{0pt}{0pt}{0pt}
+\titlespacing{\paragraph}{0.5in}{0pt}{0.5em}
+\titlespacing{\subparagraph}{0.5in}{0pt}{0.5em}
+
+% Table/figure numbers and titles sit above the material, flush left.
+\DeclareCaptionFont{apadouble}{\doublespacing}
+\captionsetup{format=plain,labelfont=bf,textfont=it,font={normalsize,apadouble},labelsep=newline,justification=raggedright,singlelinecheck=false,position=top,skip=6pt}
+\captionsetup[table]{position=top}
+\captionsetup[figure]{position=top}
+\setlength{\LTcapwidth}{\textwidth}
+\setlength{\LTpre}{0pt}
+\setlength{\LTpost}{0pt}
+\newcommand{\apanote}[1]{\par\smallskip{\normalfont\normalsize\doublespacing\RaggedRight\noindent\textit{Note.} #1\par}}
+% Compact figure handling while retaining APA 7 captions, notes, and double-spaced prose.
+\setlength{\textfloatsep}{0.65\baselineskip}
+\setlength{\floatsep}{0.5\baselineskip}
+\setlength{\intextsep}{0.5\baselineskip}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+% Helpers used by the revised Part F source.  The images themselves live in
+% figures/PART F so that this section remains portable with the report folder.
+\newcommand{\APAFigure}[2]{\caption{#2}\label{#1}}
+\newcommand{\APAContinued}[2]{\caption*{\textbf{Figure~\ref{#1}}\\\textit{#2}}}
+\newcommand{\APAPanel}[3]{{\centering\includegraphics[width=0.74\linewidth]{figures/PART F/#2}\par\textbf{(#1)} #3\par}}
+\newcommand{\APASingle}[2][0.43\textheight]{{\centering\includegraphics[width=0.88\linewidth,height=#1,keepaspectratio]{figures/PART F/#2}\par}}
+\newcommand{\APANote}[1]{\apanote{#1}}
+% Table bodies may be single-spaced for readability; captions remain double-spaced.
+\AtBeginEnvironment{tabularx}{\singlespacing\small}
+\AtBeginEnvironment{longtable}{\singlespacing\small}
+
+% References: new page, centered bold heading, 0.5-inch hanging indent.
+\setlength{\bibhang}{0.5in}
+\setlength{\bibitemsep}{0pt}
+\setlength{\bibparsep}{0pt}
+\defbibheading{bibliography}[References]{\section*{#1}}
+\renewcommand*{\bibfont}{\normalfont\normalsize\doublespacing}
+
+% Fill in these four fields with verified information before submission.
+\newcommand{\paperauthors}{[Full Names of All Group Members]}
+\newcommand{\paperaffiliation}{[Department or Program, University Name]}
+\newcommand{\paperinstructor}{[Instructor Name]}
+\newcommand{\paperduedate}{[Month Day, Year]}
+\newcommand{\papertitle}{Visual Exploration of Airbnb Listings: Pricing, Capacity, Spatial Patterns and Guest Ratings: Tokyo Case Study and Five-City Comparison}
+
+\begin{document}
+% Page 1 -- student title page. Original report descriptor: Group Project Report.
+% Data snapshot date (September 2026) is not the assignment due date.
+\thispagestyle{plain}
+\vspace*{3\baselineskip}
+{\centering
+\noindent\textbf{\papertitle}\par
+\vspace{\baselineskip}
+\noindent\paperauthors\par
+\noindent\paperaffiliation\par
+\noindent DS4073: Data Visualization\par
+\noindent\paperinstructor\par
+\noindent\paperduedate\par
+}
+\clearpage
+\section*{Abstract}
+\noindent This data visualization project investigates Airbnb listing prices, accommodation capacity, spatial patterns, amenities and guest ratings, using Tokyo as the principal case and London, New York, Cape Town and Sydney for comparison. Eighteen tasks organize the analysis around distribution comparison, ranking, spatial exploration, relationship identification, conditional comparison and interactive filtering. The project applies categorical, quantitative and spatial data abstraction, consistent visual encodings, and the expressiveness and effectiveness principles to static and interactive visualizations implemented in R. The results reveal differences across room types, capacities, neighbourhoods and markets, as well as recurring rating associations and local exceptions. Findings are interpreted as descriptive and associative evidence from listing snapshots, not causal effects or transaction outcomes.
+
+\noindent\hspace*{0.5in}\textit{Keywords:} data visualization, task abstraction, visual encoding, Airbnb, spatial analysis, interactive visualization
+\clearpage
+\section*{\papertitle}
+% Background (APA: the paper title serves as the introduction heading.)
+Airbnb listing data provide a multivariate, spatially referenced case for exploring data visualization. The dataset combines categorical room types and amenities, quantitative prices and ratings, and geographic locations, creating opportunities to compare distributions, identify relationships and investigate spatial patterns. A nightly asking price alone is not sufficient to judge accommodation value: room type, guest capacity, local supply, spatial accessibility and guest ratings may all differ. For travelers, the challenge is to identify options that match their party size, budget and location preferences. For hosts, the challenge is to benchmark comparable properties and prioritize improvements without assuming that observed price or rating differences represent causal effects.
+
+This project uses Tokyo as the principal case study and extends the analysis to London, New York, Cape Town and Sydney. The Tokyo tasks examine room-type supply, capacity-specific accommodation costs and relative price--location trade-offs, location and amenity associations with prices, guest ratings, and the relationship between prices and ratings. Part E extends selected pricing analyses from Parts A and B to London, comparing capacity-related per-person costs, room-type price gaps, relative prices and reference-station distances, and washer-related price differences. Part F compares the five cities using spatial, rating, amenity and price-tier views to identify recurring visual patterns and market-specific exceptions.
+
+The primary objective is to design and evaluate visual representations for clearly abstracted analytical tasks, using R-based static and interactive views. The project aims to turn listing-level data into interpretable visual evidence rather than produce a single universal ranking or an optimal price. Distribution charts, spatial maps, paired comparisons, statistical summaries and interactive views help users move from a broad market overview to comparable subsets and individual decision contexts. The analysis distinguishes observed listing supply from demand, listed nightly prices from transaction prices, and statistical association from causal impact.
+
+\section{Data Description, Processing and Abstraction}
+
+\subsection{Data Sources and Observation Units}
+
+The project draws on Inside Airbnb listing snapshots from September 2026 \autocite{insideairbnbTokyoBoundary,insideairbnbTokyo} (Inside Airbnb data catalogue: \url{https://insideairbnb.com/get-the-data/}). Tokyo is the principal market (25 September 2026), with London, New York, Cape Town and Sydney included in the five-city comparison. The shared five-city listing dataset contains 206,435 records; Tokyo contributes 35,970 listings, including 2,389 with missing prices. The listing table contains property, host, room type, capacity, price, amenities, review and location attributes. Administrative GeoJSON polygons provide neighbourhood context, and Part C additionally uses 2020 Tokyo census small-area boundaries \autocite{estatTokyo}.
+
+The fundamental item is an individual listing; each listing is counted once unless a task explicitly aggregates it into a comparable group. Geographic features are separate spatial entities linked to listings by administrative identifiers. The snapshots describe observed supply and nightly asking prices, not transactions, bookings, occupancy or revenue.
+
+\subsection{Data Abstraction}
+
+The data combine a listing-level table with vector spatial geometry. Nominal, ordered, discrete quantitative, continuous quantitative and spatial attributes support grouping, ranking, distribution comparison and mapping. Derived quantities are computed from task-eligible records.
+
+\begin{table}[H]
+\centering
+\caption{Data abstraction and principal analytical attributes}
+\label{tab:21}
+\begin{tabularx}{\textwidth}{X X X}
+\toprule
+Data entity / attribute & Data type & Analytical role \\
+\midrule
+Listing ID; host ID & Nominal identifiers & Identify observations; account for within-host dependence in Part B. \\
+City; neighbourhood; room type & Categorical / spatial grouping & Compare markets, local areas and comparable property types. \\
+Guest capacity; bedrooms; review count & Discrete quantitative & Define comparable groups and eligibility; describe supply. \\
+Nightly listed price (JPY / local currency) & Quantitative, positive & Compare price distributions, quantiles, premiums and high-price status; benchmark London prices in GBP. \\
+Overall rating and six dimensions & Bounded quantitative (1--5) & Summarize guest ratings; compare associations and perceived value. \\
+Kitchen, kitchenette, washer records & Categorical flags & Compare listed and unlisted amenities; distinguish unknown status. \\
+Coordinates; administrative polygons & Spatial & Map distributions and derive core distance or regional aggregates. \\
+Per-person cost, RPI, normalized price index, rating gaps, price-tier shares & Derived quantitative / ordered & Support normalized cross-market comparisons, threshold filtering and local benchmarking. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Shared Data Preparation}
+
+The common input is a harmonized five-city listing table and neighbourhood geometry. The common preparation framework is to standardize the fields needed for comparison while preserving missing or unknown states and retaining records for analyses that do not require the missing attribute. The following stages describe the shared analytical preparation; task-specific eligibility checks and transformations are specified in the individual chapters.
+
+Step 1 --- Integrate and identify observations. Organize the September 2026 snapshots by city, retain listing and host identifiers, standardize city, neighbourhood and room-type labels, and retain the administrative area identifier for spatial joins. Treat listing ID as the observation key within the relevant market; group by host only where a task accounts for within-host dependence.
+
+Step 2 --- Harmonize price and numeric attributes. Use numerical nightly prices in local currency and retain the price-status field to distinguish valid positive prices from unavailable or invalid records. Price-based comparisons use finite positive prices as required by the individual task; missing prices are not replaced by zero. Tokyo prices are in JPY. For cross-city monetary comparisons, the group uses JPY conversions based on exchange rates dated 25 September 2026; Part E uses local-currency medians for dimensionless RPI and GBP for London-specific price benchmarking. Capacity, bedroom counts, review counts and ratings are treated as numerical attributes, with discrete counts and bounded rating scales checked according to task needs.
+
+Step 3 --- Represent amenities and review attributes. Kitchen, kitchenette and washer records are represented as categorical indicators for listed, not listed and unknown status where applicable. An omitted amenity is not proof of physical absence; missing or unknown records are not automatically assigned to the not-listed category. Overall and dimension scores retain their 1--5 interpretation. A valid overall rating and at least five reviews form the core eligibility rule for the rating-focused analyses; price is not required for rating-only tasks.
+
+Step 4 --- Prepare spatial identifiers and geometry. Retain latitude, longitude and area identifiers alongside administrative polygons. Spatial views use the relevant area identifiers or the census-boundary method described in Part C, and apply their own coordinate, matching and coverage checks. Areas with insufficient data are shown as unavailable rather than as zero values. Distance to reference stations is a derived measure used only where the task calls for it.
+
+Step 5 --- Preserve analytical flexibility. No single complete-case sample is imposed across all six parts. Task-specific filters select comparable room types, capacities, price tiers, ratings and supported neighbourhood or amenity groups. Valid observations that are unsuitable for one question can remain available for another. Exact eligibility thresholds, denominators and transformations are reported in the respective chapters.
+
+\subsection{Task-specific Eligibility and Sample Coverage}
+
+The six parts apply different sample rules to the common input. Table~\ref{tab:22} summarizes the principal eligibility conditions, not an additional shared filter. In particular, the detailed Part A validation, derived variables and spatial eligibility are described in the Part A overview and Task A3 rather than duplicated here.
+
+{
+\begin{longtable}{@{}p{0.25\textwidth}p{0.69\textwidth}@{}}
+\caption{Task-specific eligibility and principal sample coverage}
+\label{tab:22}\\
+\toprule
+Part & Primary eligibility and coverage \\
+\midrule
+\endfirsthead
+\multicolumn{2}{@{}l}{\normalfont\normalsize\textbf{Table \thetable} (continued)}\\
+\toprule
+Part & Primary eligibility and coverage \\
+\midrule
+\endhead
+A \textperiodcentered{} Tokyo price and capacity & Tokyo price/capacity analysis: 33,581 listings. Exact room-type/capacity benchmarks require \(\geq\)50; spatial RPI regions require \(\geq\)20 valid observations. Additional checks and measures: Part A. \\
+B \textperiodcentered{} Tokyo location and amenities & 6,287 positive-price two-guest entire homes/apartments; area views require \(\geq\)20; washer pairs require \(\geq\)5 per category. Adjusted model: 5,932 after completeness and group support. \\
+C \textperiodcentered{} Tokyo guest ratings & 26,539 listings with valid overall rating and \(\geq\)5 reviews; price not required. Two-guest entire-home amenity subset: 4,897 before amenity-specific eligibility; \(\geq\)30 per group. \\
+D \textperiodcentered{} Tokyo prices and ratings & 25,232 listings with positive price and eligible overall ratings; price deciles keep ties together. Main high-rating threshold: \(\geq\)4.90; comparable-group eligibility is specified in Part D. \\
+E \textperiodcentered{} Tokyo--London pricing & E1: \(\geq\)50 per city/exact-capacity/room type in both room types (1--6 guests). E2: two-guest entire/private rooms, \(\geq\)50 per city--room type and \(\geq\)20 per spatial group. E3: two-guest entire homes; \(\geq\)5 per washer state in neighbourhood/bedroom groups; zero- and one-bedroom groups. \\
+F \textperiodcentered{} Five-city host strategy & 206,435 input listings; task-specific valid prices, ratings and review eligibility. F1 \(\geq\)30 per neighbourhood indicator; F2 two-guest entire homes with \(\geq\)30 per amenity state; F3 distinct tertile cutoffs and \(\geq\)20 per compared price tier; local price profiles require \(\geq\)20. \\
+\bottomrule
+\end{longtable}
+}
+
+Missing or unknown values are handled according to each question rather than by global deletion or automatic imputation. Minimum sample sizes reduce unstable summaries but change coverage, especially for rare room types or smaller markets. Price deciles and tertiles follow the stated task rules, preserving tied prices where specified. Consequently, the denominator must be identified for each visual result, and coverage differences should be considered before comparing markets.
+
+\subsection{Derived Attributes and Analytical Outputs}
+
+Shared preparation supports the overall workflow, while definitions of task-specific features, eligibility checks and aggregation denominators remain within Parts A--F. This distinction preserves reproducibility and avoids treating a price-based exclusion as a reason to discard an otherwise valid rating observation.
+
+Derived attributes include log prices, full-occupancy per-person prices, conditional quantile premiums, RPI, distances to the nearest selected reference station, normalized median per-person price indices, high-rating and high-price indicators, price-tier membership, candidate counts and shares, and paired location--value rating gaps. These are generated from the appropriate task sample, not imposed as universal input features. Medians, quantiles, counts and proportions summarize distributions. Spearman correlations describe rating associations; Part E uses Pearson correlation to characterize the linear distance--RPI relationship and reports the share of comparable washer groups with positive median-price gaps; Part B additionally uses logistic regression with host-clustered intervals for adjusted high-price probability differences. The analysis remains cross-sectional; these measures do not establish causal effects or realized financial performance.
+
+\section{Overall Task Abstraction}
+
+\subsection{Overall Research Framework}
+
+The overall visualization framework progresses from descriptive overview to conditional comparison, spatial exploration and interactive detail retrieval. Practical decisions provide application contexts for these visual tasks, not an independent business-analysis framework. It begins by identifying the main room types, accommodation capacities and price patterns in Tokyo, then compares full-occupancy per-person costs and conditional room-type price premiums before using relative-price and core-distance thresholds to explore accommodation choices. Next, it examines neighbourhood and amenity differences while restricting comparisons to more similar listings. Guest ratings introduce the service-quality perspective, and the price--rating analysis connects budget screening with perceived value. Part E then tests the transferability of selected Tokyo price patterns to London: group-size savings, conditional room-type premiums, distance--price relationships and washer-related price gaps. Its interactive neighbourhood and local price benchmarks translate cross-city comparisons into practical London host decisions. Finally, Part F broadens the scope to five cities, adding rating dimensions, amenity investment and competitive pricing to the assessment of transferable host strategies.
+
+\begin{table}[H]
+\centering
+\caption{Overall Analytical Framework}
+\label{tab:31}
+\begin{tabularx}{\textwidth}{X X X}
+\toprule
+Stage & Analytical objectives & Visual approach \\
+\midrule
+Market overview (A) & Describe supply and price distributions; compare capacity-specific costs and relative price--location trade-offs. & Count-scaled violins and boxplots, stacked bars, point-line charts with IQR, diverging heatmap and choropleth, threshold bubble chart. \\
+Pricing context (B) & Compare neighbourhoods and amenity groups; examine adjusted associations. & Choropleth, boxplots, dumbbells, difference bars and point-interval charts. \\
+Guest experience (C) & Compare rating distributions, dimensions, local scores and amenities. & Histogram, violin plots, radar chart, maps and paired comparisons. \\
+Price and satisfaction (D) & Evaluate price-tier differences and location--value trade-offs. & Line charts, heatmap, group comparison bars and stacked bars. \\
+Tokyo--London pricing transfer (E) & Compare capacity savings, room-type gaps, spatial relative prices and washer-related price associations; support London host decisions. & Indexed line charts, diverging heatmap, scatterplots, interactive choropleth, unit chart and interval plots. \\
+Cross-city strategy (F) & Identify transferable priorities and local market differences. & Interactive maps, heatmap, bubble chart, parallel coordinates, boxplots, ECDF and paired charts. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+At the task level, the framework combines overview, comparison, ranking, spatial lookup, relationship exploration, filtering and detail retrieval. Design choices follow the expressiveness principle by matching visual encodings to data types, and the effectiveness principle by using common positions, aligned scales, lengths and numerical labels for comparisons. Sequential colour represents ordered values, categorical hue identifies groups, and zero-centred or diverging displays clarify signed differences. Part A uses categorical blue, yellow, green and mint for room types, and warm--cool diverging scales for signed room-type premiums and spatial relative prices in its revised static figures. Part E uses common axes, within-market normalization, redundant city/room-type encodings, a zero-centred heatmap, a unit chart for comparable-group counts and interactive local price intervals. Interactive charts allow filters, drill-down, selection and details on demand; the report reproduces their static views and explains their interactive behaviour.
+
+\subsection{Overview of Research Tasks}
+
+{
+\begin{longtable}{@{}p{0.08\textwidth}p{0.35\textwidth}p{0.49\textwidth}@{}}
+\caption{Research Tasks and Abstract Visualization Objectives}\label{tab:32}\\
+\toprule
+Task & Research focus & Abstract visualization objective \\
+\midrule
+\endfirsthead
+\multicolumn{3}{@{}l}{\normalfont\normalsize\textbf{Table \thetable} (continued)}\\
+\toprule
+Task & Research focus & Abstract visualization objective \\
+\midrule
+\endhead
+A1 & Room type choice and host capacity positioning & Compare distributions and supply composition. \\
+A2 & Group travel costs and room type choice & Identify full-occupancy per-person savings and compare corresponding price quantiles by exact capacity. \\
+A3 & Affordable, well-located listings & Explore capacity-specific relative prices and filter listing-level candidates by price and core distance. \\
+B1 & Neighbourhood price levels and within-area variation & Compare local price distributions. \\
+B2 & Washer records and prices within comparable groups & Assess paired median differences and exceptions. \\
+B3 & Conditions associated with high-price listings & Compare adjusted associations and uncertainty. \\
+C1 & Distribution of guest ratings & Profile overall and dimension scores. \\
+C2 & Rating associations and location & Identify rating relationships and spatial variation. \\
+C3 & Room types and amenities & Compare guest ratings and amenity groups. \\
+D1 & Price bands and high ratings & Compare high-rating shares and threshold sensitivity. \\
+D2 & Price differences among comparable homes & Test whether price patterns persist in comparable groups. \\
+D3 & Location ratings and value for money & Examine paired location--value differences. \\
+E1 & Guest capacity, room type and pricing & Compare per-person cost indices and room-type premiums across Tokyo and London. \\
+E2 & Distance, relative pricing and neighbourhood selection & Compare distance--RPI relationships and filter London neighbourhoods by room type, distance and price. \\
+E3 & Washer availability and local price benchmarking & Compare positive price-gap shares and benchmark London prices by neighbourhood and bedroom count. \\
+F1 & Global location and rating strategy & Compare neighbourhood indicators and rating correlations. \\
+F2 & Global amenity investment strategy & Compare amenity associations across markets. \\
+F3 & Global competitive pricing and location--value trade-off & Benchmark local prices and premium-listing value. \\
+\bottomrule
+\end{longtable}
+}
+
+% Parts A--F are maintained as individual source files.
+\input{part-a}
+\input{part-b}
+\input{part-c}
+\input{part-d}
+\input{part-e}
+\input{part-f}
+\iffalse
+\section{Part A --- Tokyo Airbnb: Room Type, Capacity, Price and Spatial Patterns}
+
+\subsection{Part Overview}
+
+This part examines the relationships between room type, maximum accommodation capacity, nightly listed price and geographic location in Tokyo Airbnb from the perspectives of travelers and hosts. Three progressive tasks address which room type to choose, which group sizes offer per-person savings, and where to find reasonably priced, well-located listings, while informing hosts' capacity positioning and pricing.
+
+The analysis starts from the shared five-city cleaned listings and administrative GeoJSON described in the Data Description, Processing and Abstraction section. Part A selects Tokyo and applies additional task-specific validation and feature construction, detailed below. All prices are nightly asking prices in JPY, and each listing is counted once.
+
+The three tasks form a decision sequence: identify the dominant room types and supply structure (A1), compare accommodation costs within capacity groups (A2), and select areas using relative prices and distance (A3). The study is descriptive and supports search priorities rather than predicting demand or optimal investment.
+
+\subsubsection{Part-specific data preparation}
+
+The Rmd reads the required fields as character values, checks the schema and CSV parsing, filters city to Tokyo, trims categorical and area identifiers, converts available numerical attributes and audits newly introduced missing values. It asserts that listing IDs are present, nonblank and unique. Valid observations must have price\_status = positive, a finite price greater than zero, one of the four recognized room types, and a finite positive integer capacity. No valid extreme prices are removed.
+
+\begin{table}[H]
+\centering
+\caption{Part A sample selection (final HTML, Table 0.1)}
+\label{tab:a-sample}
+\begin{tabularx}{\textwidth}{>{\hsize=1.6\hsize}X >{\hsize=.8\hsize}X >{\hsize=.9\hsize}X >{\hsize=.7\hsize}X}
+\toprule
+Sequential eligibility stage & Listings retained & Excluded at stage & Remaining \\
+\midrule
+Tokyo listings & 35,970 & --- & 100.00\% \\
+Valid positive price & 33,581 & 2,389 & 93.36\% \\
+Valid price and room type & 33,581 & 0 & 93.36\% \\
+Valid price, room type and capacity & 33,581 & 0 & 93.36\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The price filter accounts for all observed exclusions; room-type and capacity validation remove no further listings. The core sample supports A1. A2 restricts analysis to entire homes and private rooms and retains room-type/exact-capacity groups with at least 50 listings. The full-capacity per-person price and four ordered capacity bands (1--2, 3--4, 5--6, 7+) are constructed from the validated records.
+
+A3 validates finite coordinates within latitude/longitude bounds, excludes (0, 0), checks area\_id against Tokyo boundary identifiers, and retains records whose areas have usable polygon geometry. The Haversine distance is computed to the nearest of three reference stations; sf repairs invalid geometries and projects polygons to EPSG:3857 for SVG drawing. Exact-capacity citywide benchmarks are computed before spatial filtering, avoiding changes to the price reference when a map view or threshold changes. The final HTML map payload contains 33,128 spatially matched listings in the two focal room types, of which 32,997 have a valid RPI; 32,122 listings enter the bubble-chart eligible regional groups (at least 20 valid RPI records). These counts are specific to the embedded spatial outputs, not the hidden all-room-type coordinate audit.
+
+\subsubsection{Part-specific data and task abstraction}
+
+The shared listing table and vector geography are abstracted in Table~\ref{tab:21}. Part A adds grouped distribution summaries and decision-support attributes: exact capacity is discrete quantitative; capacity band is ordered categorical; log price, full-occupancy per-person price and core distance are quantitative; signed price premium is centered at zero; RPI is a ratio centered at one; candidate count is discrete quantitative and candidate share is a proportion. Administrative polygons represent spatial entities, and the area identifier joins listing-level observations to them. Grouping, quantile calculation and filtering produce the targets used in each task.
+
+\subsection{Task A1 --- Room Type Choice and Host Capacity Positioning}
+
+\subsubsection{Research Questions}
+
+Purpose: Test whether private rooms are invariably cheaper and identify high-supply capacities to inform travelers' comparisons and hosts' product positioning.
+
+RQ1.1: Are private rooms always cheaper, and which room types particularly warrant price comparison?
+
+RQ1.2: Which capacities offer the most choices, and which capacities should private-room and entire-home hosts consider first?
+
+\subsubsection{Task Abstraction}
+
+RQ1.1 involves comparing distributions and identifying differences across room types, using prices, densities, counts and quantiles. RQ1.2 involves comparing, ranking and identifying composition, using listing counts and shares by capacity and room type.
+
+\subsubsection{Visualization Design and Justification}
+
+\paragraph{Nightly Price Distribution by Room Type}
+
+\textbf{Chart type and rationale:} A combination of sample-size-scaled violins, boxplots and mean/median markers. Violins show density and sample size, while boxplots summarize quantiles. The design reveals high-price tails, price overlap and supply composition without the clutter of raw jittered listing points.
+
+\textbf{Marks and visual channels:} Enclosed violin areas, boxes and whiskers, and statistical points. Horizontal position identifies room type; vertical position maps log10 price. Violin width reflects density and sample-size scaling. Boxes span P25--P75; filled circles denote medians and hollow diamonds denote means. Axis labels give exact counts and shares.
+
+\textbf{Color mapping:} Fixed categorical hues distinguish room types: entire home/apt blue (\#83C7DC), private room yellow (\#FFDE9D), shared room green (\#C5DEB6) and hotel room mint (\#C9EDE8). Hue encodes identity, not price magnitude.
+
+\textbf{Expressiveness principle:} The logarithmic scale preserves ordering and represents equal ratios rather than equal yen differences. Count scaling expresses both relative supply and density, but widths are not exact counts; labels provide exact shares. Box heights are on the log scale, so raw-JPY IQRs must be read from statistics.
+
+\textbf{Effectiveness and other design principles:} A common vertical axis supports comparisons of medians and quantile intervals. Count scaling makes the much smaller shared-room and hotel-room violins nearly line-like, highlighting the main groups. Their density shapes become harder to read, so boxplots and hover statistics are retained. Hiding separate outlier markers does not remove valid observations. Details on demand provide exact sample sizes and price summaries without overcrowding the common log-price axis.
+
+\textbf{R implementation:} dplyr summarizes statistics; ggplot2::geom\_violin(scale = "count"), geom\_boxplot(outlier.shape = NA), geom\_point() and scale\_y\_log10() construct the figure. ggiraph provides statistical-marker tooltips and zooming.
+
+\paragraph{Market Supply by Accommodation Capacity}
+
+\textbf{Chart type and rationale:} Absolute stacked bars with capacity-order and descending-count views. This preserves both total market supply and room-type composition, unlike percentage-only stacks.
+
+\textbf{Marks, channels and color:} Rectangular bars, segments, labels and a background highlight for 2--4 guests. Total height encodes total count, segment length encodes room-type count and hue follows Figure~\ref{fig:a1}. Top labels report counts and market shares.
+
+\textbf{Expressiveness and effectiveness:} A shared zero baseline enables accurate total comparisons, and segment counts sum to the total. Non-bottom segments lack a common baseline; hover counts and within-capacity/within-room-type shares support precise comparisons. Counts represent supply rather than demand. Animated sorting preserves segment order, composition and the 2--4-guest highlight in both views. Natural ordering supports capacity-pattern inspection, whereas dynamic reordering supports rank comparison; stable colours and segment composition preserve object constancy.
+
+\textbf{R implementation:} dplyr groups and sorts counts; ggplot2::geom\_col(), geom\_rect(), geom\_text() and scale\_fill\_manual() draw the chart. SVG/JavaScript provides smooth sorting and tooltips in HTML.
+
+\subsubsection{Visualization Results and Analysis}
+
+\begin{figure}[H]
+\caption{Nightly price distribution by room type (final HTML SVG; count-scaled)}
+\label{fig:a1}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART A/Figure_1.1_Room_Type_Price_Distribution.pdf}
+\end{figure}
+
+Visual findings: Entire homes account for 84.18\% of supply and private rooms for 14.47\%, totaling 98.65\%. The nearly line-like shared-room and hotel-room violins represent only 1.35\% combined, motivating the focus on the two dominant types. Entire homes have the highest median (\textyen{}21,036), compared with \textyen{}16,563 for private rooms, yet the boxes overlap substantially. Means exceed medians for all types, reflecting the influence of high-price tails. Private rooms have a wider relative price spread than entire homes. The P90/P10 ratios are 5.99 for private rooms and 4.38 for entire homes, quantifying the greater relative dispersion within the two dominant room types.
+
+\begin{table}[H]
+\centering
+\caption{Listed price statistics by room type (Figure~\ref{fig:a1} hover data)}
+\label{tab:41}
+\begin{tabularx}{\textwidth}{X X X X X}
+\toprule
+Room type & Count / share & Median (JPY) & Mean (JPY) & P90/P10 \\
+\midrule
+Entire home & 28,270 / 84.18\% & 21,036 & 29,276.61 & 4.38 \\
+Private room & 4,858 / 14.47\% & 16,563 & 24,558.21 & 5.99 \\
+Shared room & 347 / 1.03\% & 3,689 & 6,057.03 & 4.11 \\
+Hotel room & 106 / 0.32\% & 13,740 & 25,392.75 & 7.88 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Practical takeaway and recommendation: Private rooms do not guarantee savings and particularly warrant price comparisons. Budget-first travelers should search private rooms first, then compare entire homes with comparable capacity, location and facilities. Because high-price tails pull the means upward in all four room types, medians provide a more representative initial pricing benchmark. Hosts should use medians for comparable room type, capacity and area rather than the citywide mean.
+
+\begin{figure}[H]
+\caption{Listing counts and room-type composition by capacity (final HTML SVG; natural capacity order)}
+\label{fig:a2}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART A/Figure_1.2_Room_Type_Capacity_Composition.pdf}
+\end{figure}
+
+Visual findings: Descending sorting places capacities of 2, 4 and 3 first, with 8,090, 6,252 and 6,202 listings respectively, totaling 20,544 (61.18\%). Private-room supply is concentrated at two guests and declines sharply for capacities of 3--6. Entire homes also peak at two guests, but three- and four-guest counts are closer to the two-guest count, and supply remains present through eight guests. The final tooltip data show 1,737 two-guest private rooms (35.76\% of all private rooms) and 17,131 entire homes for 2--4 guests (60.60\% of all entire homes). The interactive descending order confirms the ranking, even though the static view uses natural capacity order.
+
+Practical takeaway and recommendation: Capacities of 2--4 have the highest concentration of listings. The distinct supply concentrations suggest different capacity-positioning priorities for the two dominant room types. Travelers with flexible group sizes should prioritize groups of 2--4. Hosts should investigate two-guest private rooms and 2--4-guest entire homes first, then validate booking demand, competition and profitability before investing.
+
+\subsubsection{Task Conclusion}
+
+Task A1 identifies the dominant room types and capacities, forming the basis for subsequent like-capacity comparisons. Private rooms are typically cheaper but have wider relative price variation, so travelers should compare both types. Hosts can use supply composition to set capacity research priorities and comparable medians as initial pricing benchmarks.
+
+\subsection{Task A2 --- Group Travel Costs and Room Type Choice}
+
+\subsubsection{Research Questions}
+
+RQ2.1: Which group sizes offer noticeable per-person savings, and does adding more travelers always reduce costs?
+
+RQ2.2: For different group sizes, which room type should travelers compare first when seeking lower-priced or higher-priced accommodation?
+
+\subsubsection{Task Abstraction and Measures}
+
+Following Task A1, only entire homes and private rooms are analyzed. RQ2.1 compares trends and identifies changes; RQ2.2 compares differences and identifies reversals across capacities and quantiles. Each room-type/exact-capacity combination requires at least 50 valid listings. Figure~\ref{fig:a3} covers capacities 1--16 for entire homes and 1--8 for private rooms; direct comparisons and the heatmap use the common range of 1--8. Let $P_i$ be nightly listed price and $C_i$ maximum capacity:
+
+\begin{equation}
+\mathrm{PPC}_i = \frac{P_i}{C_i}.
+\label{eq:per-person-cost}
+\end{equation}
+
+For exact capacity c and quantile q, define the relative premium using the corresponding quantile prices of entire homes and private rooms:
+
+\begin{equation}
+\mathrm{Premium}(c,q)=\left(\frac{Q_{\mathrm{Entire},c,q}}{Q_{\mathrm{Private},c,q}}-1\right)\times100\%.
+\label{eq:room-premium}
+\end{equation}
+
+Positive values mean private rooms have the lower corresponding quantile price; negative values mean entire homes do. P10, P25, P50, P75 and P90 represent positions within their respective distributions, not listings matched on amenities or quality.
+
+\subsubsection{Visualization Design and Justification}
+
+\paragraph{Per-person Accommodation Costs and Economies of Scale}
+
+\textbf{Chart type and rationale:} A point-line plot with interquartile intervals, showing both central trends and within-group spread rather than only an average line.
+
+\textbf{Marks, channels and color:} The x-axis encodes maximum capacity, and the y-axis encodes full-occupancy per-person price. Median points and connecting lines show group trends; vertical intervals span P25--P75, with lengths representing IQR. Blue circles and yellow triangles identify entire homes and private rooms; green shading highlights capacities 1--4. Slight horizontal offsets reduce overlap; hovering over markers reveals the group sample size and price statistics.
+
+\textbf{Expressiveness and effectiveness:} A shared linear price axis supports comparisons of point position, trend and IQR. Lines connect cross-sectional capacity groups, not changes within individual properties. Redundant color and shape encoding reduces overlap; natural capacity ordering, a zero reference and sample thresholds support comparability. Redundant hue and shape preserve series identification when colours are difficult to distinguish; the interquartile interval makes dispersion visible alongside the median.
+
+\textbf{R implementation:} dplyr summarizes Median\_PP, P25\_PP and P75\_PP. ggplot2::annotate(), geom\_line(), geom\_errorbar() and geom\_point() draw the plot; ggiraph provides interactive statistical markers.
+
+\paragraph{Conditional Room Type Premium Heatmap}
+
+\textbf{Chart type and rationale:} A zero-centered diverging heatmap compactly represents relative price advantages and reversals across two dimensions: capacity and quantile.
+
+\textbf{Marks, channels and color:} Equal-area cells encode P10--P90 by column and capacity by row. A zero-centred diverging scale uses red/orange for negative premiums (entire homes cheaper), cream (\#FFF4D9) at zero and blue for positive premiums (private rooms cheaper). Endpoints are \#EF6F6C and \#2E5D87; limits are symmetric, rounded upward to the next ten percentage points. Labels communicate precise percentages; hue and intensity support recognition of sign and magnitude.
+
+\textbf{Expressiveness and effectiveness:} Zero means equal corresponding quantile prices. Color represents sign and magnitude, not absolute prices, sample size or quality. The diverging scale supports rapid detection of reversals; cell labels and tooltips support exact reading of premiums, the two room-type sample sizes and their corresponding quantile prices. Natural ordering, consistent spacing and commonly supported capacities preserve comparability.
+
+\textbf{R implementation:} dplyr::summarise() with quantile() and tidyr::pivot\_wider() align quantile prices; ggplot2::geom\_tile(), geom\_text() and scale\_fill\_gradientn() with explicit colour stops and symmetric limits draw the heatmap. ggiraph provides interactive cells and exact group sizes and prices.
+
+\subsubsection{Visualization Results and Analysis}
+
+\begin{figure}[H]
+\caption{Full-occupancy per-person costs and P25--P75 intervals}
+\label{fig:a3}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART A/Figure_2.1_Nightly_Price_Growth.pdf}
+\end{figure}
+
+Visual findings: Both room types show the steepest per-person cost declines from one to four guests, especially entire homes, whose median nightly per-person cost falls from \textyen{}12,600 to \textyen{}7,762 and approximately \textyen{}5,037 at capacities of one, two and four (about a 60\% reduction). Beyond four, declines generally flatten and sometimes reverse. The decline from one to two guests is 38.4\%, and from two to four guests approximately 35.1\%; these are cross-sectional median differences, not savings guaranteed to a particular traveler.
+
+Practical takeaway and recommendation: Together with Figure~\ref{fig:a2}, the results show that capacities of 2--4 combine abundant supply with the clearest per-person savings. Travelers seeking savings should prioritize groups of 2--4 and match capacity to actual group size. Do not enlarge a four-person group solely to save on lodging. Divide total listed price by the actual group size.
+
+\begin{figure}[H]
+\caption{Relative price premium by exact capacity and price quantile}
+\label{fig:a4}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART A/Figure_2.2_Per_Person_Cost.pdf}
+\end{figure}
+
+Visual findings: For 1--2 guests all five premiums are positive, favoring private rooms. For 3--8 guests, P10/P25 are positive but P75/P90 are negative. For four guests, entire homes are 17.7\% more expensive at P10, only 1.8\% more expensive at P50, and 20.6\% cheaper at P90; the P50 premium for three guests is 2.3\%. Entire-home medians are 7.2\% and 8.1\% lower for six and seven guests, but 5.7\% higher for eight guests. This conditional price-advantage reversal is the central finding: aggregate room-type medians hide changes in the direction of the price gap across capacity and quantile.
+
+\begin{table}[H]
+\centering
+\caption{Initial comparison priorities by capacity and price tier (Figure~\ref{fig:a4})}
+\label{tab:42}
+\begin{tabularx}{\textwidth}{p{0.10\textwidth} X >{\hsize=1.5\hsize}X >{\hsize=.5\hsize}X}
+\toprule
+Guests & Lower P10/P25 & Typical P50 & Higher P75/P90 \\
+\midrule
+1--2 & Private & Private & Private \\
+3--4 & Private & Similar; compare entire-home space and privacy & Entire \\
+5 & Private & Private median lower; compare entire-home features & Entire \\
+6--7 & Private & Entire & Entire \\
+8 & Private & Private median lower; compare both & Entire \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Practical takeaway and recommendation: Search private rooms first for 1--2 guests. For 3--8 guests, prioritize private rooms at the lower end and compare entire homes first at the higher end. At typical prices, groups of 3--5 should compare entire-home space and privacy (medians are close at 3--4, but private rooms have the lower median at five); groups of 6--7 should search entire homes first, while eight guests should compare both. Hosts should benchmark by comparable capacity and target price tier rather than overall mean.
+
+\subsubsection{Task Conclusion}
+
+Capacities of 2--4 combine abundant supply with clear full-occupancy per-person cost advantages. Room-type choice depends on group size and price tier, not just overall medians. Supplementary Figure~\ref{fig:as1} (appendix) confirms that total prices generally increase with capacity and that entire homes have lower typical total prices for 6--7 guests.
+
+\subsection{Task A3 --- Where to Find Affordable, Well-located Listings}
+
+\subsubsection{Research Questions}
+
+RQ3.1: Once room type and group size are set, how far from major city cores are typical prices lower, and does this pattern change by room type?
+
+RQ3.2: For price-first travelers of different group sizes, which areas and distances offer suitable entire homes, and how can they expand their choices without raising the relative price ceiling?
+
+\subsubsection{Task Abstraction and Measures}
+
+RQ3.1 explores spatial distributions, compares regions and identifies patterns; RQ3.2 explores associations, filters by thresholds and compares multiple attributes. Spatial analysis focuses on entire homes and private rooms in four capacity groups: 1--2, 3--4, 5--6 and 7+. The relative price index uses the citywide median listed price for the same room type and exact capacity:
+
+\begin{equation}
+\mathrm{RPI}_i=\frac{\mathrm{Price}_i}{\mathrm{MedianPrice}(r_i,c_i)}.
+\label{eq:tokyo-rpi}
+\end{equation}
+
+A citywide room-type/exact-capacity benchmark requires at least 50 valid listings; a region/room-type/capacity group requires at least 20 valid RPI listings. Regional typical relative price is the median of individual RPIs, with RPI = 1 representing the comparable market benchmark.
+
+Core distance uses the Haversine great-circle distance from each listing to the nearest of three urban and transport reference points: Tokyo, Shinjuku and Shibuya stations. Regional distance is the median of listing-level distances for the selected room type and capacity group, not the distance from the administrative-area centroid to a station, the nearest attraction or the nearest metro station, and not actual travel time. Distances of 0--3 km (inclusive), over 3--6 km and over 6 km are descriptive near-core, intermediate and farther bands, not official zones or optimal thresholds.
+
+For Figure~\ref{fig:a5}, regional distance and listed-price medians use all spatially matched listings in the selected group, while RPI uses only valid benchmarked observations. Figure~\ref{fig:a6} calculates all regional statistics from valid-RPI listings in eligible regions. These are distinct implementation denominators, which can affect distance medians for sparse 7+ private-room groups; the two figures should not be treated as identical regional summaries.
+
+\begin{equation}
+D_i=\min\left(D_{\mathrm{Tokyo},i},D_{\mathrm{Shinjuku},i},D_{\mathrm{Shibuya},i}\right).
+\label{eq:core-distance}
+\end{equation}
+
+Candidates must meet both the distance and RPI thresholds at the individual-listing level, before aggregation by area. Candidate share uses the region's relevant valid-RPI listings as the denominator.
+
+\begin{equation}
+D_i\leq D,\qquad \mathrm{RPI}_i\leq1+\delta.
+\label{eq:eligibility}
+\end{equation}
+
+\begin{equation}
+\mathrm{CandidateShare}_a=\frac{\mathrm{CandidateCount}_a}{\mathrm{ValidRPICount}_a}.
+\label{eq:candidate-share}
+\end{equation}
+
+Defaults are D = 5 km and $\delta$ = 15\%. Budget-central candidates satisfy RPI \textless{} 1 \(-\) $\delta$; balanced-central candidates satisfy 1 \(-\) $\delta$ \(\leq\) RPI \(\leq\) 1 + $\delta$; both meet the distance condition. The minimum available tolerance of 5\% defines the price-first scenario, with an RPI ceiling of 1.05; lower-priced listings remain eligible.
+
+\subsubsection{Visualization Design and Justification}
+
+\paragraph{Spatial Distribution of Relative Airbnb Prices}
+
+\textbf{Chart type and rationale:} A diverging choropleth map preserves administrative shapes, positions and adjacency. Standardized RPI reduces differences caused by room type and exact capacity benchmarks. A fixed Central Tokyo view emphasizes supported areas without changing the citywide benchmark. Most of the wider Mainland Tokyo view is gray in the displayed scenarios, while supported colored areas are concentrated in Central Tokyo; removing the view switch reduces uninformative space.
+
+\textbf{Marks, channels and color:} Administrative polygons, boundaries and three core station points encode geography. Fill represents the direction and magnitude of RPI relative to the benchmark: dark blue at 0.50, pale cream at 1.00, coral red at 1.50 in the final HTML map. Values beyond the range use endpoint colors, with actual values retained in tooltips. Gray indicates no valid records for the selected scenario, fewer than 20 valid-RPI listings, or unavailable RPI; it does not necessarily mean there are no listings. The diverging palette is reversed relative to the premium heatmap because a low RPI denotes a lower relative price, whereas a negative premium denotes an entire-home price advantage.
+
+\textbf{Expressiveness and effectiveness:} Polygon area does not encode listing count. Fill represents the regional median of individual RPIs, not absolute price or every listing's price. Fixed view and a consistent color scale support cross-scenario comparison, while hover values provide exact RPI, median listed price, count and core distance. Geographic position and adjacency are primary for the map; exact comparisons of price and distance are better supported by the bubble chart. The selector and hover interaction implement filtering and details on demand.
+
+\textbf{Other design and R implementation:} The view switch is removed; room-type and capacity controls and smooth color transitions remain. Tooltips are simplified, while valid-RPI counts still determine regional eligibility internally. dplyr aggregates statistics; sf::st\_transform(3857) and st\_make\_valid() process boundaries; task3\_polygon\_path() generates SVG paths; htmltools and JavaScript areaColor() handle fills and tooltips.
+
+\paragraph{Location--Price Trade-off and Accommodation Value}
+
+\textbf{Chart type and rationale:} A multivariate bubble chart with adjustable threshold lines and highlighted regions compares typical distance and relative price on common axes while displaying candidate counts and shares, complementing the map's limited precision for distance comparisons.
+
+\textbf{Marks, channels and color:} Bubble x- and y-positions encode regional median core distance and RPI. Area is proportional to candidate count; sequential blue from \#B0C0D5 to \#608EA6 represents candidate share. Small hollow markers indicate zero candidates; reference lines and background show current thresholds.
+
+\textbf{Expressiveness and effectiveness:} Bubble centers describe regional typical attributes, while counts and shares come from listing-level dual-threshold filtering. A center outside the highlighted area does not imply all listings fail. Square-root radius preserves proportional nonzero area, with a fixed 0--15 km distance axis and consistent area scale. Position supports precise comparison; area and color reveal magnitude and share, with exact values available on hover. Position on common axes is assigned to the two primary decision variables; bubble area provides absolute choice volume, while colour provides the conditional share of eligible listings. Their complementary roles prevent a large market from being mistaken for a high concentration of qualifying options.
+
+\textbf{Other design and R implementation:} Slider changes smoothly update reference lines, bubble areas and colors; axes and centers stay fixed within each room-type/capacity scenario. Animation depicts filtering, not temporal market change. dplyr prepares regional and listing data, htmltools and task3\_make\_html() build the widget, and JavaScript readThresholds() and bubbleRadius() update thresholds and SVG areas. Dynamic queries and object constancy allow users to see which candidate sets change without interpreting animation as a time series.
+
+\subsubsection{Visualization Results and Analysis}
+
+\begin{figure}[H]
+\caption{Central Tokyo relative prices: five room-type/capacity scenarios (redrawn from original HTML spatial data)}
+\label{fig:a5}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART A/Figure_2.3_Conditional_Room_Type_Premium.pdf}
+\end{figure}
+
+\paragraph{RQ3.1: Spatial price patterns and near-core accommodation choices}
+
+Across the mapped scenarios, high relative prices are concentrated in and around several central districts, while many outer districts show below-benchmark prices. The pattern is not universal. To quantify the distance relationship, the following supplemental summary uses listing-level distances and RPIs in the final HTML bubble-chart sample, grouped by room type and capacity. Medians are computed across individual listings, not across regional medians; counts reflect only the eligible regional groups used by Figure~\ref{fig:a6}.
+
+\begin{table}[H]
+\centering
+\caption{Median listing RPI by distance band (final HTML eligible spatial sample)}
+\label{tab:a-distance}
+\begin{tabularx}{\textwidth}{X X X X}
+\toprule
+Room / capacity & 0--3 km & \textgreater{}3--6 km & \textgreater{}6 km \\
+\midrule
+Entire 1-2 & 1.197 (n=2,380) & 1.004 (n=2,669) & 0.837 (n=1,574) \\
+Entire 3-4 & 1.195 (n=3,435) & 1.004 (n=5,157) & 0.794 (n=2,134) \\
+Entire 5-6 & 1.238 (n=1,600) & 1.021 (n=2,235) & 0.791 (n=1,341) \\
+Entire 7+ & 1.388 (n=1,408) & 1.069 (n=1,876) & 0.792 (n=1,984) \\
+Private 1-2 & 1.225 (n=661) & 1.059 (n=883) & 0.814 (n=553) \\
+Private 3-4 & 1.176 (n=432) & 1.091 (n=735) & 0.753 (n=309) \\
+Private 5-6 & 1.260 (n=236) & 1.018 (n=305) & 0.685 (n=124) \\
+Private 7+ & 1.346 (n=6) & 0.935 (n=58) & 0.581 (n=27) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All eight displayed combinations have lower median RPI beyond 6 km than within 3 km. For 3--4-guest entire homes the median falls from 1.195 to 0.794; for 1--2-guest private rooms it falls from 1.225 to 0.814. The 7+ private-room near-core estimate is based on only six listings and is exploratory. The results support a broad distance--price association in both types, with differing magnitudes and local exceptions; they do not establish a causal effect of distance.
+
+Visual findings: For 3--4- and 5--6-guest entire homes, Shinjuku has median distances of 1.65 and 1.53 km and RPIs of 1.092 and 1.228, respectively; Minato is farther away in the 5--6 scenario. For 7+ entire homes, Chiyoda has a typical distance of 2.11 km and RPI of 1.217. For 1--2-guest private rooms, Chiyoda has RPI 1.004 and distance 2.27 km. For 3--4-guest private rooms, Chiyoda has RPI 1.119 and distance 2.19 km, versus Shinjuku's RPI 1.192 and distance 1.35 km.
+
+\begin{table}[H]
+\centering
+\caption{Recommended near-core areas (Figure~\ref{fig:a5} hover data; changes computed from RPI)}
+\label{tab:43}
+\begin{tabularx}{\textwidth}{X X X X X}
+\toprule
+Type / capacity & Area & Typical distance & RPI & vs. benchmark \\
+\midrule
+Entire 3--4 & Shinjuku & 1.65 km & 1.092 & +9.2\% \\
+Entire 5--6 & Shinjuku & 1.53 km & 1.228 & +22.8\% \\
+Entire 7+ & Chiyoda & 2.11 km & 1.217 & +21.7\% \\
+Private 1--2 & Chiyoda & 2.27 km & 1.004 & +0.4\% \\
+Private 3--4 (price) & Chiyoda & 2.19 km & 1.119 & +11.9\% \\
+Private 3--4 (distance) & Shinjuku & 1.35 km & 1.192 & +19.2\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Practical takeaway and recommendation: For location-first travel while considering price, search Shinjuku first for 3--6-guest entire homes and investigate Chiyoda for 7+ guests. For 1--2-guest private rooms, prioritize Chiyoda; for 3--4 guests, compare Chiyoda when price is the priority and Shinjuku when distance is the priority. These are search recommendations for the stated scenarios, not globally optimal rankings. RPIs of 1.228 and 1.217 are approximately 22.8\% and 21.7\% above their benchmarks, respectively, not low-price values.
+
+Budget-first groups of 3--4 seeking entire homes and accepting farther locations should search Nerima (8.03 km, RPI 0.663), Edogawa (9.22 km, 0.741) and Ota (10.29 km, 0.720), where typical relative prices are about 26\%--34\% below benchmark. In contrast, Chiyoda's 1--2-guest private rooms are near benchmark, showing that near-core areas are not uniformly more expensive across room types.
+
+\begin{figure}[H]
+\caption{Bubble-chart scenarios for four entire-home capacities at 5\% tolerance (redrawn from original HTML data; D=5 km for 1--4, D=6 km for 5+)}
+\label{fig:a6}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART A/Figure_3.1.png}
+\end{figure}
+
+\paragraph{RQ3.2: Price-first accommodation searches across capacities}
+
+For the price-first scenario, fix $\delta$ = 5\% and initially set D = 5 km. First compare bubble centers satisfying both regional typical thresholds, then examine candidate counts and shares. Sumida's median distance exceeds 5 km for groups of five or more, so the more-choices scenario extends D to 6 km while retaining the price ceiling. The four panels share coordinate and area scales. Table~\ref{tab:44} retains Nakano's distance-first counts at D = 5 km; for 5+ guests, Nakano and Sumida therefore use different distance thresholds and should not be treated as a same-threshold count ranking.
+
+\begin{table}[H]
+\centering
+\caption{Price-first entire-home search recommendations (recalculated from final HTML Figure~\ref{fig:a6} data)}
+\label{tab:44}
+\begin{tabularx}{\textwidth}{p{0.11\textwidth} >{\hsize=.75\hsize}X >{\hsize=1.25\hsize}X}
+\toprule
+Capacity & Distance first: Nakano (D=5 km) & More choices: Sumida and alternative \\
+\midrule
+1--2 & 3.41 km; RPI 0.963; 112 (52.3\%) & Sumida 4.81 km; RPI 1.000; 227 (27.9\%); D=5 km \\
+3--4 & 3.31 km; RPI 0.946; 221 (55.1\%) & Sumida 4.69 km; RPI 0.976; 713 (33.1\%); D=5 km \\
+5--6 & 2.84 km; RPI 0.949; 85 (51.8\%) & Sumida 5.09 km; RPI 0.957; 384 (44.3\%); D=6 km \\
+7+ & 3.29 km; RPI 1.007; 82 (43.2\%) & Sumida 5.89 km; RPI 0.928; 227 (30.5\%); Toshima 5.19 km; RPI 1.027; 212 (46.3\%); D=6 km \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Visual findings: Across all four capacities, Nakano has the shortest typical distance among regions satisfying both regional median thresholds (2.84--3.41 km). Sumida offers more candidates among the recommended areas (4.69--5.89 km). With a common 5 km limit, the 3--4 group has the most candidates (3,008), while 7+ has the fewest (911). Although Shinjuku's regional RPI exceeds 1.05, individual listings still meet both thresholds; regional medians are therefore first-pass search guides.
+
+\begin{table}[H]
+\centering
+\caption{Effect of relaxing the distance constraint at the fixed RPI ceiling of 1.05}
+\label{tab:a-increment}
+\begin{tabularx}{\textwidth}{X X X X}
+\toprule
+Capacity & 5 km candidates & 6 km candidates & Additional choices \\
+\midrule
+1-2 & 1,692 & 2,351 & +659 (38.9\%) \\
+3-4 & 3,008 & 4,085 & +1,077 (35.8\%) \\
+5-6 & 1,279 & 1,786 & +507 (39.6\%) \\
+7+ & 911 & 1,306 & +395 (43.4\%) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+At a common RPI ceiling of 1.05, increasing the distance limit from 5 to 6 km adds 507 candidates for 5--6 guests (+39.6\%) and 395 for 7+ guests (+43.4\%). In Sumida alone, candidates rise from 243 to 384 for 5--6 guests and from 121 to 227 for 7+; Nakano rises from 85 to 93 and 82 to 95, respectively. Toshima rises from 96 to 212 for 7+ guests. These listing-level counts directly quantify the benefit of relaxing the distance constraint, independently of whether a regional median crosses a threshold. For 1--2 guests at 5 km, Nakano's 112 candidates represent 52.3\% of its eligible listings, versus Sumida's 227 and 27.9\%, illustrating the distinction between concentration and choice volume.
+
+Practical takeaway and recommendation: At the minimum 5\% tolerance, search Nakano first for proximity (2.84--3.41 km), and Sumida first for more choices among areas meeting the regional median price criterion (4.69--5.89 km). Use a 5 km limit for groups of 1--4; groups of five or more seeking more choices should extend it to 6 km without raising the price ceiling, with Toshima an alternative for 7+. If the regional median need not meet the ceiling, continue searching qualifying individual listings in Shinjuku and other regions.
+
+\subsubsection{Task Conclusion}
+
+Area selection begins with room type, group size and budget priorities. For location-first travel, investigate Shinjuku for 3--6-guest entire homes and Chiyoda for 7+, and compare Chiyoda and Shinjuku for private rooms depending on capacity. For price-first entire homes, use 5\% tolerance, search Nakano for proximity and Sumida for more choices. For groups of five or more seeking additional choices in Sumida, increase the distance limit from 5 to 6 km while retaining the RPI ceiling of 1.05.
+
+\subsection{Part A Overall Findings and Limitations}
+
+\subsubsection{Overall Findings}
+
+Travelers: Determine actual group size, choose room type, then filter areas. Groups of 2--4 combine abundant supply with clear full-occupancy per-person savings. Budget-first groups of 1--2 should search private rooms; for 3--8, private rooms lead at lower price tiers and entire homes at higher tiers. Medians are close for 3--4, and entire homes have lower medians for 6--7. Location-first travelers should compare Shinjuku and Chiyoda by type and capacity; price-first entire-home travelers should prioritize Nakano for distance and Sumida for choice, with 5--6 km limits as appropriate. Final decisions should use actual group size, amenities, dates, total price, extra fees and travel time.
+
+Hosts: Investigate two-guest private rooms and 2--4-guest entire homes first. Use comparable local medians and target price tiers for the same room type and exact capacity, and validate product positioning using amenities, competition, actual demand and profitability.
+
+\subsubsection{Innovative Aspects}
+
+Part A transforms descriptive visualization into a multi-stage accommodation decision process. Sample-size-aware distribution and supply views motivate the comparable market segments; the conditional quantile heatmap exposes price-advantage reversals that aggregate medians conceal; and the RPI-based spatial views combine comparable price benchmarks, dynamic queries and listing-level candidate counts and shares. These designs support distinct budget, proximity and choice-volume preferences while keeping their assumptions visible. The innovation is the integration of analytical tasks and interaction, rather than a claim that the individual chart types or measures are novel.
+
+\subsubsection{Interpretation Boundaries and Limitations}
+
+A single snapshot of listed prices, supply and candidate counts does not establish transaction prices, actual demand, occupancy rates, real-time availability or profitability.
+
+Full-occupancy costs assume maximum capacity; actual costs depend on the actual guest count. Cross-sectional capacity comparisons do not establish a causal effect of adding guests to the same listing.
+
+Quantiles and RPI do not control for size, amenities or quality. Corresponding quantiles do not represent identical absolute budgets or facilities. RPIs of 1.228 and 1.217 are approximately 22.8\% and 21.7\% above the market benchmark.
+
+Core distance is straight-line distance to the nearest reference station, not actual travel time or distance to attractions. Recommendations rely on current figures and stated preferences rather than a unified weighted objective, so no global optimum is claimed.
+
+Sample thresholds exclude unsupported combinations. Regional distances and RPIs are medians, whereas counts use individual filters; counts under different distance limits are not same-condition rankings. Animation reflects filtering rather than market changes over time.
+
+Future work can validate accommodation recommendations and host positioning using bookings, fees, transport travel times and property-quality data.
+
+\subsubsection{Supplementary Figure}
+
+\begin{figure}[H]
+\caption{Total listed price trends by capacity (not one of the six main figures)}
+\label{fig:as1}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART A/Figure_3.2.png}
+\end{figure}
+
+Design: Median lines and P25--P75 ribbons use capacity on the horizontal axis and total nightly price vertically, with hue and point shape distinguishing room types. The common price axis supports comparison, and ribbons show within-group variation; only supported capacities are displayed. R implementation uses geom\_ribbon(), geom\_line(), geom\_point() and ggiraph. Median totals generally rise but not by fixed increments; entire homes have lower typical totals at six and seven guests, consistent with Figure~\ref{fig:a4} P50. Groups of six or seven should compare entire-home total prices first.
+
+\subsubsection{Part A Sources and Figure Notes}
+
+Internal project sources: final Part A Rmd and its rendered HTML (PART-A\_Yucheng Li 2430034038). Figures~\ref{fig:a1}--\ref{fig:a4} and Supplementary Figure~\ref{fig:as1} are rasterized from the final HTML's embedded SVGs; Figures~\ref{fig:a5}--\ref{fig:a6} retain the group report's static multi-scenario views in the matching final colour schemes. The final HTML provides the interactive versions. Tables 4.1, 4.4 and 4.7 use the final HTML sample-selection table and embedded listing-level data; other tables retain the report results, checked against the available embedded data where applicable. Full data and course-theory references remain in the group report \autocite{insideairbnbTokyoBoundary,insideairbnbTokyo,ds4073}.
+
+\section{Part B --- Location Amenities and Listing Prices in Tokyo Airbnb}
+\input{part-b-revised}
+\iffalse
+
+\subsection{Part Overview}
+
+This part examines how location and amenities are associated with Tokyo Airbnb listing prices. It addresses three connected questions: how typical prices and within-area distributions vary across neighbourhoods; whether listings recording a washer are more expensive within comparable groups; and which conditions are associated with high-price status after accounting for several listing characteristics. The analysis progresses from a spatial overview to grouped comparisons and then to adjusted associations with uncertainty.
+
+The data snapshot is dated 25 September 2026. The original dataset contains 35,970 listings, including 2,389 with missing prices. The base sample consists of 6,287 entire homes or apartments accommodating exactly two people with finite, positive prices. Prices are nightly asking prices in Japanese yen, not realised transaction prices or host revenue. Fixing room type and capacity improves comparability but does not remove differences in floor area, renovation, transport access or other unobserved characteristics.
+
+Task B1 combines a choropleth map with box plots; Task B2 uses dumbbell and difference charts; Task B3 combines a point-interval chart with observed high-price shares. The main finding is that several neighbourhood differences are clear, whereas positive amenity associations are not consistent across groups and remain uncertain in the adjusted model.
+
+\subsection{Task B1 Neighbourhood Price Levels and Within-Area Variation}
+
+\subsubsection{Research Questions}
+
+Which Tokyo neighbourhoods have higher or lower median listing prices? How large are the differences in typical prices? How widely do prices vary within each neighbourhood, and do distributions overlap across areas? Together, these questions assess how useful neighbourhood location is for initial budget screening.
+
+\subsubsection{Task Abstraction}
+
+The underlying entities are listings nested within neighbourhoods. Neighbourhood is categorical and has a spatial representation through geographic boundaries; nightly price is quantitative. Aggregation produces counts, medians, first and third quartiles, and the 10th and 90th percentiles for each area.
+
+The visual tasks are to locate expensive and inexpensive areas, rank medians, compare distribution widths and overlap, and retrieve details for a selected neighbourhood. The main views retain areas with at least 20 valid listings, yielding 24 qualifying neighbourhoods. The complete map and table retain all 62 Tokyo areas. Insufficient sample size is a separate data state, not evidence of a low or zero price.
+
+\subsubsection{Visualization Design and Justification}
+
+Figure~\ref{fig:b1} places a choropleth map beside box plots ordered by median. Area marks preserve geographic relationships, while a light-cyan-to-blue sequential scale represents increasing median price. Grey separately identifies insufficient samples. This follows the expressiveness principle by avoiding an incorrect numerical interpretation of missing support.
+
+The box plots encode quantiles through position on a shared price axis, enabling more precise comparison than map colour alone and following the effectiveness principle. Boxes span Q1--Q3, centre lines show medians, and whiskers use the 1.5 IQR rule. Outlier points are suppressed only to reduce visual clutter; their prices remain in the calculations. The price axis is logarithmic, so equal distances represent equal ratios rather than equal yen differences.
+
+The HTML also links map selection and a dropdown to a highlighted area and its detailed box plot. All neighbourhood detail plots use the same price scale, supporting successive comparisons.
+
+\begin{figure}[H]
+\caption{Neighbourhood Median-Price Map and Ordered Box Plots}
+\label{fig:b1}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART B/Figure_08_Neighbourhood_Prices.png}
+\apanote{Source: original Part B HTML figure.}
+\end{figure}
+
+\subsubsection{Visualization Results and Analysis}
+
+Minato Ku has the highest median price at \textyen{}28,305, whereas Adachi Ku has the lowest at \textyen{}10,609. The highest median is approximately 2.67 times the lowest. Substantial differences in typical asking prices therefore remain even after fixing room type and capacity.
+
+The middle 50\% of prices in Minato range from approximately \textyen{}18,525 to \textyen{}47,301, compared with \textyen{}13,500 to \textyen{}23,000 in Shinjuku Ku. Minato has both a higher typical price and a wider interquartile range, indicating considerable within-area heterogeneity. Nevertheless, the boxes overlap, showing that some listings in the more expensive area occupy a similar price range to listings elsewhere.
+
+The map supports geographic lookup, while the ordered distributions expose variation hidden by area summaries. The minimum of 20 listings reduces reliance on very small samples but does not make estimates equally stable across areas.
+
+\subsubsection{Task Conclusion}
+
+Location is useful for an initial budget filter: Minato has relatively high typical prices, while Adachi is less expensive. Within-area variation and cross-area overlap mean that final choices still require listing-level comparisons. Combining a map with box plots answers both where price differences occur and how prices are distributed.
+
+\subsection{Task B2 Washer Records and Prices Within Comparable Groups}
+
+\subsubsection{Research Questions}
+
+Within the same neighbourhood and exact bedroom count, with room type and capacity fixed, do listings recording a washer have a higher median price? Does the direction or magnitude vary across neighbourhoods or bedroom categories? Which comparisons require particular caution because of sample size?
+
+\subsubsection{Task Abstraction}
+
+Each comparison cell is a neighbourhood $\times$ exact bedroom-count combination. Listings are divided into washer-listed and washer-not-listed groups, and a median and count are calculated for each. The difference is defined as $\Delta=M_{\mathrm{listed}}-M_{\mathrm{not\ listed}}$. Percentage differences use the not-listed median as the denominator.
+
+The tasks are paired comparison, identification of difference direction, ranking of extremes and inspection of sample imbalance. Both endpoints must contain at least five listings, producing 23 eligible cells. One base-sample listing has unknown amenity records, and none has a missing bedroom count. Unknown records are reported separately rather than assigned to the not-listed group. A missing washer entry does not establish that the property physically lacks a washer.
+
+\subsubsection{Visualization Design and Justification}
+
+Figure~\ref{fig:b2} uses a dumbbell chart faceted by bedroom count. Endpoint positions represent the two median prices on a common linear axis; connecting lines emphasise pairing and their lengths represent absolute price gaps. Blue and orange distinguish categorical recording states rather than numerical magnitude. Bedroom facets prevent unlike groups from being combined, while endpoint counts reveal sample imbalance.
+
+Figure~\ref{fig:b3} presents sorted horizontal difference bars, making $\Delta$ directly readable without mental subtraction. A zero baseline separates positive and negative differences; bar length and endpoint position encode magnitude, and signed labels provide exact values. Here, blue and orange classify non-negative and negative differences with a zero-centred directional meaning, but are not a continuous diverging colour scale. Position, the zero line and signed labels provide redundant cues so direction does not depend on colour alone.
+
+\begin{figure}[H]
+\caption{Paired Median Prices by Washer-Record Status Within Neighbourhood and Bedroom Cells}
+\label{fig:b2}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART B/Figure_09_Washer_Paired_Medians.png}
+\end{figure}
+
+\begin{figure}[H]
+\caption{Median Price Differences Calculated as Washer Listed Minus Not Listed}
+\label{fig:b3}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART B/Figure_10_Washer_Differences.png}
+\end{figure}
+
+\subsubsection{Visualization Results and Analysis}
+
+Of the 23 eligible cells, 17 have positive differences and six have negative differences; none is equal. Approximately 73.9\% of cells therefore have a higher median in the washer-listed group. This is a count of comparison cells, not the proportion of all listings or the probability that installing a washer increases price.
+
+For one-bedroom listings in Minato, the listed median is \textyen{}29,150 and the not-listed median is \textyen{}18,830: a difference of +\textyen{}10,320, or approximately 54.8\%. The group counts are 170 and eight. One-bedroom listings in Chiyoda show the reverse: \textyen{}16,797 versus \textyen{}40,000, a difference of -\textyen{}23,203, or approximately -58.0\%. The latter not-listed group contains only five listings, just meeting the inclusion threshold, so its large gap should not be treated as a stable general pattern.
+
+Shinjuku also demonstrates heterogeneity: the difference is -\textyen{}6,062 for zero-bedroom listings but +\textyen{}532.5 for one-bedroom listings. The direction can therefore change within the same neighbourhood when bedroom count changes. Faceting and direct difference encoding make this reversal more visible than an overall average comparison would.
+
+The comparison fixes neighbourhood, bedrooms, room type and capacity, but kitchens, renovation and floor area may still differ. Unequal group sizes and errors in amenity recording can also influence the results. Because these charts do not display uncertainty intervals, bar direction or length alone does not establish statistical significance.
+
+\subsubsection{Task Conclusion}
+
+Washer-listed properties have higher median prices in most eligible cells, but the relationship is not universal. Dumbbells preserve absolute prices, while difference bars emphasise direction and magnitude. These descriptive contrasts cannot estimate the price increase from installing a washer; a multivariable analysis is needed to examine adjusted associations.
+
+\subsection{Task B3 Conditions Associated With High-Price Listings}
+
+\subsubsection{Research Questions}
+
+When neighbourhood, bedrooms, kitchen records and washer records are considered together, which conditions are associated with high-price status? What are the direction, magnitude and uncertainty of these associations? How do observed neighbourhood shares differ in meaning from adjusted probability contrasts?
+
+\subsubsection{Task Abstraction}
+
+High-price status is defined as a price strictly above \textyen{}20,715, the 75th percentile in the base sample. There are 1,572 high-price listings, approximately 25.0\% of that sample, and no listings tied at the threshold in this snapshot.
+
+A binomial logistic regression models high-price status using neighbourhood, numeric bedroom count, kitchen records and washer records: 
+
+\begin{equation}
+\begin{aligned}\operatorname{logit}\!\left[\Pr(\mathrm{high}=1)\right] &=\beta_0+\text{area terms}+\beta_1\,\mathrm{bedrooms}\\ &\quad+\beta_2\,\mathrm{kitchen}+\beta_3\,\mathrm{washer}.\end{aligned}
+\label{eq:high-price-model}
+\end{equation}
+
+ Room type and capacity are already fixed. There are 6,286 complete records; requiring at least 20 listings per area and at least five each in the high-price and non-high-price groups leaves 5,932 listings across 20 neighbourhoods and 1,226 hosts.
+
+The displayed quantities are average predicted probability differences in percentage points. Neighbourhoods are compared with Shinjuku, the largest model-sample area. Amenity contrasts are standardised only over areas with at least five listings in each recording state. The one-versus-zero-bedroom contrast uses only zero- and one-bedroom listings in areas with sufficient support for both categories. The tasks are to compare adjusted associations, assess uncertainty and contrast them with observed area proportions.
+
+\subsubsection{Visualization Design and Justification}
+
+Figure~\ref{fig:b4} uses a point-interval chart: points encode adjusted probability differences and horizontal lines show host-clustered 95\% intervals. The shared axis is measured in percentage points, and a zero reference denotes no difference. Host clustering accounts for potential dependence among listings belonging to the same host. Interval widths communicate precision, and zero-crossing intervals reveal uncertainty about direction that point estimates alone would hide.
+
+Neighbourhood contrasts and amenity/bedroom contrasts appear in separate facets, sorted within groups. This supports lookup while retaining comparison types. Blue styling distinguishes the visual roles of points and intervals without additionally encoding magnitude. Position and interval endpoints convey both estimates and uncertainty more effectively than bars showing estimates alone.
+
+Figure~\ref{fig:b5} adds observed high-price shares for the same model neighbourhoods. Horizontal bars begin at zero on a fixed 0--100\% axis and are ordered by share. A single blue colour avoids imposing another high/low classification. Direct labels include both percentages and high-price counts divided by total counts. A red dashed line marks the pooled model-sample share, which is weighted by listing counts rather than being a simple average of area shares.
+
+\begin{figure}[H]
+\caption{Adjusted High-Price Probability Differences With Host-Clustered 95\% Intervals}
+\label{fig:b4}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART B/Figure_11_Adjusted_High_Price.png}
+\end{figure}
+
+\begin{figure}[H]
+\caption{Unadjusted Observed High-Price Shares Within the Model Sample}
+\label{fig:b5}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART B/Figure_12_Observed_High_Price.png}
+\end{figure}
+
+\subsubsection{Visualization Results and Analysis}
+
+Minato has the highest observed high-price share at 68.8\% (132/192), and Kita the lowest at 4.8\% (10/210). Shinjuku has 34.9\% (428/1,228), while Shibuya has 49.5\% (286/578). The pooled model-sample proportion is 26.2\% (1,556/5,932).
+
+After adjustment, Minato has a probability difference of +33.2 percentage points relative to Shinjuku, with a 95\% interval of [14.4, 51.9]. Shibuya has +14.4 points [3.5, 25.4]. Both intervals lie entirely above zero. Kita has -30.3 points [-38.0, -22.5], entirely below zero. Several neighbourhood contrasts therefore have comparatively clear directions under this model.
+
+The kitchen-record contrast is +1.9 percentage points, with a 95\% interval of [-3.3, 7.1]; the washer-record contrast is +4.7 [-2.1, 11.6]; and one versus zero bedrooms is +1.4 [-5.4, 8.2]. All three point estimates are positive, but all intervals cross zero. The evidence is insufficient to support a consistent positive association, although this does not establish that the associations are exactly zero.
+
+The standardisation samples contain 5,873 listings for kitchens, 5,760 for washers and 5,281 for bedrooms, compared with 5,932 for neighbourhood contrasts. Because the comparison populations differ, the estimates should not be directly ranked as causal importance. Observed shares describe each area's existing sample composition, whereas adjusted differences compare model predictions with Shinjuku under a common distribution of other fields. Their numerical values are not interchangeable.
+
+The model is additive, with bedroom count entering as a linear term. Neighbourhood contrasts are standardised predictions rather than exact listing-by-listing matches. Unobserved characteristics can still confound associations. Intervals are conditional on the selected sample and model and are not adjusted for multiple comparisons. The results therefore do not establish causal effects or future returns.
+
+\subsubsection{Task Conclusion}
+
+Within this sample and model, Minato and Shibuya have higher adjusted high-price probabilities than Shinjuku, whereas Kita has a lower probability. The adjusted directions for kitchens, washers and one bedroom remain uncertain. The point-interval and share charts distinguish conditional associations from observed market composition, separating a high observed share from a higher adjusted probability.
+
+\subsection{Part B Conclusion}
+
+The three tasks form a progression from description through grouped comparison to model adjustment. Task B1 identifies substantial neighbourhood differences alongside overlapping price distributions. Task B2 finds higher washer-listed medians in most eligible cells but also reverse associations. Task B3 shows clearer directions for several neighbourhood contrasts, while amenity and bedroom intervals still cross zero.
+
+Guests can use neighbourhood distributions to narrow a budget range before comparing individual listings and their recorded amenities. Hosts can use the results to understand the pricing context of comparable properties, but should not interpret amenity-related gaps as expected returns from upgrades. Conclusions apply to this Tokyo snapshot of entire homes for exactly two guests under the stated filters, and should not be automatically extended to other cities, room types or periods.
+
+The visual design separates location, absolute prices, paired differences, observed shares and adjusted probability differences through appropriate encodings. Maps support geographic lookup, box plots reveal distributions, dumbbells preserve paired prices, difference bars expose direction, and point-interval charts communicate uncertainty. Together, these views support more careful interpretation than a single ranking.
+
+\fi
+\section{Part C --- Tokyo Airbnb Guest Ratings}
+\input{part-c-revised}
+\iffalse
+
+WangLinchen\_2430034067
+
+\subsection{Part Overview}
+
+Parts A and B focused on listing prices to help Tokyo hosts set competitive nightly rates. In hospitality, however, pricing alone is not enough, as operators also need to understand what guests genuinely value and where the stay experience can be improved. To answer these questions, Part C examines accommodation performance from the perspective of guest ratings. The analysis draws on 26,539 Tokyo listings with a valid overall rating and at least five reviews \autocite{insideairbnbTokyoBoundary}, counting each listing once even without a recorded price.
+
+Specifically, the analysis is structured into three tasks. Task C1 profiles the overall rating distribution and compares the medians and spread of six individual rating dimensions. Task C2 investigates which dimensions correlate most strongly with overall satisfaction and how location ratings vary across Tokyo's wards and neighborhoods. Task C3 evaluates how guest ratings differ across room types and selected amenities. Together, these findings offer practical guidance for hospitality operators on service priorities, amenity upgrades, and site selection.
+
+\subsection{Task C1 --- Distribution of Guest Ratings}
+
+\subsubsection{Research Questions}
+
+How are overall ratings distributed across Tokyo listings? How do the six dimensions compare in their typical scores and in how much their scores vary across listings?
+
+\subsubsection{Task Abstraction}
+
+This task summarizes the overall rating as a single quantitative distribution and then compares the six rating dimensions by their medians and standard deviations, using all valid scores on the 1--5 scale.
+
+\subsubsection{Visualization Design and Justification}
+
+Figure~\ref{fig:c1} bins overall ratings at 0.05-point intervals across the full 1--5 scale, using bar height to show the share of listings and an orange density curve to trace the overall distribution shape. In Figure~\ref{fig:c2}, each violin widens where scores cluster, while its embedded box spans the interquartile range and marks the median. Consistent color coding and row ordering link the two panels, and the sorted bars follow the effectiveness principle by encoding standard deviation as length from a common baseline.
+
+\subsubsection{Visualization Results and Analysis}
+
+\begin{figure}[H]
+\caption{Overall Ratings Across 26,539 Tokyo Listings}
+\label{fig:c1}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART C/Figure_13_Overall_Ratings.png}
+\apanote{The horizontal axis spans the full 1--5 scale.}
+\end{figure}
+
+Overall ratings cluster tightly near the top, with a median of 4.82 and 31.1\% of listings scoring 4.90 or higher. At the lower end of the scale, only 239 listings (0.90\%) score below 4.00.
+
+\begin{figure}[H]
+\caption{Six Rating Dimensions, Ordered by Standard Deviation}
+\label{fig:c2}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART C/Figure_14_Rating_Dimensions.png}
+\apanote{The left panel enlarges the high-score range. All valid scores contribute to the statistics.}
+\end{figure}
+
+Across the six dimensions, communication posts the highest median (4.91) and the smallest standard deviation (0.176). Value records the lowest median (4.76), while cleanliness matches the overall median (4.82) but exhibits the largest standard deviation (0.256). Cleanliness scores therefore vary most from one listing to another.
+
+\subsubsection{Task Conclusion}
+
+Guests likely rely on listing photos and descriptions to book stays that match their expectations, which helps explain the high overall baseline. For hospitality operators, the lower median for value suggests reviewing whether room quality and amenities genuinely justify the nightly rate, while the wider spread in cleanliness points to properties where housekeeping requires more consistent execution.
+
+\subsection{Task C2 --- Rating Associations and Location}
+
+\subsubsection{Research Questions}
+
+Which of the six rating dimensions are most closely associated with the overall rating? How do guests' location ratings differ across areas of Tokyo?
+
+\subsubsection{Task Abstraction}
+
+We first compute Spearman rank correlations between overall and dimension ratings across all 26,539 complete records, and then compare median location ratings alongside listing counts across Tokyo's districts and ch\={o}me (census neighborhoods).
+
+\subsubsection{Visualization Design and Justification}
+
+In the radar chart, radial distance along each spoke encodes correlation strength on a shared 0--1 scale, with direct data labels distinguishing closely ranked values such as 0.81 and 0.80. For spatial patterns, the map preserves administrative boundaries and applies an eight-band blue-to-coral color scale consistently across both zoom levels. Clicking a district drills down into its neighborhoods, while hovering reveals local medians and listing counts on demand.
+
+\subsubsection{Visualization Results and Analysis}
+
+\begin{figure}[H]
+\caption{Spearman Correlations Between the Overall Rating and Six Dimension Ratings}
+\label{fig:c3}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART C/Figure_15_Rating_Correlations.png}
+\end{figure}
+
+Accuracy (0.81), value (0.80), and cleanliness (0.78) show the strongest rank correlations with overall ratings, followed by communication (0.70), check-in (0.66), and location (0.52). Notably, communication ranks only fourth despite having the highest median in C1. These correlations describe how scores vary together across listings.
+
+\begin{figure}[H]
+\caption{Location Ratings}
+\label{fig:c4}
+\centering
+\includegraphics[width=0.47\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART C/Figure_16a_District_Location_Ratings.png}
+\includegraphics[width=0.47\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART C/Figure_16b_Shinjuku_Drilldown.png}
+\apanote{(a) median location rating by Tokyo district (gray districts have fewer than 30 rated listings) and (b) Shinjuku Ward drilldown (gray neighborhoods have zero matched rated listings).}
+\end{figure}
+
+Across Tokyo, the citywide median location rating is 4.79. Central wards such as Chiyoda (4.86), Shibuya (4.83), and Shinjuku (4.81) score above this benchmark, whereas Sumida (4.78) sits just below it. Itabashi's median (4.71) is 0.15 points below Chiyoda's.
+
+Drilling down from wards to neighborhoods shows that district medians can mask local variation. Shinjuku's median location rating is 4.81 across 4,387 listings. Within the ward, neighboring Takadanobaba 3-chome and 4-chome differ by 0.22 points, with medians of 4.64 (176 listings) and 4.86 (116 listings), respectively. The interactive map flags neighborhoods with 1 to 29 matched listings. Approximate listing coordinates and the 2020 census boundaries \autocite{estatTokyo} limit interpretation to the neighborhood level.
+
+\subsubsection{Task Conclusion}
+
+Given the strong association between accuracy and overall ratings, operators should start by ensuring that descriptions, photos, sleeping arrangements, and amenities match what guests find on arrival. For future site selection, the sharp variation between neighboring ch\={o}me in Shinjuku shows why a ward-level median is only a starting point. Prospective operators should compare neighborhood-level scores and walk the route from each shortlisted property to the nearest station to verify real-world transit convenience.
+
+\subsection{Task C3 --- Room Types and Amenities}
+
+\subsubsection{Research Questions}
+
+How do room types differ in their overall ratings and five non-location dimensions? Among entire homes for two, how do overall and value ratings differ when a kitchen, kitchenette or washer is listed?
+
+\subsubsection{Task Abstraction}
+
+We first compare median ratings across the four room types, treating the recorded overall score as a distinct measure. Because entire homes form the largest category (22,701 of 26,539 listings), restricting capacity to two guests still retains 4,897 properties for the amenity analysis. Within this subset, we compare median overall and value ratings between homes that list each amenity and those that omit it, excluding missing records and requiring at least 30 listings per group.
+
+\subsubsection{Visualization Design and Justification}
+
+Figure~\ref{fig:c5} follows the expressiveness principle by using color to distinguish rating dimensions and vertical position to encode their medians. Faint lines connect matching colors to help the eye trace each dimension across discrete room categories without implying continuous values between points. In Figure~\ref{fig:c6}, blue dots mark unlisted amenities and orange dots mark listed ones along a shared horizontal axis, allowing readers to identify the higher-scoring group and read the rating gap directly from the distance between paired dots.
+
+\subsubsection{Visualization Results and Analysis}
+
+\begin{figure}[H]
+\caption{Median Overall and Dimension Ratings by Room Type}
+\label{fig:c5}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART C/Figure_17_Room_Type_Ratings.png}
+\apanote{Lines connect categories to help track each rating dimension.}
+\end{figure}
+
+Across room types, overall medians range from 4.75 for hotel rooms to 4.82 for entire homes, although the hotel-room profile rests on only 103 listings. Entire homes and private rooms share identical medians for both cleanliness (4.82) and value (4.76). In contrast, shared rooms (269 listings) record the lowest cleanliness median (4.71) alongside the highest value median (4.82).
+
+\begin{figure}[H]
+\caption{Amenities in 4,897 Entire Homes With Capacity for Two}
+\label{fig:c6}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART C/Figure_18_Amenity_Ratings.png}
+\apanote{Endpoints show the median rating when an amenity is listed or unlisted.}
+\end{figure}
+
+Within two-person entire homes, listings that mention a washer have higher median ratings than those that omit it, both overall (4.79 vs. 4.71) and for value (4.73 vs. 4.68). For kitchenettes, both medians are 0.06 points higher in the listed group. For full kitchens, the listed group scores 0.03 points lower overall and 0.04 lower on value. A listing can report both kitchen types, and an unmentioned amenity may still be present. Price, neighborhood, and guest mix may also contribute to these differences.
+
+\subsubsection{Task Conclusion}
+
+Lower per-guest prices likely explain why shared rooms achieve the highest value ratings, even though this analysis does not directly compare per-person rates. At the same time, their lower cleanliness scores highlight the need to prioritize frequent cleaning of shared bathrooms and sleeping areas. For two-person entire homes, the amenity comparisons identify a washer and a kitchenette as practical upgrades on a limited budget. Because short-term visitors rarely have time to cook full meals, operators should weigh installation and running costs against actual guest cooking habits before investing in a full kitchen.
+
+\subsection{Part C Conclusion}
+
+Taken together, the findings from Part C connect pricing decisions directly with the guest experience. First, value records the lowest median and the second-strongest association with overall ratings, giving operators a clear reason to ensure that room quality matches the nightly rate. Second, listing accuracy tracks overall ratings most closely, while location scores vary even between adjacent neighborhoods, meaning hosts should verify that photos reflect the actual property and check station walking access when evaluating shortlisted sites. Finally, operational priorities depend on the property type: shared-room hosts should focus on common-area cleaning, whereas operators of two-person entire homes should prioritize a washer and kitchenette before committing to a full kitchen.
+
+\fi
+\section{Part D --- Tokyo Prices and Ratings}
+
+HaoShuai Zhang 2430026265
+
+\subsection{Part Overview}
+
+Two guests comparing Tokyo listings can see each home's price before they open its reviews. Does a larger budget give them more highly rated choices? Part C examined the dimensions of guest ratings. Part D links those ratings to nightly asking prices, first across the city, then among more comparable homes, and finally within each listing's location and value-for-money scores.
+
+The Inside Airbnb snapshot of 25 September 2026 contains 35,970 Tokyo listings \autocite{insideairbnbTokyo}. Of these, 26,539 have an overall score between 1 and 5 and at least five reviews. Requiring a positive nightly price in Japanese yen leaves 25,232. Each listing counts once regardless of its number of reviews. The main high-rating cutoff is 4.90 out of 5. In R, quantile() sets the price cutoffs, dplyr computes group summaries and ggplot2 draws the static charts.
+
+\subsection{Task D1 --- Price Bands and High Ratings}
+
+\subsubsection{Research Questions}
+
+How much do typical ratings and the share of highly rated homes differ between Tokyo's lowest and highest price bands? Does the answer change when a guest sets a stricter minimum rating?
+
+\subsubsection{Task Abstraction}
+
+Partition the quantitative price attribute into ten ordered citywide bands, keeping equal prices together. In each band, aggregate overall ratings into a median and a share at or above the chosen cutoff. For the sensitivity check, fix the ten groups of listings and vary only the cutoff, from 4.50 through 5.00 in steps of 0.01.
+
+\subsubsection{Visualization Design and Justification}
+
+Two aligned line plots let the reader follow price rank while keeping stars and percentages on separate scales. Equal horizontal steps denote consecutive ranks even where the underlying gaps in yen differ (Lecture 7, p. 30). The heatmap uses sequential lightness for the qualifying share (Lecture 5, p. 49). Its linked curve gives the exact highest-minus-lowest difference at each cutoff. Moving the slider or selecting a cell reveals the numerator and denominator on demand (Lecture 9, p. 22) \autocite{ds4073}.
+
+\subsubsection{Visualization Results and Analysis}
+
+\begin{figure}[H]
+\caption{Tokyo Price Deciles}
+\label{fig:d1}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART D/Figure_20_Price_Deciles.png}
+\apanote{Each point represents a group of listings. Counts below the lower panel are the denominators for each band.}
+\end{figure}
+
+The lowest band covers prices below \textyen{}11,100 and the highest starts at \textyen{}45,661.40. Median ratings differ by 0.16 stars (4.74 and 4.90). At the 4.90 cutoff, 507/2,519 low-band listings qualify (20.1\%), compared with 1,316/2,524 high-band listings (52.1\%).
+
+\begin{figure}[H]
+\caption{Sensitivity to the High-Rating Cutoff}
+\label{fig:d2}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART D/Figure_21_Cutoff_Sensitivity.png}
+\apanote{The heatmap and endpoint-gap curve use the same ordered thresholds. The dashboard exposes the count behind each cell.}
+\end{figure}
+
+The highest band leads at all 51 cutoffs. The difference peaks at 36.4 percentage points at 4.83, reaches 32.0 at 4.90 and narrows to 10.6 at 5.00. The direction persists across the tested definitions, while its size depends on what the guest calls a high score.
+
+\subsubsection{Task Conclusion}
+
+Higher-priced listings more often clear a given rating threshold. The typical capacity is two guests in the lowest band and eight in the highest. A two-person party therefore needs a comparison closer to its actual search.
+
+\subsection{Task D2 --- Price Differences Among Comparable Homes}
+
+\subsubsection{Research Questions}
+
+Does the price pattern persist for entire homes with space for exactly two people? More generally, how often does the upper price tier have a greater high-rating share when listings share the same neighbourhood, room type and exact guest capacity?
+
+\subsubsection{Task Abstraction}
+
+First, filter to the 4,634 entire homes that accommodate exactly two. Retain the citywide price bands and restrict the city comparison series to the price range seen among these homes in each band. Second, partition all eligible listings by neighbourhood, room type and exact capacity. Use the bottom and top thirds of prices within each group. All listings tied at a tier boundary stay together. Each retained group needs distinct cutoffs and at least 20 listings in each tier. Compute the upper share minus the lower share, then give every retained group equal weight when taking the median difference.
+
+\subsubsection{Visualization Design and Justification}
+
+The two series in Figure~\ref{fig:d3} share a percentage axis. Solid and dashed lines and distinct point shapes distinguish overlapping groups. Direct labelling places the two-person count next to its upper endpoint (Lecture 6, p. 9). Figure~\ref{fig:d4} sorts the neighbourhood-group differences against a common zero line, so direction and magnitude can be read from position (Lecture 3, p. 42). The group lookup in Figure~\ref{fig:d5} uses aligned bars with a common zero, plus the exact counts, to explain an individual difference. The direction filter gives exceptions the same visibility as groups that follow the main pattern (Lecture 9, pp. 10, 22) \autocite{ds4073}.
+
+\subsubsection{Visualization Results and Analysis}
+
+\begin{figure}[H]
+\caption{High-Rating Shares on the Price Ranges Observed for Two-Person Entire Homes}
+\label{fig:d3}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART D/Figure_22_High_Rating_Shares.png}
+\apanote{The city comparison includes those homes. The counts on the horizontal axis refer to the two-person subset.}
+\end{figure}
+
+In the lowest band, 143 of 639 two-person homes reach 4.90 (22.4\%). In the highest band, 38 of 67 reach it (56.7\%). The third band falls to 17.2\%, so successive increases in budget do not consistently raise this share. The dashboard's band selector exposes both denominators at every point.
+
+\begin{figure}[H]
+\caption{Every Bar Is One Neighbourhood, Room-Type and Capacity Group}
+\label{fig:d4}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART D/Figure_23_Comparable_Groups.png}
+\apanote{The dashed line marks the median group difference. Groups with equal proportions sit on zero.}
+\end{figure}
+
+Of 837 candidate groups, 102 meet the price and minimum-count rules. These contain 18,533 listings (73.5\% of the eligible city sample). The tier comparison uses 6,259 lower-tier and 6,250 upper-tier listings. The upper tier has a higher share in 91 groups, an equal share in four and a lower share in seven. The median group difference is +17.9 percentage points.
+
+\begin{figure}[H]
+\caption{Two Selections From the Group Lookup}
+\label{fig:d5}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART D/Figure_24_Group_Lookup.png}
+\apanote{Each pair compares actual high-rating shares within one neighbourhood, room type and capacity. The counts show how much evidence supports the difference.}
+\end{figure}
+
+For entire homes for two in Shinjuku, the upper tier has 90/292 highly rated homes (30.8\%), compared with 43/294 (14.6\%) in the lower tier. Entire homes for four in Nakano reverse direction. There, the upper tier has 17/55 (30.9\%) against 24/55 (43.6\%) in the lower tier. Choosing a neighbourhood and capacity can therefore change the pattern a guest encounters.
+
+\subsubsection{Task Conclusion}
+
+A higher budget often brings more high-rated options within a comparable group, with visible exceptions. The citywide 32.0-point difference and the median local 17.9-point difference use different price spans, coverage and weights. Subtracting them would not isolate the role of neighbourhood or capacity. Unmeasured differences in amenities and condition also remain.
+
+\subsection{Task D3 --- Location Ratings and Value for Money}
+
+\subsubsection{Research Questions}
+
+In pricier listings, how often does the location score exceed the value-for-money score for the same property? Within comparable groups, do both scores tend to be higher at the upper price tier?
+
+\subsubsection{Task Abstraction}
+
+All 25,232 eligible listings have both scores. Compare the two published listing averages to their recorded precision of 0.01 stars. Classify each listing by which score is higher, keeping equal scores as a third category. Aggregate these outcomes within the same citywide price bands as D1. For a second comparison, reuse D2's local tiers and subtract each lower-tier median from its upper-tier median separately for each rating dimension.
+
+\subsubsection{Visualization Design and Justification}
+
+Each horizontal 100\% stacked bar in Figure~\ref{fig:d6} uses all paired listings in one price band as its denominator. The location-higher segment starts at zero in every row. The aligned endpoints therefore support a precise comparison of the outcome in the research question. The neutral middle segment preserves ties, and a dashed 50\% line shows when location-higher becomes a majority. This applies the effectiveness principle to a part-to-whole display (Lecture 3, p. 42) \autocite{ds4073}.
+
+\subsubsection{Visualization Results and Analysis}
+
+\begin{figure}[H]
+\caption{Within-Listing Comparison of Two Guest-Rating Averages}
+\label{fig:d6}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART D/Figure_25_Location_Value.png}
+\apanote{The left segment shows the share with a higher location score. Each row totals 100\%.}
+\end{figure}
+
+Location exceeds value in 995/2,519 listings (39.5\%) in the lowest price band and 1,425/2,524 (56.5\%) in the highest, a 17.0-percentage-point difference. The median within-listing score gap moves from 0.00 to +0.04 stars. Median value itself moves from 4.75 to 4.81, so a more frequent location advantage coexists with a higher median value score.
+
+Across the 102 comparable groups, both dimension medians are higher in the upper tier in 71 groups and lower in ten. They move in opposite directions in 13 groups, and at least one ties in eight. Giving each group equal weight, the median upper-minus-lower difference is +0.080 stars for location and +0.045 for value on a five-star scale.
+
+\subsubsection{Task Conclusion}
+
+Higher-priced homes more often receive a stronger location score than value score. The small gaps in stars put that frequency in perspective. Guests comparing similar homes may find both aspects well rated even when location takes the lead.
+
+\subsection{Part D Conclusion}
+
+In Tokyo, nightly price helps a guest screen for high ratings, but a local example can overturn the citywide pattern. For a specific trip, first restrict the search to relevant homes, check the local count behind the high-rating share, then read location and value separately. Listed prices describe the snapshot day and ratings summarize earlier stays. Measuring what happens after a host changes a price would require repeated observations of prices paid and subsequent reviews.
+
+\section{Part E --- Airbnb Pricing, Location, and Amenities in Tokyo and London}
+\input{part-e-revised}
+\iffalse
+
+\subsection{Part Overview}
+
+The preceding analyses examined how guest capacity, room type, location, and amenities relate to Airbnb listing prices in Tokyo. This section extends three of those analyses to London to identify similarities and differences in pricing patterns between the two cities and provide practical references for prospective Airbnb hosts in London.
+
+\subsection{Task E1 --- Guest Capacity, Room Type, and Pricing}
+
+\subsubsection{Research Questions}
+
+The analysis of Tokyo in Part A revealed that the nightly price per guest generally decreases as guest capacity increases. However, the extent of this decrease varies by room type. This task extends the analysis to London to investigate whether similar pricing patterns can be observed.
+
+Do full-occupancy per-person accommodation costs decline with guest capacity in London as they do in Tokyo? Does the room-type price gap reverse at higher percentiles in both cities?
+
+\subsubsection{Task Abstraction}
+
+Compare capacity-ordered quantitative per-person price distributions and normalized median trends by city and room type; identify the direction and magnitude of corresponding-percentile price gaps and compare reversals.
+
+This analysis focuses on entire homes and private rooms in Tokyo and London. Listings are grouped by city, maximum guest capacity, and room type. To ensure sufficient sample sizes, only city--capacity combinations with at least 50 listings in each room type are retained. Based on this criterion, the final analysis covers listings with capacities of one to six guests.
+
+All nightly listing prices are expressed in Japanese yen (JPY). The nightly price per guest at full occupancy is calculated by dividing the nightly listing price by the maximum guest capacity. The 10th, 25th, 50th, 75th, and 90th percentiles of the resulting per-guest prices are then calculated for each group.
+
+\subsubsection{Visualization Design and Justification}
+
+Figure~\ref{fig:e1} uses an interactive line chart to compare changes in nightly prices per guest across guest capacities in Tokyo and London. To facilitate comparisons of relative price changes between cities, the median nightly price per guest for listings accommodating one guest is used as the baseline for each city and room type. The price index is calculated as:
+
+\begin{equation}
+I_{c,r,k}=\frac{M_{c,r,k}}{M_{c,r,1}}\times100,
+\label{eq:capacity-index}
+\end{equation}
+
+where $M$ denotes the median nightly price per guest, $c$ represents the city, $r$ represents the room type, and $k$ represents guest capacity.
+
+The chart uses points and lines as visual marks. The horizontal axis represents guest capacity, while the vertical axis represents either the per-guest price index or the nightly price per guest in JPY. Blue circles represent Tokyo, and orange diamonds represent London. Colour and shape provide redundant encoding to distinguish the two cities. A horizontal reference line at an index of 100 facilitates comparisons with the corresponding baseline.
+
+Users can switch between room types and price measures and select a guest capacity using a slider. The chart highlights the corresponding data points and updates the comparison summary. Hovering over a point reveals the median nightly listing price, median nightly price per guest, percentage change from the baseline, and listing count.
+
+Figure~\ref{fig:e2} uses an interactive heatmap to compare relative price differences between entire homes and private rooms across guest capacities and price percentiles in Tokyo and London. The relative price gap is calculated as:
+
+\begin{equation}
+G_{c,k,q}=\left(\frac{P_{\mathrm{entire},c,k,q}}{P_{\mathrm{private},c,k,q}}-1\right)\times100\%,
+\label{eq:cross-city-gap}
+\end{equation}
+
+where $c$, $k$, and $q$ represent the city, guest capacity, and price percentile, respectively, and $P$ represents the nightly price per guest at the corresponding percentile.
+
+Each rectangular cell represents a combination of city, guest capacity, and price percentile. The horizontal axis represents guest capacity, while the vertical axis represents cities and price percentiles. A symmetric diverging colour scale centred at zero is used to encode relative price gaps. Orange indicates higher prices for entire homes, teal indicates lower prices, and cream indicates a gap close to zero. Percentage labels within each cell support precise comparisons.
+
+The interactive heatmap provides an overview of all five price percentiles and allows users to filter by a specific percentile. Hovering over a cell reveals the per-guest prices of both room types, while hovering or clicking updates the comparison between Tokyo and London for the corresponding guest capacity and percentile.
+
+\subsubsection{Visualization Results and Analysis}
+
+\begin{figure}[H]
+\caption{Median Nightly Price per Guest Index by Capacity in Tokyo and London}
+\label{fig:e1}
+\centering
+\includegraphics[width=0.47\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART E/Figure_26a_Entire_Home.png}
+\includegraphics[width=0.47\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART E/Figure_26b_Private_Room.png}
+\apanote{(a) entire home and (b) private room.}
+\end{figure}
+
+Figure~\ref{fig:e1} shows that nightly prices per guest generally decrease as guest capacity increases in both Tokyo and London. However, the magnitude of the decrease varies across cities and room types. The downward trend is not continuous, as slight price increases are observed at higher guest capacities. Overall, the general pricing pattern observed in Tokyo also applies to London, although differences remain in the magnitude and progression of price changes.
+
+At six guests, the displayed per-person price index is 62.7\% below the one-guest baseline for Tokyo entire homes and 54.3\% below for London entire homes ($n=2,925$ and 5,916). For private rooms, the corresponding reductions are 39.2\% and 48.7\% ($n=420$ and 136). These comparisons use each city and room type's own baseline.
+
+\begin{figure}[H]
+\caption{Relative Room-Type Price Gaps by Capacity and Price Percentile}
+\label{fig:e2}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART E/Figure_27_Room_Type_Gap.png}
+\end{figure}
+
+In Tokyo, entire homes are more expensive per guest at the 10th percentile across all guest capacities but become less expensive than private rooms at the 90th percentile for capacities of three to six guests. In contrast, entire homes remain more expensive per guest in London across all 30 guest capacity--percentile combinations. Therefore, the price-gap reversal observed in Tokyo does not occur in London.
+
+For example, at four guests and P90, Tokyo entire homes are 20.6\% less expensive per guest than private rooms, while London entire homes are 61.8\% more expensive.
+
+\subsubsection{Task Conclusion}
+
+Full-occupancy per-person prices generally decline with capacity in both markets, but savings are not monotonic. Tokyo's higher-percentile room-type reversal is not transferable to London, where entire homes remain more expensive in all displayed combinations. Hosts should benchmark the selected city, room type and capacity rather than transfer Tokyo's price premium directly.
+
+\subsection{Task E2 --- Distance, Relative Pricing, and Neighbourhood Selection}
+
+\subsubsection{Research Questions}
+
+The analysis of Tokyo in Part A revealed that neighbourhoods farther from reference railway stations generally have lower relative listing prices. This task examines whether a similar relationship exists in London and how this relationship can inform neighbourhood selection for prospective Airbnb hosts.
+
+Does the negative association between distance from selected reference stations and relative listing prices observed in Tokyo recur in London? Which London neighbourhoods meet a given distance and relative-price limit for each room type?
+
+\subsubsection{Task Abstraction}
+
+Compare two quantitative neighbourhood-level attributes (median reference-station distance and median RPI), examine linear association and spatial variation, and filter neighbourhoods by room type and two thresholds.
+
+This analysis focuses on entire homes and private rooms accommodating two guests in Tokyo and London. Only city--room type combinations containing at least 50 listings are retained.
+
+To compare prices across cities and room types, the Relative Price Index (RPI) is calculated for each listing:
+
+\begin{equation}
+\mathrm{RPI}_i=\frac{P_i}{M_{c,r}},
+\label{eq:cross-city-rpi}
+\end{equation}
+
+where $P_i$ represents the nightly listing price of listing $i$ in local currency, and $M_{c,r}$ represents the median nightly listing price for the corresponding city and room type among listings accommodating two guests. An RPI of 1 indicates that the listing price equals the corresponding median, while an RPI below or above 1 indicates a relatively lower or higher price, respectively.
+
+Three major railway stations are selected as geographical reference points in each city: Tokyo Station, Shinjuku Station, and Shibuya Station in Tokyo, and King's Cross, Waterloo, and Liverpool Street in London.
+
+After excluding listings with missing or invalid spatial information, the Haversine formula is used to calculate the geographical distance from each listing to the nearest reference station.
+
+The remaining listings are grouped by city, neighbourhood, and room type. Only groups containing at least 20 listings are retained, and the median distance and median RPI are calculated for each group.
+
+\subsubsection{Visualization Design and Justification}
+
+Figure~\ref{fig:e3} uses two side-by-side scatterplots to examine the relationship between distance and relative listing prices in Tokyo and London. Scatterplots are selected because they effectively reveal relationships between two quantitative variables and allow the overall distribution of neighbourhoods to be observed.
+
+Each point represents a neighbourhood--room type combination. Horizontal position represents the median distance to the nearest reference station, while vertical position represents the median RPI. Blue circles represent entire homes, and orange triangles represent private rooms. Both panels use identical axis scales to support direct comparisons between cities. A horizontal reference line at $\mathrm{RPI}=1$ distinguishes neighbourhoods with relatively higher and lower listing prices.
+
+Hovering over a point reveals the neighbourhood name, room type, median distance, median RPI, and number of listings.
+
+Building on the relationship identified in Figure~\ref{fig:e3}, Figure~\ref{fig:e4} uses an interactive choropleth map to support neighbourhood selection in London. Unlike the scatterplot, which focuses on the relationship between distance and price, the map presents the geographical distribution of relative listing prices and allows neighbourhoods to be selected according to specific requirements.
+
+Neighbourhood boundaries are represented by geographical areas, while the three reference stations are represented by points. A diverging colour scale encodes relative listing prices, with blue representing prices below the corresponding London median, cream representing prices close to the median, and orange representing prices above it. Grey indicates insufficient data.
+
+The map allows users to select a room type and specify a maximum distance and a relative price cap. Neighbourhoods satisfying both conditions are highlighted, while other neighbourhoods remain visible at reduced opacity. This figure--ground design draws attention to matching neighbourhoods while preserving their geographical context. Clicking on a neighbourhood reveals its median distance, median RPI, and listing count.
+
+\subsubsection{Visualization Results and Analysis}
+
+\begin{figure}[H]
+\caption{Relationship Between Distance and Relative Listing Prices in Tokyo and London}
+\label{fig:e3}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART E/Figure_28_Distance_Prices.png}
+\end{figure}
+
+In both Tokyo and London, neighbourhoods farther from reference stations generally exhibit lower relative listing prices. For entire homes, Pearson's correlation coefficients are  in Tokyo and  in London, indicating a stronger negative linear relationship in London within the analysed sample. The results suggest that the geographical pricing pattern observed in Tokyo also applies to London, providing a basis for further neighbourhood selection.
+
+\begin{figure}[H]
+\caption{London Neighbourhood Selection by Room Type Under the Same Distance and Relative-Price Limits}
+\label{fig:e4}
+\centering
+\includegraphics[width=0.47\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART E/Figure_29a_Entire_Home.png}
+\includegraphics[width=0.47\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART E/Figure_29b_Private_Room.png}
+\apanote{(a) entire home and (b) private room.}
+\end{figure}
+
+Both panels show listings for two guests with a maximum distance of 13 km and a price cap 65\% above the London median for the selected room type. Under these settings, 22 neighbourhoods match for entire homes and 21 match for private rooms. The map and its summary update when the room type changes, allowing prospective hosts to see which neighbourhoods meet the same distance limit and relative price threshold for their chosen room type.
+
+\subsubsection{Task Conclusion}
+
+The negative distance--RPI relationship recurs in London, but the strength of association and the geographical distribution of relative prices differ. The interactive map supports room-type-specific neighbourhood shortlists under explicit distance and relative-price limits. Reference-station distances are straight-line distances and do not measure travel time or profitability.
+
+\subsection{Task E3 --- Washer Availability and Local Price Benchmarking}
+
+\subsubsection{Research Questions}
+
+The analysis of Tokyo in Part B revealed that homes with a washer listed among their amenities have higher median nightly listing prices in most comparable groups. This task examines whether the same pricing pattern exists in London and provides local price benchmarks for prospective Airbnb hosts considering washer availability when setting their listing prices.
+
+Do washer-listed homes have higher median nightly prices in most comparable London groups, as in Tokyo? How can hosts use neighbourhood-specific price intervals to benchmark a proposed nightly price?
+
+\subsubsection{Task Abstraction}
+
+Compare paired median prices in city--neighbourhood--bedroom groups, count the direction of gaps, and retrieve local quartiles, medians and listing counts for a proposed price.
+
+This analysis focuses on entire homes accommodating two guests in Tokyo and London. Listings with missing neighbourhood identifiers, bedroom counts, or washer information, as well as missing or non-finite prices in JPY, are excluded.
+
+Listings are grouped by city, neighbourhood, and number of bedrooms to improve comparability. Each group is then divided into two categories according to whether a washer is listed among the amenities. Only groups containing at least five listings in each category are retained.
+
+Based on these selection criteria, the final analysis compares homes with zero or one bedroom.
+
+Throughout this analysis, washer not listed refers to listings in which a washer is not mentioned among the amenities.
+
+\subsubsection{Visualization Design and Justification}
+
+Figure~\ref{fig:e5} uses an interactive unit chart to examine whether homes with a washer listed generally have higher median nightly listing prices in Tokyo and London. The relative price gap within each comparable group is calculated as:
+
+\begin{equation}
+G=\frac{M_w-M_n}{M_n}\times100\%,
+\label{eq:washer-gap}
+\end{equation}
+
+where $M_w$ represents the median nightly listing price of homes with a washer listed, and $M_n$ represents the median nightly listing price of homes without a washer listed.
+
+To compare the prevalence of positive price gaps across cities, the proportion of comparable groups with higher median prices for washer-listed homes is calculated as:
+
+\begin{equation}
+S=\frac{N_{G>0}}{N_{\mathrm{total}}}\times100\%,
+\label{eq:positive-gap-share}
+\end{equation}
+
+where the numerator represents the number of comparable groups with a positive price gap, and the denominator represents the total number of comparable groups within the corresponding city and bedroom category.
+
+Each rectangular tile represents one comparable group. Tiles are grouped by bedroom count and city and arranged in descending order of relative price gap. Orange represents a positive price gap, blue represents a negative price gap, and grey is reserved for groups with no price difference. Equal-sized tiles emphasise the number of groups rather than the magnitude of individual price gaps. The corresponding counts and percentages are displayed alongside each row to facilitate comparisons between cities with different numbers of comparable groups.
+
+Hovering over or selecting a tile reveals the neighbourhood, bedroom count, median prices of both washer categories, relative price gap, and listing counts.
+
+Although Figure~\ref{fig:e5} identifies a general pricing pattern across comparable groups, prospective hosts need more localised information when determining an appropriate listing price. Figure~\ref{fig:e6} therefore uses an interactive interval plot with median markers to compare nightly listing prices between homes with and without a washer listed within the same London neighbourhood and bedroom category.
+
+For each category, the 25th, 50th, and 75th percentiles of nightly listing prices in GBP are calculated. The interval between the 25th and 75th percentiles represents the middle 50\% of listing prices, while the 50th percentile represents the median.
+
+Horizontal intervals represent the middle 50\% of listing prices, and circular markers indicate the medians. Orange represents homes with a washer listed, while blue represents homes without one listed. Both intervals are displayed on a shared price axis to facilitate direct comparison of their locations, widths, and overlap.
+
+Users can select a neighbourhood and bedroom count and adjust a reference nightly price using a slider. A vertical dashed line represents the selected reference price, while a dynamic summary indicates whether it falls below, within, or above each price interval. Hovering over an interval reveals the corresponding quartiles, median, and listing count.
+
+\subsubsection{Visualization Results and Analysis}
+
+\begin{figure}[H]
+\caption{Comparison of Washer-Related Price Differences in Tokyo and London}
+\label{fig:e5}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART E/Figure_30_Washer_Units.png}
+\end{figure}
+
+In both Tokyo and London, homes with a washer listed have higher median nightly listing prices in most comparable groups, regardless of whether they have zero or one bedroom. The proportions are particularly similar among one-bedroom homes, at 73.7\% in Tokyo and 71.9\% in London. Therefore, the positive pricing association observed in Tokyo is also present in London.
+
+For zero-bedroom homes, 3 of 4 Tokyo groups (75.0\%) and 9 of 11 London groups (81.8\%) have positive gaps; for one-bedroom homes, the counts are 14 of 19 and 23 of 32. Each group counts once, rather than each listing.
+
+\begin{figure}[H]
+\caption{Local Price Benchmarking by Washer Availability in Hackney and Lambeth}
+\label{fig:e6}
+\centering
+\includegraphics[width=0.47\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART E/Figure_31a_Hackney.png}
+\includegraphics[width=0.47\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART E/Figure_31b_Lambeth.png}
+\apanote{(a) Hackney and (b) Lambeth.}
+\end{figure}
+
+The local price comparison reveals that the relationship between washer availability and listing prices varies across neighbourhoods. In Hackney, one-bedroom homes with a washer listed have a higher median nightly price, but the price intervals of the two categories overlap substantially. In Lambeth, the ordering of the median prices is reversed. These differences highlight the importance of using neighbourhood-specific price benchmarks rather than applying a uniform washer-related price adjustment across London.
+
+At the displayed reference price of \pounds{}150 per night, the selected price falls within both categories' interquartile ranges in Hackney and Lambeth. Hackney's washer-listed and not-listed medians are \pounds{}159.20 and \pounds{}141.00 (526 and 92 listings); Lambeth's medians are \pounds{}150.50 and \pounds{}157.75 (330 and 50 listings).
+
+\subsubsection{Task Conclusion}
+
+A positive washer-related median price gap is common in both markets, but it is not universal. Local interquartile ranges and medians are more useful than a uniform price adjustment. The observed differences are descriptive associations; a washer not listed is not evidence that the property lacks one.
+
+\subsection{Part E Conclusion}
+
+The Tokyo--London comparison confirms that capacity-related per-person savings, the negative distance--relative-price association and positive washer-related median price gaps in most comparable groups occur in both cities. However, London does not reproduce Tokyo's high-percentile room-type price reversal, and local washer-related price differences may change direction. Prospective London hosts should therefore use city- and room-type-specific baselines, shortlist neighbourhoods with explicit spatial and relative-price criteria, and benchmark nightly prices against comparable local distributions in GBP. These analyses are based on listed prices and observed attributes, not realized revenue or causal effects.
+
+\fi
+\section{Part F --- Global Airbnb Host Strategy}
+\input{part-f-revised}
+\iffalse
+
+\subsection{Part Overview}
+
+This section examines which Airbnb hosting strategies can be transferred from Tokyo to London, New York, Cape Town and Sydney. From the perspective of a Tokyo host considering expansion, it addresses four decisions: where to operate, which amenities to offer, how to benchmark nightly prices, and how to maintain perceived value at higher price points.
+
+The analysis uses September 2026 snapshots containing 206,435 listings. Nightly prices were converted to Japanese yen (JPY) using exchange rates for 25 September 2026. Rating-based analyses required valid scores on a 1--5 scale and at least five reviews per listing. Missing values were left as recorded, and eligibility criteria were applied separately for each analysis. The share of listings with both valid prices and eligible overall ratings ranged from 34.9\% in New York to 70.1\% in Tokyo, so coverage matters when comparing findings across cities.
+
+\subsection{Task F1 --- Global Location and Rating Strategy}
+
+\subsubsection{Research Questions}
+
+How do location satisfaction, nightly prices, highly rated listings, listing supply and perceived value vary across neighbourhoods? Do the rating dimensions most strongly associated with overall guest ratings in Tokyo show the same pattern in the other four cities?
+
+\subsubsection{Task Abstraction}
+
+The task combines spatial exploration with multivariate comparison. The spatial units are neighbourhood polygons. Their attributes are median location rating, median nightly price, the share of listings with an overall rating of at least 4.90, observed listing count, and the median of listing-level differences between location and value ratings. Each price or rating indicator requires at least 30 eligible observations per neighbourhood. The analytical actions are to locate spatial patterns, compare neighbourhoods and identify areas for closer investigation.
+
+For the cross-city comparison, the analysis calculates Spearman's rank correlation between overall rating and each of six dimensions: accuracy, cleanliness, check-in, communication, location and value. Within each city, all six correlations use the same set of listings with seven valid scores, including the overall rating.
+
+\subsubsection{Visualization Design and Justification}
+
+Figure~\ref{fig:f1} uses an interactive choropleth map because neighbourhood boundaries and geographic position provide context for identifying clusters. Sequential colours encode ordered indicators, a diverging scale shows the direction of the location--value gap, and grey marks insufficient data. Each indicator uses a shared scale across cities. The high-rating layer uses eight classes based on pooled neighbourhood quantiles to distinguish shares concentrated within a narrow range. City markers and zoom controls support navigation, the layer selector changes the displayed indicator, and clicking a neighbourhood opens its statistics and sample sizes.
+
+Figure~\ref{fig:f2} uses a heatmap with cities as columns and rating dimensions as rows. Colour intensity makes relative association strengths easy to scan, while numerical labels support precise comparison. An orange outline highlights Tokyo, and hover details show the coefficient, rank and sample size.
+
+\subsubsection{Visualization Results and Analysis}
+
+\begin{figure}[H]
+\caption{Five-City Interactive Map}
+\label{fig:f1}
+\centering
+\includegraphics[width=0.30\textwidth,height=0.32\textheight,keepaspectratio]{figures/PART F/Figure_32_1.png}
+\includegraphics[width=0.30\textwidth,height=0.32\textheight,keepaspectratio]{figures/PART F/Figure_32_2.png}
+\includegraphics[width=0.30\textwidth,height=0.32\textheight,keepaspectratio]{figures/PART F/Figure_32_3.png}\par\medskip
+\includegraphics[width=0.30\textwidth,height=0.32\textheight,keepaspectratio]{figures/PART F/Figure_32_4.png}
+\includegraphics[width=0.30\textwidth,height=0.32\textheight,keepaspectratio]{figures/PART F/Figure_32_5.png}
+\includegraphics[width=0.30\textwidth,height=0.32\textheight,keepaspectratio]{figures/PART F/Figure_32_6.png}
+\apanote{World overview; neighbourhood median location ratings; neighbourhood median nightly listed prices (JPY); share with overall rating at least 4.90; observed neighbourhood listing counts; and median paired location--value rating gaps.}
+\end{figure}
+
+\begin{figure}[H]
+\caption{Spearman Correlations Between Overall Ratings and Six Rating Dimensions}
+\label{fig:f2}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART F/Figure_33_Rating_Correlations.png}
+\end{figure}
+
+Across eligible neighbourhoods in Cape Town, the median of neighbourhood-level median location ratings was 4.89, and the median neighbourhood high-rating share was 45.7\%. Sydney's median neighbourhood high-rating share was 28.9\%. Cape Town also had a lower median neighbourhood nightly price, approximately \textyen{}15,136, compared with \textyen{}28,722 in Sydney and \textyen{}28,056 in London. Coverage qualified the comparison: 38 of Cape Town's 116 mapped neighbourhoods met the high-rating threshold for sample size, compared with 37 of Sydney's 38. The supply layer adds context about observed listing activity. Booking demand would require separate data.
+
+The heatmap showed the same ordering of rating associations in all five cities. Accuracy ranked first, followed by value and cleanliness. Accuracy's Spearman coefficients ranged from 0.793 to 0.859, while location ranked last in every city, with coefficients from 0.409 to 0.553.
+
+\subsubsection{Task Conclusion}
+
+Neighbourhood shortlists should reflect local prices, guest ratings, listing supply and sample coverage. Accurate descriptions, perceived value and cleanliness emerged as consistent management priorities across the five markets. The correlations describe how ratings vary together and cannot establish the effect of improving any individual dimension.
+
+\subsection{Task F2 --- Global Amenity Investment Strategy}
+
+\subsubsection{Research Questions}
+
+How is listing a kitchen, kitchenette or washer associated with nightly price, overall rating and perceived value? How consistent are these associations across cities when the comparison is restricted to the same neighbourhood, room type and guest capacity?
+
+\subsubsection{Task Abstraction}
+
+The source data are listing-level records with categorical amenity flags and quantitative price and rating attributes. The comparison is restricted to entire homes or apartments for two guests with valid prices, overall and value ratings, and at least five reviews. For each amenity, a neighbourhood qualifies if it has at least 30 eligible listings in each group: those that list the amenity and those that do not. Unknown amenity status is excluded.
+
+Within each neighbourhood, the analysis subtracts the median overall and value ratings of the group without the listed amenity from those of the group with it. The price difference is expressed as a percentage of the median price for the group without the listed amenity. City-level results use the median of the qualifying neighbourhood differences. Amenity prevalence is calculated among listings in those neighbourhoods. The task compares the direction, magnitude and coverage of these differences across cities.
+
+\subsubsection{Visualization Design and Justification}
+
+Figure~\ref{fig:f3} uses an animated quadrant bubble chart. Horizontal position shows the relative price difference, vertical position shows the overall rating difference, colour identifies the amenity, and bubble area indicates the number of qualifying neighbourhoods. Zero lines show whether each difference is positive or negative. The play control and city selector cycle through markets on fixed axes, and hovering reveals the figures behind each bubble.
+
+Figure~\ref{fig:f4} uses parallel coordinates to compare prevalence, overall rating difference, value rating difference and relative price difference together. Each coloured line represents a city for the selected amenity. The amenity menu changes the comparison, and dragging along an axis filters the displayed profiles.
+
+\subsubsection{Visualization Results and Analysis}
+
+\begin{figure}[H]
+\caption{Animated Amenity Quadrant Bubble Chart}
+\label{fig:f3}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART F/Figure_34_Amenity_Quadrant.png}
+\end{figure}
+
+\begin{figure}[H]
+\caption{Cross-City Amenity Profiles Using Parallel Coordinates}
+\label{fig:f4}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART F/Figure_35_Amenity_Profiles.png}
+\end{figure}
+
+Washers were associated with higher overall and value ratings in all five cities, but the price differences varied. Tokyo had the largest overall rating difference at +0.160 points alongside a median relative price difference of -3.48\%. London showed a +0.130-point overall rating difference and a +25.8\% price difference.
+
+Kitchens appeared in 75.5--91.3\% of listings in the qualifying neighbourhoods, yet London was the only eligible city with a positive overall rating difference for kitchens. Kitchenettes were less prevalent, at 4.74--11.2\%, and their rating and price differences varied across markets. New York had enough comparable listings only for the washer analysis, and Sydney's amenity comparisons drew on relatively few neighbourhoods.
+
+\subsubsection{Task Conclusion}
+
+Washers showed the most consistent positive rating association and merit consideration when hosts assess local costs and guest needs. The results for kitchens and kitchenettes support city-specific decisions. These comparisons account for neighbourhood, room type and capacity, while other property differences may still influence prices and ratings.
+
+\subsection{Task F3 --- Global Competitive Pricing and the Location--Value Trade-Off}
+
+\subsubsection{Research Questions}
+
+Among comparable listings, do lower-priced properties have a higher share of overall ratings of at least 4.90? How can hosts benchmark a proposed price against local listings and highly rated competitors? Does the gap between location and value ratings widen at higher price tiers?
+
+\subsubsection{Task Abstraction}
+
+For the pricing comparison, listings are grouped by city, neighbourhood, room type and guest capacity. The analysis compares the lower and upper price groups defined by each group's tertile cut-offs. It retains groups with distinct cut-offs and at least 20 listings in each of the two price groups. The outcome is the lower-price group's high-rating share minus the upper-price group's share, measured in percentage points. The local pricing explorer uses the same listing attributes to define comparable profiles and requires at least 20 observations for each displayed distribution.
+
+The location--value analysis uses eligible entire homes or apartments for two guests, grouped into price deciles within each city. Identical prices stay in the same tier. The analysis compares the proportions of listings for which location exceeds, equals or falls below value, as well as the median location rating, median value rating and median of the paired listing-level gaps.
+
+\subsubsection{Visualization Design and Justification}
+
+\begin{figure}[H]
+\caption{Distribution of Comparable-Group High-Rating Share Differences}
+\label{fig:f5}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART F/Figure_36_Comparable_Differences.png}
+\end{figure}
+
+\begin{figure}[H]
+\caption{Local Pricing Explorer}
+\label{fig:f6}
+\centering
+\includegraphics[width=0.47\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART F/Figure_37a_Pricing_Explorer.png}
+\includegraphics[width=0.47\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART F/Figure_37b_ECDF.png}
+\apanote{Comparable profile and proposed-price controls; empirical cumulative price distributions for comparable listings.}
+\end{figure}
+
+Figure~\ref{fig:f5} uses boxplots to show the distribution of high-rating share differences by city. Jittered points reveal individual comparable groups, hover details help identify them, and a zero line makes the direction of each difference apparent. Figure~\ref{fig:f6} uses empirical cumulative distribution curves to show the percentage of comparable listings priced at or below a given rate. Users can filter by city, neighbourhood, room type and capacity, move a proposed-price slider to inspect its percentile, and expand the view to the full price range. A shaded band marks the middle 50\% of highly rated prices where the sample is sufficient.
+
+Figure~\ref{fig:f7} uses city-faceted diverging stacked bars to show how the three location--value categories are distributed across price deciles. Equal ratings are centred at zero, with location and value advantages extending in opposite directions. Hover details show proportions, price ranges and sample sizes. In Figure~\ref{fig:f8}, a dumbbell chart connects the median location and median value ratings for each decile. An aligned dot plot shows the median of the paired listing-level gaps, which can differ from the distance between the two median ratings. A dropdown switches cities while preserving common scales.
+
+\subsubsection{Visualization Results and Analysis}
+
+\begin{figure}[H]
+\caption{Location and Value Ratings Across City Price Deciles}
+\label{fig:f7}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART F/Figure_38_Location_Value_Deciles.png}
+\end{figure}
+
+\begin{figure}[H]
+\caption{Median Location and Value Ratings and Median Paired Rating Gaps}
+\label{fig:f8}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{figures/PART F/Figure_39_Median_Rating_Gaps.png}
+\end{figure}
+
+Across 368 comparable groups, every city had a negative median difference between the high-rating shares of its lower- and upper-priced listings. The largest median advantage for upper-priced listings was 24.2 percentage points in London, followed by 19.1 in New York and 17.9 in Tokyo. Cape Town and Sydney showed advantages of 16.3 and 17.0 percentage points, respectively. Individual groups varied, and New York's comparison covered 26.9\% of its eligible listings.
+
+The pricing explorer contained 847 comparable profiles. Of these, 381 (45.0\%) had enough highly rated listings to display a reference range. In Tokyo's Shinjuku Ku, for example, 193 of 874 eligible entire homes or apartments for two guests met the high-rating criterion. Their middle 50\% of nightly asking prices ranged from \textyen{}16,500 to \textyen{}25,250, with a median of \textyen{}20,514.
+
+The location--value charts showed that all five cities had a larger median paired gap in the highest price decile than in the lowest. Sydney had the largest top-decile gap at 0.17 rating points, followed by London at 0.16. In New York, the share of listings with a higher location than value rating rose from 41.5\% in the lowest decile to 83.4\% in the highest. Sydney had the highest top-decile share at 88.8\%. Location ratings generally improved across price tiers, while value ratings improved less consistently.
+
+\subsubsection{Task Conclusion}
+
+Comparable groups generally showed a higher share of excellent ratings among upper-priced listings, so the observed data provide little support for discounting alone as a way to improve ratings. Hosts can benchmark a proposed nightly rate against the distribution for highly rated local competitors. The widening location--value gap at the top of the market suggests that premium pricing should be accompanied by attention to property quality and the guest experience. The analysis uses asking prices and review scores, so it cannot establish what guests actually paid or which price would maximise profit.
+
+\subsection{Part F Conclusion}
+
+The five-city comparison identifies management priorities that carry across markets and decisions that depend on local conditions. Accuracy, perceived value and cleanliness were consistently the rating dimensions most strongly associated with overall guest scores. Washer listings also showed consistently positive rating differences, although the associated price difference varied. Neighbourhood selection and nightly pricing should draw on local evidence, especially when sample coverage varies across markets. For premium listings, the widening gap between location and value ratings highlights the importance of delivering a stay guests consider worth the price.
+
+\fi
+\fi
+\section{Overall Conclusion}
+
+The eighteen visualization tasks demonstrate how distribution, composition, spatial position, association, paired differences and conditional comparisons can be represented through complementary visual encodings. The six research chapters examine Airbnb listing structure, prices and guest ratings in Tokyo, extend selected visual comparisons to London, and explore five-city variation. The findings support a decision process based on comparable properties rather than citywide averages alone, while distinguishing recurring patterns from market-specific exceptions.
+
+\subsection{Key Visual Findings}
+
+Part A shows that entire homes and private rooms account for 98.65\% of Tokyo's valid-price sample, while capacities of two to four account for 61.18\% of supply. Private rooms are typically cheaper, but distributions overlap and their relative price spread is wider. High-price tails raise the means in all four room types, supporting the use of comparable medians as initial pricing benchmarks. Hosts should first investigate two-guest private rooms and two- to four-guest entire homes, subject to demand and profitability checks. Full-occupancy per-person savings are clearest from one to four guests, and room-type advantages vary with capacity and price quantile: private rooms lead at the lower price tiers for three to eight guests, while entire homes lead at the higher tiers and have lower median prices for six and seven guests. Location-first travelers can investigate Shinjuku for three- to six-guest entire homes and Chiyoda for larger groups or one- to two-guest private rooms; for three to four guests seeking private rooms, Chiyoda favors relative price and Shinjuku favors proximity. For price-first entire-home searches with a 5\% relative-price tolerance, Nakano is a proximity-oriented starting point and Sumida offers more qualifying choices among the recommended areas; groups of five or more may extend the distance threshold from 5 to 6 km without raising the price ceiling. These are scenario-specific search guides rather than optimal rankings, and straight-line core distance is not travel time. Part B demonstrates that neighbourhood context remains important even among entire homes for two guests, with median asking prices ranging from \textyen{}10,609 in Adachi to \textyen{}28,305 in Minato among eligible areas. Spatial and distribution-based views therefore complement one another: location is useful for screening, but final choices should reflect actual capacity, amenities, total costs and accessibility.
+
+Parts B and C distinguish pricing associations from guest-experience priorities. Washer-listed homes have higher median asking prices in most of Part B's eligible paired cells, but adjusted amenity and bedroom intervals cross zero; a price premium cannot be assumed. Part C finds that accuracy, value and cleanliness have the strongest rank correlations with overall ratings, while value has the lowest median among the six dimensions. Washer and kitchenette records are associated with higher median overall and value ratings in the two-person entire-home subset, whereas the full-kitchen comparison does not show the same pattern. These results motivate examining accurate descriptions, reliable housekeeping and guest needs before making investment decisions.
+
+Part D connects price and satisfaction: at a 4.90 high-rating cutoff, Tokyo's highest price decile has a 52.1\% high-rating share versus 20.1\% in the lowest. The upper price tier has a higher share in 91 of 102 comparable groups, with a median upper-minus-lower difference of 17.9 percentage points. Exceptions show why price is only a screening indicator, not a guarantee of satisfaction. Higher-priced listings more frequently score better on location than value, making it important to assess these dimensions separately.
+
+Part E demonstrates both transferability and local differences. In Tokyo and London, full-occupancy per-person prices generally fall as capacity increases, but the magnitude and progression vary by city and room type. Tokyo's high-percentile room-type price reversal does not recur in London: entire homes are more expensive per guest in all 30 London capacity--percentile combinations. For two-guest entire homes, neighbourhood median distance and RPI have Pearson correlations of -0.63 in Tokyo and -0.75 in London. Under a 13 km distance limit and a price cap 65\% above the relevant London median, 22 entire-home and 21 private-room neighbourhoods match. Washer-listed homes have higher medians in most comparable zero- and one-bedroom groups in both cities; for one-bedroom groups the shares are 73.7\% and 71.9\%, respectively. The contrasting median ordering in Hackney and Lambeth shows why London hosts should benchmark local comparable distributions rather than apply a uniform washer premium. These findings complement Part B's adjusted analysis and Part F's broader amenity and pricing comparisons, without establishing causal effects or profitability.
+
+Part F extends the comparative visualization to London, New York, Cape Town and Sydney. The same ranking of rating associations occurs across all five cities, with accuracy, value and cleanliness leading. Washer listings show consistently positive overall and value rating differences, but associated prices vary. Upper-priced listings tend to have greater high-rating shares within comparable groups, while the median paired location--value gap widens from the lowest to the highest city price decile. Local pricing distributions, neighbourhood support and sample coverage remain necessary for market-specific benchmarking; the cross-city evidence does not justify a universal discount or premium strategy.
+
+\subsection{Visualization Design Insights}
+
+The project demonstrates the value of linking descriptive distributions, spatial context, paired comparisons and multivariate uncertainty. Position and aligned scales support quantitative comparison; categorical hue distinguishes nominal groups; sequential and diverging scales represent ordered values and signed deviations. Maps support spatial lookup, while distribution plots and paired charts reveal variation hidden by aggregate summaries. Filtering, drill-down, selection and details on demand extend static views without implying temporal change. Common scales, within-market price normalization, explicit denominators and interactive filtering help distinguish robust patterns from local exceptions. 
+
+\subsection{Limitations and Future Work}
+
+The project is limited by its snapshot design, varying sample eligibility, approximate locations and straight-line reference-station distances, recorded rather than verified amenities, and unobserved property and guest characteristics. Listed prices and review scores cannot establish demand, occupancy, profitability or the causal effect of changing prices or amenities. Future work could combine repeated snapshots, bookings and realized costs, transport travel times and verified property characteristics, and assess the stability of findings across seasons and markets.
+
+
+\clearpage
+\printbibliography[heading=bibliography,title={References}]
+\clearpage
+\section*{Appendix}
+\section*{Contribution of Each Member}
+The following table records the individual contributions of the group members.
+\setcounter{table}{0}
+\renewcommand{\thetable}{A\arabic{table}}
+% Group leader: replace blank cells with verified names, IDs, responsibilities and agreed ratings.
+\begin{table}[H]
+\centering
+\caption{Individual Member Contributions (To Be Completed and Confirmed by All Members)}
+\begin{tabularx}{\textwidth}{X X p{0.24\textwidth}}
+\toprule
+Name\_studentID & Description of responsibility & Rating (30, 60, 90, 100) \\
+\midrule
+ & Part A & \\
+ & Part B & \\
+ & Part C & \\
+ & Part D & \\
+ & Part E & \\
+ & Part F & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\end{document}
