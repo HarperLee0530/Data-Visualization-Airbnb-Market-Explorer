@@ -30,13 +30,34 @@ parts <- data.frame(
            "../parts/part-f/PartF_Dashboard.html"),
   stringsAsFactors = FALSE
 )
-missing <- parts$html[!file.exists(parts$html)]
+# The source viewer reads the same entry points documented in the README.
+sources <- list(
+  group = knitr::current_input(dir = TRUE),
+  a = "../parts/part-a/Part_A_Dashboard.Rmd",
+  b = file.path("../parts/part-b", c(
+    "Part_B_Dashboard.Rmd", "Part_B_Location_and_Amenities.Rmd",
+    "Part_B_Location_and_Amenities_CN.Rmd", "Question_1_Map.Rmd"
+  )),
+  c = file.path("../parts/part-c", c(
+    "Linked_Ratings/Tokyo_Ratings_Linked.Rmd",
+    "analysis/WangLinchen_2430034067_Dashboard_EN.Rmd"
+  )),
+  d = "../parts/part-d/Source/HaoShuaiZhang_2430026265_Dashboard_EN.Rmd",
+  e = file.path("../parts/part-e", c("Part_E_Dashboard.Rmd", "Part_E.Rmd")),
+  f = file.path("../parts/part-f", c(
+    "PartF_Dashboard.Rmd", "PartF.Rmd", "Global_Airbnb_Host_Strategy.Rmd"
+  ))
+)
+source_labels <- setNames(c("Group dashboard", parts$label), names(sources))
+required <- c(parts$html, unlist(sources, use.names = FALSE))
+missing <- required[!file.exists(required)]
 if (length(missing)) stop("Missing dashboard files: ", paste(missing, collapse = ", "))
 
 # Independent documents keep each part's chart libraries, styles and controls
 # intact. Compress the embedded copies to keep the final HTML portable.
 cat("\n````{=html}\n")
-cat('<div class="group-shell"><nav class="dashboard-tabs" aria-label="Dashboard pages">\n')
+cat('<div class="group-shell"><header class="dashboard-bar">',
+    '<nav class="dashboard-tabs" aria-label="Dashboard pages">\n', sep = "")
 print_tab <- function(part, suffix, section, label) {
   cat(sprintf('<a href="#part-%s%s" data-part="%s" data-section="%s">%s</a>\n',
               part, suffix, part, section, htmltools::htmlEscape(label)))
@@ -48,24 +69,45 @@ for (i in seq_len(nrow(parts))) {
     print_tab(part, "-map", parts$map[i], paste0("Map-", parts$label[i]))
   }
 }
-cat('</nav>\n',
+cat('</nav>',
+    '<button class="source-open" type="button" aria-haspopup="dialog" aria-controls="source-dialog">',
+    '<span aria-hidden="true">&lt;/&gt;</span> Source Code</button></header>\n',
     '<main id="dashboard"><p id="status" role="status">Loading dashboard&hellip;</p></main>\n',
     '<noscript>This dashboard requires JavaScript to display its interactive charts.</noscript></div>\n',
+    '<dialog id="source-dialog" aria-labelledby="source-title"><div class="source-panel">\n',
+    '<header class="source-header"><h2 id="source-title">Source Code</h2>',
+    '<form method="dialog"><button class="source-close" aria-label="Close source code">&times;</button></form></header>\n',
+    '<label class="source-file">File <select id="source-file" autofocus>\n',
     sep = "")
+for (owner in names(sources)) {
+  cat(sprintf('<optgroup label="%s">\n', htmltools::htmlEscape(source_labels[[owner]], attribute = TRUE)))
+  for (i in seq_along(sources[[owner]])) {
+    cat(sprintf('<option value="%s-%d">%s</option>\n',
+                owner, i, htmltools::htmlEscape(basename(sources[[owner]][i]))))
+  }
+  cat("</optgroup>\n")
+}
+cat('</select></label>\n',
+    '<div class="source-scroll" tabindex="0" aria-label="R Markdown source">',
+    '<pre id="source-lines" aria-hidden="true"></pre><pre><code id="source-code"></code></pre>',
+    '</div></div></dialog>\n', sep = "")
 cat("````\n")
 
 # Pass the embedded documents to the HTML template as a head dependency, so
 # Pandoc can insert them without reading tens of megabytes as Markdown.
-payloads <- lapply(seq_len(nrow(parts)), function(i) {
-  path <- parts$html[i]
+embed_file <- function(path, id) {
   bytes <- readBin(path, "raw", n = file.size(path))
   packed <- base64enc::base64encode(memCompress(bytes, "gzip"))
-  paste0('<script type="application/octet-stream" id="payload-',
-         tolower(parts$id[i]), '">', packed, "</script>")
+  paste0('<script type="application/octet-stream" id="', id, '">', packed, "</script>")
+}
+payloads <- Map(embed_file, parts$html, paste0("payload-", tolower(parts$id)))
+source_payloads <- lapply(names(sources), function(owner) {
+  paths <- sources[[owner]]
+  Map(embed_file, paths, paste0("code-", owner, "-", seq_along(paths)))
 })
 invisible(knitr::knit_meta_add(list(htmltools::htmlDependency(
   "airbnb-parts", "1.0", src = c(file = tempdir()),
-  head = unlist(payloads, use.names = FALSE), all_files = FALSE
+  head = unlist(c(payloads, source_payloads), use.names = FALSE), all_files = FALSE
 ))))
 ```
 
@@ -85,12 +127,17 @@ invisible(knitr::knit_meta_add(list(htmltools::htmlDependency(
     height: 100dvh;
     min-width: 0;
   }
-  .dashboard-tabs {
+  .dashboard-bar {
     flex: none;
     display: flex;
-    overflow-x: auto;
     background: #2780e3;
     border-bottom: 1px solid #1967be;
+  }
+  .dashboard-tabs {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    overflow-x: auto;
     scrollbar-color: #1967be #2780e3;
     scrollbar-width: thin;
   }
@@ -107,7 +154,75 @@ invisible(knitr::knit_meta_add(list(htmltools::htmlDependency(
     text-decoration: none;
   }
   .dashboard-tabs a:hover, .dashboard-tabs a[aria-current="page"] { background: #1967be; }
-  .dashboard-tabs a:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+  .source-open {
+    flex: none;
+    align-self: stretch;
+    padding: 0 .8rem;
+    border: 0;
+    border-left: 1px solid #1967be;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .source-open:hover { background: #1967be; }
+  .dashboard-tabs a:focus-visible, .source-open:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -3px;
+  }
+  #source-dialog {
+    width: min(92vw, 1000px);
+    height: min(88vh, 850px);
+    height: min(88dvh, 850px);
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    box-sizing: border-box;
+    border: 1px solid #ccd5e0;
+    border-radius: 5px;
+    background: #fff;
+    color: #182b43;
+  }
+  #source-dialog::backdrop { background: rgb(0 0 0 / 52%); }
+  .source-panel { display: flex; flex-direction: column; height: 100%; }
+  .source-header, .source-file { display: flex; align-items: center; gap: .65rem; padding: .55rem 1rem; }
+  .source-header { justify-content: space-between; }
+  .source-header h2 { margin: 0; font-size: 1.05rem; }
+  .source-close {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 1.65rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .source-file select { min-width: 0; max-width: 100%; font: inherit; }
+  .source-scroll {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    border-top: 1px solid #dce4ee;
+  }
+  .source-scroll pre {
+    flex: none;
+    margin: 0;
+    padding: .55rem .75rem;
+    font: 13px/1.55 Consolas, "Liberation Mono", monospace;
+    tab-size: 2;
+  }
+  .source-scroll code { font: inherit; }
+  #source-lines {
+    position: sticky;
+    left: 0;
+    background: #f4f7fb;
+    color: #536980;
+    border-right: 1px solid #dce4ee;
+    text-align: right;
+    user-select: none;
+  }
   #dashboard { flex: 1; min-height: 0; position: relative; }
   #dashboard iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   #status { margin: 1rem; }
@@ -116,10 +231,52 @@ invisible(knitr::knit_meta_add(list(htmltools::htmlDependency(
   (() => {
     const links = [...document.querySelectorAll(".dashboard-tabs a")];
     const root = document.getElementById("dashboard");
+    const sourceButton = document.querySelector(".source-open");
+    const sourceDialog = document.getElementById("source-dialog");
+    const sourceFile = document.getElementById("source-file");
+    const sourceCode = document.getElementById("source-code");
+    const sourceLines = document.getElementById("source-lines");
+    const sourceScroll = sourceCode.closest(".source-scroll");
     let selectedLink;
     let currentPart;
     let readyFrame;
     let request = 0;
+    let sourceRequest = 0;
+
+    async function readEmbedded(id) {
+      const binary = atob(document.getElementById(id).textContent);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const stream = new Blob([bytes]).stream()
+        .pipeThrough(new DecompressionStream("deflate"));
+      return new Response(stream).text();
+    }
+
+    async function showSource() {
+      const current = ++sourceRequest;
+      sourceCode.textContent = "Loading source code...";
+      sourceLines.textContent = "";
+      try {
+        const text = await readEmbedded("code-" + sourceFile.value);
+        if (current !== sourceRequest) return;
+        sourceCode.textContent = text;
+        const count = text.replace(/\n$/, "").split("\n").length;
+        sourceLines.textContent = Array.from({length: count}, (_, i) => i + 1).join("\n");
+        sourceScroll.scrollTo(0, 0);
+      } catch (error) {
+        if (current !== sourceRequest) return;
+        sourceCode.textContent = "Unable to display this source file.";
+        console.error(error);
+      }
+    }
+
+    sourceButton.addEventListener("click", () => {
+      sourceFile.value = (selectedLink?.dataset.part || "a") + "-1";
+      sourceDialog.showModal();
+      showSource();
+    });
+    sourceDialog.addEventListener("close", () => sourceButton.focus({preventScroll: true}));
+    sourceFile.addEventListener("change", showSource);
 
     function selectSection(frame, link) {
       const section = link.dataset.section;
@@ -189,13 +346,7 @@ invisible(knitr::knit_meta_add(list(htmltools::htmlDependency(
       root.replaceChildren(status);
 
       try {
-        const payload = document.getElementById("payload-" + part).textContent;
-        const binary = atob(payload);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        const stream = new Blob([bytes]).stream()
-          .pipeThrough(new DecompressionStream("deflate"));
-        const html = await new Response(stream).text();
+        const html = await readEmbedded("payload-" + part);
         if (current !== request) return;
         const frame = document.createElement("iframe");
         frame.title = links.find(item => item.dataset.part === part).textContent;
