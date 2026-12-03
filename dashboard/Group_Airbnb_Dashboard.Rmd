@@ -40,7 +40,9 @@ sources <- list(
   )),
   c = file.path("../parts/part-c", c(
     "Linked_Ratings/Tokyo_Ratings_Linked.Rmd",
-    "analysis/WangLinchen_2430034067_Dashboard_EN.Rmd"
+    "analysis/WangLinchen_2430034067_Dashboard_EN.Rmd",
+    "Linked_Ratings/support/rating_bins.R", "Linked_Ratings/support/area_profiles.R",
+    "Linked_Ratings/support/linked.js"
   )),
   d = "../parts/part-d/Source/HaoShuaiZhang_2430026265_Dashboard_EN.Rmd",
   e = file.path("../parts/part-e", c("Part_E_Dashboard.Rmd", "Part_E.Rmd")),
@@ -88,7 +90,7 @@ for (owner in names(sources)) {
   cat("</optgroup>\n")
 }
 cat('</select></label>\n',
-    '<div class="source-scroll" tabindex="0" aria-label="R Markdown source">',
+    '<div class="source-scroll" tabindex="0" aria-label="Source code">',
     '<pre id="source-lines" aria-hidden="true"></pre><pre><code id="source-code"></code></pre>',
     '</div></div></dialog>\n', sep = "")
 cat("````\n")

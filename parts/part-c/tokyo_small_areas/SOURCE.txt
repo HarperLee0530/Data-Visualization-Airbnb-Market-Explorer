@@ -1,0 +1,8 @@
+2020 Population Census small-area boundaries, Statistics Bureau / e-Stat.
+https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212020&code=13&coordSys=1&format=shape&downloadType=5
+estat.zip is the original Tokyo shapefile archive downloaded on 2026-11-25.
+Match listings to the original polygons before simplifying polygons for display.
+
+town_names_en.csv is the project's English label lookup. It matches the census
+names within the same municipality to Japan Post's romanized place names.
+https://www.post.japanpost.jp/service/search/zipcode/download/roman-zip.html

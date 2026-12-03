@@ -1,135 +1,106 @@
----
-title: "Tokyo Airbnb Ratings"
-lang: en
-output:
-  html_document:
-    template: support/dashboard-document.html
-    theme: null
-    highlight: null
-    mathjax: null
-    self_contained: false
-    pandoc_args: ["--wrap=preserve"]
----
-
-```{r build-c1, include=FALSE}
-# Keep this Rmd and support/ together under the original Group project directory.
-# Run Knit in RStudio or rmarkdown::render("WangLinchen_2430034067_Dashboard_EN_Improved.Rmd").
-# The finished HTML contains the dashboard runtime, charts, map geometry, and data.
-project <- ".."
-# A listing contributes once per dimension for which its score is valid.
-# The 40 fixed 0.10-wide overall-score bins retain exact within-bin score
-# frequencies, so selecting a range recalculates medians, IQRs and sample SDs.
-read_text <- function(path) {
-  # Binary connections preserve the historic dashboard's embedded JavaScript on Windows.
-  con <- if (endsWith(path, ".gz")) gzfile(path, "rb") else file(path, "rb")
-  on.exit(close(con))
-  paste(readLines(con, encoding = "UTF-8", warn = FALSE), collapse = "\n")
-}
-asset <- function(name) read_text(file.path("support", name))
-```
-
-```{r retain-reviewed-panels, include=FALSE}
-# The original HTML supplies the approved C2 and C3 plots, fonts, and embedded
-# flexdashboard/Leaflet libraries. Their R analysis is in the adjacent original
-# WangLinchen_2430034067_Dashboard_EN.Rmd. The saved map page contains the separately
-# reviewed district/neighborhood interaction and six local box plots. Both are
-# reused without resampling or redrawing them when C1 changes.
-if (!file.exists("support/c1_data.R")) {
-  dashboard <- read_text(file.path(project, "Tokyo_C2_Map_Six_Ratings_Preview.html"))
-} else {
-source("support/c1_data.R", local = TRUE, encoding = "UTF-8")
-ratings <- c1_data(project)
-c1_json <- c1_data_json(ratings)
-
-original <- read_text(file.path(project, "WangLinchen_2430034067_Dashboard_EN.html"))
-section_start <- function(id) {
-  marker <- paste0('<div id="', id, '" class="section ')
-  matches <- gregexpr(marker, original, fixed = TRUE)[[1]]
-  if (length(matches) != 1L || matches[1] < 1L) stop("Cannot locate dashboard section: ", id)
-  matches[1]
-}
-first_panel <- section_start("distribution")
-second_panel <- section_start("dimensions")
-comparison <- section_start("ratings-comparison")
-map_page <- section_start("locations")
-stopifnot(first_panel < second_panel, second_panel < comparison, comparison < map_page)
-panel_header <- function(start, end) {
-  header <- substr(original, start, end - 1L)
-  boundary <- regexpr("</h3>", header, fixed = TRUE)[1]
-  if (boundary < 1L) stop("The original panel has no title")
-  substr(header, 1L, boundary + 4L)
-}
-head_and_layout <- substr(original, 1L, first_panel - 1L)
-# The bundled Plotly PNG signature contains a literal SUB character in a JS
-# string. Use the equivalent JS escape so Windows text readers cannot stop there.
-head_and_layout <- gsub(intToUtf8(26L), "\\x1a", head_and_layout, fixed = TRUE)
-unchanged_plots <- substr(original, comparison, map_page - 1L)
-approved_map <- asset("approved-map-page.html.gz")
-
-# Embed the C1 UI. A full HTML document is emitted as one raw HTML block;
-# the minimal Pandoc template preserves the already self-contained runtime.
-dashboard <- paste(
-  head_and_layout, panel_header(first_panel, second_panel), asset("c1_hist.html"), "</div>",
-  panel_header(second_panel, comparison), asset("c1_dimensions.html"),
-  paste0('<script id="c1-band-data" type="application/json">', c1_json, '</script>'),
-  paste0("<style>\n", asset("c1.css"), "\n</style>"),
-  paste0("<script>\n", asset("c1.js"), "\n</script>"),
-  "<script>window.addEventListener('load', function () { if (location.hash === '#ratings') setTimeout(function () { window.scrollTo(0, 0); }, 150); });</script>",
-  "</div>\n</div>", unchanged_plots, approved_map, sep = "\n"
-)
-}
-
-# Use the same complete-case cohort as the reviewed Spearman radar.
-raw <- read.csv(gzfile(file.path(project, "..", "..", "data", "clean", "listings.csv.gz")),
-                stringsAsFactors = FALSE, check.names = FALSE)
-dims <- c("accuracy","cleanliness","checkin","communication","location","value")
-scores <- raw[which(raw$city == "tokyo" & raw$rating_status == "valid" &
-                    raw$number_of_reviews >= 5), paste0("review_scores_", c("rating", dims))]
-scores <- scores[apply(scores, 1L, function(x) all(is.finite(x) & x >= 1 & x <= 5)), ]
-# Assign each observation to the nearest centre of a regular hexagonal lattice.
-to_bins <- function(x,y) {
-  step <- 0.08
-  row_height <- sqrt(3)/2
-  u <- (x-1)/step
-  v <- (y-1)/step
-  lower <- floor(v/row_height)
-  candidate <- function(row) {
-    col <- round(u - (row %% 2)/2)
-    distance <- (u-col-(row %% 2)/2)^2 + (v-row*row_height)^2
-    data.frame(col,row,distance)
-  }
-  a <- candidate(lower)
-  b <- candidate(lower+1)
-  use_b <- b$distance < a$distance
-  a[use_b,] <- b[use_b,]
-  bins <- aggregate(rep(1L,length(x)), a[c("col","row")], sum)
-  names(bins)[3] <- "n"
-  stopifnot(sum(bins$n)==nrow(scores))
-  bins
-}
-overall <- scores[[1]]
-payload <- setNames(lapply(dims, function(d) {
-  x <- scores[[paste0("review_scores_",d)]]
-  fit <- lm(overall ~ x)
-  domain <- range(x)
-  trend <- data.frame(x=domain, y=unname(predict(fit, data.frame(x=domain))))
-  list(rho=cor(x,overall,method="spearman"),n=length(x),bins=to_bins(x,overall),trend=trend)
-}),dims)
-insert_before <- function(html, marker, addition) {
-  i <- regexpr(marker,html,fixed=TRUE)[1]
-  stopifnot(i>0)
-  paste0(substr(html,1,i-1),addition,substr(html,i,nchar(html)))
-}
-# Split the existing comparison row before Task 3; preserve its original panels.
-dashboard <- insert_before(dashboard,'<div id="room-types"',
-  paste0(asset("density-panel.html"), '</div><div id="task-three" class="section level2"><h2>Row</h2>'))
-dashboard <- insert_before(dashboard,'</body>', paste0(
-  '<script id="linked-data" type="application/json">',
-  jsonlite::toJSON(payload,auto_unbox=TRUE,digits=8),'</script><script>',
-  asset("linked.js"),'</script><style>',asset("linked.css"),'</style>'))
-
-```
-
-```{r dashboard, echo=FALSE, results='asis'}
-cat("\n``````{=html}\n", dashboard, "\n``````\n", sep = "")
-```
+---
+title: "Tokyo Airbnb Ratings"
+lang: en
+output:
+  html_document:
+    template: support/dashboard-document.html
+    theme: null
+    highlight: null
+    mathjax: null
+    self_contained: false
+    pandoc_args: ["--wrap=preserve"]
+---
+
+```{r data, include=FALSE}
+source("support/rating_bins.R", local = TRUE)
+source("support/area_profiles.R", local = TRUE)
+
+data_dir <- file.path("..", "..", "..", "data", "clean")
+listings <- read.csv(file.path(data_dir, "listings.csv.gz"), stringsAsFactors = FALSE)
+read_lines <- function(path) {
+  con <- file(path, "rb")
+  on.exit(close(con))
+  readLines(con, warn = FALSE, encoding = "UTF-8")
+}
+asset <- function(name) paste(read_lines(file.path("support", name)), collapse = "\n")
+dashboard <- read_lines(file.path("..", "Tokyo_C2_Map_Six_Ratings_Preview.html"))
+
+one_line <- function(matches) {
+  i <- which(matches)
+  if (length(i) != 1L) stop("Expected exactly one matching panel in the dashboard template.")
+  i
+}
+
+# Recount the histogram and its six linked distributions from the listings.
+hist_tag <- '<script id="c1-band-data" type="application/json">'
+hist_line <- one_line(startsWith(dashboard, hist_tag))
+bins_json <- jsonlite::toJSON(rating_bins(listings), auto_unbox = TRUE, digits = NA, na = "null")
+dashboard[hist_line] <- paste0(hist_tag, bins_json, "</script>")
+```
+
+```{r selected-area-boxplots, include=FALSE}
+# Keep the reviewed Leaflet geometry and controls; refresh each area's six box plots.
+map_div <- dashboard[one_line(grepl('class="leaflet html-widget"', dashboard, fixed = TRUE))]
+map_id <- sub('.* id="([^"]+)".*', "\\1", map_div)
+map_tag <- sprintf('<script type="application/json" data-for="%s">', map_id)
+map_line <- one_line(startsWith(dashboard, map_tag))
+map_json <- substr(dashboard[map_line], nchar(map_tag) + 1L,
+                   regexpr("</script>", dashboard[map_line], fixed = TRUE) - 1L)
+map_widget <- jsonlite::fromJSON(map_json, simplifyVector = FALSE)
+map_widget$jsHooks$render[[1]]$data$profiles <- area_profiles(
+  listings, file.path(data_dir, "neighbourhoods.geojson"),
+  file.path("..", "tokyo_small_areas", "estat.zip")
+)
+dashboard[map_line] <- paste0(map_tag, jsonlite::toJSON(
+  map_widget, auto_unbox = TRUE, digits = NA, null = "null", na = "null"
+), "</script>")
+```
+
+```{r linked-density, include=FALSE}
+# All six correlations use listings with a valid overall score and six valid detail scores.
+dims <- c("accuracy","cleanliness","checkin","communication","location","value")
+scores <- listings[which(listings$city == "tokyo" & listings$rating_status == "valid" &
+                    listings$number_of_reviews >= 5), paste0("review_scores_", c("rating", dims))]
+scores <- scores[apply(scores, 1L, function(x) all(is.finite(x) & x >= 1 & x <= 5)), ]
+# Assign each observation to the nearest centre of a regular hexagonal lattice.
+to_bins <- function(x,y) {
+  step <- 0.08
+  row_height <- sqrt(3)/2
+  u <- (x-1)/step
+  v <- (y-1)/step
+  lower <- floor(v/row_height)
+  candidate <- function(row) {
+    col <- round(u - (row %% 2)/2)
+    distance <- (u-col-(row %% 2)/2)^2 + (v-row*row_height)^2
+    data.frame(col,row,distance)
+  }
+  a <- candidate(lower)
+  b <- candidate(lower+1)
+  use_b <- b$distance < a$distance
+  a[use_b,] <- b[use_b,]
+  bins <- aggregate(rep(1L,length(x)), a[c("col","row")], sum)
+  names(bins)[3] <- "n"
+  stopifnot(sum(bins$n)==length(x))
+  bins
+}
+overall <- scores[[1]]
+payload <- setNames(lapply(dims, function(d) {
+  x <- scores[[paste0("review_scores_",d)]]
+  fit <- lm(overall ~ x)
+  domain <- range(x)
+  trend <- data.frame(x=domain, y=unname(predict(fit, data.frame(x=domain))))
+  list(rho=cor(x,overall,method="spearman"),n=length(x),bins=to_bins(x,overall),trend=trend)
+}),dims)
+```
+
+```{r dashboard, echo=FALSE, results='asis'}
+room_line <- one_line(startsWith(dashboard, '<div id="room-types"'))
+dashboard[room_line] <- paste(asset("density-panel.html"),
+  '</div><div id="task-three" class="section level2"><h2>Row</h2>',
+  dashboard[room_line], sep = "\n")
+body_end <- one_line(startsWith(dashboard, "</body>"))
+dashboard[body_end] <- paste0('<script id="linked-data" type="application/json">',
+  jsonlite::toJSON(payload, auto_unbox = TRUE, digits = 8), '</script><script>',
+  asset("linked.js"), '</script><style>', asset("linked.css"), '</style></body>')
+cat("\n``````{=html}\n", paste(dashboard, collapse = "\n"), "\n``````\n", sep = "")
+```

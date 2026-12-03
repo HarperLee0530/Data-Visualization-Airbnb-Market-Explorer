@@ -2,7 +2,7 @@
 
 Open the [group dashboard HTML](dashboard/Group_Airbnb_Dashboard.html) in a current browser. On GitHub, download the HTML first and then open the local file. The tabs follow the A to F sequence, with separate map pages next to their owners. Live map basemaps require internet access.
 
-Click **Source Code** in the top-right corner to view the current part's R Markdown. The file selector also lists the group assembly source and the other parts. The code viewer works with the downloaded HTML.
+Click **Source Code** in the top-right corner to view the current part's source files. The file selector also lists the group assembly source and the other parts. The code viewer works with the downloaded HTML.
 
 ## Source files
 
@@ -27,8 +27,8 @@ install.packages(c(
 ))
 ```
 
-1. To rebuild a part, open its Dashboard Rmd from the table in RStudio and choose **Knit**. Part C's current build uses its bundled preview for existing widgets and recalculates the linked density analysis using the shared cleaned data. The earlier C analysis is included for reference and also needs the original Tokyo small-area shapefile and town-name CSV.
-2. From the repository root, run the command below to build the group dashboard. It embeds the six supplied HTML pages and the R Markdown shown in the source viewer. To incorporate a changed chart, first regenerate that part's HTML and then run the group build.
+1. To rebuild a part, open its Dashboard Rmd from the table in RStudio and choose **Knit**. Part C uses the reviewed preview for layout and widgets. Its R scripts rebuild the histogram frequencies, six-dimension area summaries and linked density analysis from the shared listings and the included Tokyo boundaries.
+2. From the repository root, run the command below to build the group dashboard. It embeds the six supplied HTML pages and the files shown in the source viewer. To incorporate a changed chart, first regenerate that part's HTML and then run the group build.
 
 ```r
 rmarkdown::render("dashboard/Group_Airbnb_Dashboard.Rmd")

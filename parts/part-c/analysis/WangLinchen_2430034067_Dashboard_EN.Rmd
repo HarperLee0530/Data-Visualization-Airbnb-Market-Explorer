@@ -27,14 +27,24 @@ interactive_svg <- function(p, width, height) {
 ```
 
 ```{r import-project-data, include=FALSE}
-# Resolve relative paths from the Group project folder containing this Rmd when knitting.
 data_dir <- "."
 if (interactive() && requireNamespace("rstudioapi", quietly = TRUE)) {
   document_path <- rstudioapi::getSourceEditorContext()$path
   if (nzchar(document_path)) data_dir <- dirname(document_path)
 }
+
+# The standalone project stores its input files beside this Rmd.
+if (file.exists(file.path(data_dir, "five_cities_clean_listings.csv.gz"))) {
+  clean_dir <- data_dir
+  listings_path <- file.path(clean_dir, "five_cities_clean_listings.csv.gz")
+  town_dir <- file.path(data_dir, "tokyo_small_areas")
+} else {
+  clean_dir <- file.path(data_dir, "..", "..", "..", "data", "clean")
+  listings_path <- file.path(clean_dir, "listings.csv.gz")
+  town_dir <- file.path(data_dir, "..", "tokyo_small_areas")
+}
 listings_clean <- readr::read_csv(
-  file.path(data_dir, "five_cities_clean_listings.csv.gz"),
+  listings_path,
   col_types = readr::cols(id = readr::col_character(), host_id = readr::col_character()),
   num_threads = 1, show_col_types = FALSE
 )
@@ -49,12 +59,7 @@ library(tidyr)
 library(ggplot2)
 library(patchwork)
 
-# ============================================================
-# 1. Prepare the analysis sample
-# ============================================================
-
-# Study ratings across all room types and guest capacities, regardless of price availability.
-# Keep Tokyo listings with a valid overall rating and at least five reviews.
+# Each Tokyo listing with a valid rating and at least five reviews carries equal weight.
 c1_sample <- tokyo_clean %>%
   filter(
     rating_status == "valid",
@@ -71,8 +76,7 @@ score_fields <- c(
   "review_scores_value"
 )
 
-# Reshape to long format and remove the shared prefix from the labels.
-# Exclude missing and invalid scores separately for each category.
+# Filter each dimension separately so a missing score only affects its own distribution.
 c1_long <- c1_sample %>%
   select(id, all_of(score_fields)) %>%
   pivot_longer(
@@ -88,12 +92,6 @@ c1_long <- c1_sample %>%
     between(score, 1, 5)
   )
 
-# ============================================================
-# 2. Calculate summary statistics and set a common display order
-# ============================================================
-
-# Use all valid ratings, including scores below 4.
-# Give each listing equal weight regardless of its review count.
 c1_stats <- c1_long %>%
   group_by(dimension) %>%
   summarise(
@@ -103,7 +101,6 @@ c1_stats <- c1_long %>%
     .groups = "drop"
   )
 
-# Sort both panels by standard deviation, with the largest at the top.
 c1_order <- c1_stats %>%
   arrange(sd_score) %>%
   pull(dimension)
@@ -118,13 +115,6 @@ c1_stats <- c1_stats %>%
     dimension = factor(dimension, levels = c1_order)
   )
 
-# ============================================================
-# 3. Apply the palette from the reference chart
-# ============================================================
-
-# Use the six colors from the reference chart.
-# Color identifies the rating category in Task 1.
-# Use the same category color in both panels.
 score_colors <- c(
   accuracy      = "#4F93C2",
   cleanliness   = "#83C7DC",
@@ -133,10 +123,6 @@ score_colors <- c(
   location      = "#C9EDE8",
   value         = "#F8924C"
 )
-
-# ============================================================
-# 4. Define the shared chart theme
-# ============================================================
 
 c1_theme <- theme_classic(
   base_size = 13,
@@ -195,7 +181,7 @@ c1_hist_data <- data.frame(left = head(c1_hist$breaks, -1),
                            right = tail(c1_hist$breaks, -1),
                            share = c1_hist$counts / nrow(c1_overall))
 stopifnot(sum(c1_hist$counts) == nrow(c1_overall))
-# Reflect scores at 1 and 5 so the smoothed density stays within the rating scale.
+# Reflect scores at 1 and 5 to correct the density estimate at the scale limits.
 c1_scores <- c1_overall$review_scores_rating
 c1_bw <- 0.06
 c1_density_raw <- density(c(c1_scores, 2 - c1_scores, 10 - c1_scores),
@@ -240,17 +226,13 @@ c1_hover_stats <- c1_long %>% group_by(dimension) %>%
   mutate(tip=sprintf("Rating category: %s\nEligible listings: %s\nMedian: %.2f\nQ1–Q3: %.2f–%.2f\nStandard deviation: %.3f", dimension,n,med,q1,q3,sd))
 c1_plot_data <- c1_plot_data %>% left_join(c1_hover_stats %>% select(dimension,tip),by="dimension")
 c1_stats <- c1_stats %>% left_join(c1_hover_stats %>% select(dimension,tip),by="dimension")
-# ============================================================
-# 5. Overlay box plots on the violins in the left panel
-# ============================================================
+# Pair each violin and quartile box with the sample standard deviation for the same dimension.
 
 p_c1_distribution <- ggplot(
   c1_plot_data,
   aes(x = score, y = dimension, fill = dimension, tooltip=tip, data_id=as.character(dimension))
 ) +
 
-  # The violins show the smoothed rating distributions.
-  # Use a common bandwidth and area scale with a thin black outline.
   ggiraph::geom_violin_interactive(
     orientation = "y",
     trim = TRUE,
@@ -262,10 +244,6 @@ p_c1_distribution <- ggplot(
     alpha = 0.95
   ) +
 
-  # The narrow white boxes cover the middle 50% of ratings.
-  # The black line inside each box marks the median.
-  # Whiskers extend to the most extreme observations within 1.5 IQRs of the quartiles.
-  # Hide individual outlier marks while retaining all observations in the summaries and density estimates.
   ggiraph::geom_boxplot_interactive(
     orientation = "y",
     width = 0.12,
@@ -276,7 +254,6 @@ p_c1_distribution <- ggplot(
     show.legend = FALSE
   ) +
 
-  # Label the median above each violin to two decimal places.
   geom_text(
     data = c1_stats,
     aes(
@@ -305,7 +282,7 @@ p_c1_distribution <- ggplot(
     expand = expansion(add = 0.7)
   ) +
 
-  # Zoom the display after calculating the statistics so low ratings remain in the sample.
+  # Zoom after computing the summaries so ratings below 4 still count.
   coord_cartesian(xlim = c(3.98, 5.02)) +
 
   labs(
@@ -315,16 +292,11 @@ p_c1_distribution <- ggplot(
 
   c1_theme
 
-# ============================================================
-# 6. Show standard deviations as horizontal bars in the right panel
-# ============================================================
-
 p_c1_variation <- ggplot(
   c1_stats,
   aes(x = sd_score, y = dimension, fill = dimension, tooltip=tip, data_id=as.character(dimension))
 ) +
 
-  # Start each bar at zero. Its length shows how much scores vary across listings.
   ggiraph::geom_col_interactive(
     orientation = "y",
     width = 0.22,
@@ -333,7 +305,6 @@ p_c1_variation <- ggplot(
     alpha = 0.95
   ) +
 
-  # Label each bar tip with its standard deviation to three decimal places.
   geom_text(
     aes(label = sprintf("%.3f", sd_score)),
     nudge_x = 0.007,
@@ -366,10 +337,8 @@ p_c1_variation <- ggplot(
   c1_theme +
 
   theme(
-    # Align rows with the left panel and suppress duplicate category labels.
     axis.text.y = element_blank(),
 
-    # Keep the vertical axis line in the right panel.
     axis.line.y = element_line(
       colour = "black",
       linewidth = 0.5
@@ -378,10 +347,6 @@ p_c1_variation <- ggplot(
 
     plot.margin = margin(7, 12, 5, 17)
   )
-
-# ============================================================
-# 7. Place the panels side by side
-# ============================================================
 
 p_c1_refined <- (
   p_c1_distribution | p_c1_variation
@@ -395,12 +360,6 @@ detail_widget <- interactive_svg(p_c1_refined, 10.0, 3.05)
 library(dplyr)
 library(ggplot2)
 
-# ============================================================
-# 1. Define the overall rating and six category ratings
-# ============================================================
-
-# Use "overall" as the short name for the overall rating.
-# Keep the category field names after removing their shared prefix.
 c2_fields <- c(
   overall       = "review_scores_rating",
   accuracy      = "review_scores_accuracy",
@@ -411,12 +370,6 @@ c2_fields <- c(
   value         = "review_scores_value"
 )
 
-# ============================================================
-# 2. Prepare the analysis sample
-# ============================================================
-
-# Keep Tokyo listings with a valid overall rating and at least five reviews.
-# Include all room types and guest capacities regardless of price availability.
 c2_base <- tokyo_clean %>%
   filter(
     rating_status == "valid",
@@ -424,14 +377,12 @@ c2_base <- tokyo_clean %>%
     number_of_reviews >= 5
   )
 
-# Select the seven rating fields and assign their short names.
 c2_scores <- c2_base %>%
   select(all_of(unname(c2_fields)))
 
 names(c2_scores) <- names(c2_fields)
 
-# Restrict the sample to listings with valid scores in all seven fields.
-# This gives every correlation the same set of listings.
+# Use the same complete set of seven scores for all six Spearman correlations.
 c2_scores <- c2_scores %>%
   filter(
     if_all(
@@ -440,7 +391,6 @@ c2_scores <- c2_scores %>%
     )
   )
 
-# Print the sample size in the console for inspection.
 message("C2 base sample: ", nrow(c2_base))
 message("C2 complete sample: ", nrow(c2_scores))
 message(
@@ -448,7 +398,6 @@ message(
   nrow(c2_base) - nrow(c2_scores)
 )
 
-# Check for enough observations and variation to calculate correlations.
 stopifnot(
   nrow(c2_scores) > 2,
   all(
@@ -460,20 +409,12 @@ stopifnot(
   )
 )
 
-# ============================================================
-# 3. Calculate Spearman rank correlations
-# ============================================================
-
-# Compare how closely the rankings agree across rating categories.
-# Give each listing equal weight regardless of its review count.
-# These correlations measure rank association. They cannot establish causation or identify overall-rating weights.
 c2_cor <- cor(
   c2_scores,
   method = "spearman",
   use = "everything"
 )
 
-# Sort categories by the strength of their association with the overall rating.
 c2_overall <- data.frame(
   dimension = setdiff(names(c2_fields), "overall"),
   stringsAsFactors = FALSE
@@ -491,6 +432,7 @@ stopifnot(all(c2_overall$rho >= 0 & c2_overall$rho <= 1))
 ```
 
 ```{r c2-correlation-radar, include=FALSE}
+# Each spoke gives the Spearman correlation between one rating dimension and the overall rating.
 radar_order <- c("accuracy", "value", "checkin", "location", "cleanliness", "communication")
 radar <- c2_overall %>% mutate(i = match(dimension, radar_order)) %>% arrange(i) %>%
   mutate(angle = pi / 2 - 2 * pi * (i - 1) / 6,
@@ -527,10 +469,6 @@ library(dplyr)
 library(tidyr)
 library(ggplot2)
 
-# ============================================================
-# 1. Reuse the Task 1 sample without reloading data or filtering on price
-# ============================================================
-
 c4_base <- c1_sample
 
 stopifnot(
@@ -564,8 +502,6 @@ stopifnot(
   )
 )
 
-# Accept logical, numeric and character amenity flags.
-# Raise an error for an unrecognized nonmissing value to prevent misclassification.
 c4_as_flag <- function(x) {
   z <- tolower(trimws(as.character(x)))
   missing <- is.na(z) | z %in% c("", "na")
@@ -585,7 +521,7 @@ c4_base <- c4_base %>%
     room_type = factor(room_type, levels = c4_room_order)
   )
 
-# Handle missing scores separately for each category so partial records can contribute.
+# A listing can contribute to any room-type median for which its score is valid.
 c4_long <- c4_base %>%
   select(
     id, room_type, accommodates, amenities_status,
@@ -611,7 +547,6 @@ c4_long <- c4_base %>%
 library(dplyr)
 library(ggplot2)
 
-# 1. Define room types, rating categories and colors
 c4_room_order <- c(
   "Entire home/apt",
   "Private room",
@@ -628,7 +563,6 @@ c4_dimensions <- c(
   "value"
 )
 
-# Use the same category colors as in Task 1.
 c4_dimension_colors <- c(overall = "#000000", score_colors[setdiff(c4_dimensions, "overall")])
 
 stopifnot(
@@ -636,7 +570,6 @@ stopifnot(
   !anyNA(c4_dimension_colors)
 )
 
-# 2. Calculate summaries from all valid ratings
 c4_room_stats <- c4_long %>%
   filter(
     !is.na(room_type),
@@ -654,7 +587,7 @@ c4_room_stats <- c4_long %>%
     .groups = "drop"
   )
 
-# Read the overall rating directly from the recorded overall score.
+# Use the recorded overall rating as the sixth profile alongside the five category medians.
 c4_overall_room_stats <- c1_sample %>%
   filter(room_type %in% c4_room_order, !is.na(review_scores_rating),
          between(review_scores_rating, 1, 5)) %>%
@@ -666,7 +599,6 @@ c4_overall_room_stats <- c1_sample %>%
 c4_room_stats <- bind_rows(c4_room_stats %>% mutate(dimension = as.character(dimension)),
                           c4_overall_room_stats)
 
-# 3. Show the sample size next to each room type
 c4_room_n <- c4_room_stats %>%
   group_by(room_type) %>%
   summarise(
@@ -699,7 +631,6 @@ c4_room_n <- c4_room_stats %>%
   ) %>%
   arrange(room_index)
 
-# 4. Prepare the profiles for the overall score and five category ratings
 c4_room_plot_data <- c4_room_stats %>%
   mutate(
     room_index = match(
@@ -720,6 +651,7 @@ stopifnot(
   !anyNA(c4_room_plot_data$room_index)
 )
 
+# Connect the four room-type medians separately for each rating.
 room_widget <- plot_ly()
 for (dim_name in c4_dimensions) {
  d <- c4_room_plot_data %>% filter(dimension==dim_name)
@@ -777,7 +709,7 @@ library(dplyr)
 library(tidyr)
 library(ggplot2)
 
-# 1. Restrict the existing ratings sample to entire homes with capacity for exactly two guests
+# Limit the amenity comparison to entire homes with space for exactly two guests.
 c43_facility_labels <- c(
   has_kitchen = "Kitchen",
   has_kitchenette = "Kitchenette",
@@ -799,14 +731,12 @@ stopifnot(all(c43_required %in% names(c1_sample)))
 
 c43_min_n <- 30L
 
-# Use the project colors to distinguish amenities listed from those not listed.
 c43_status_colors <- c(
   "Not listed" = "#2E5D87",
   "Listed" = "#F8924C"
 )
 
-# Accept logical values, numeric 0/1 and text.
-# Keep unknown or missing amenity flags separate from "not listed".
+# Keep unknown amenity flags out of both comparison groups.
 c43_as_flag <- function(x) {
   x <- tolower(trimws(as.character(x)))
 
@@ -832,7 +762,6 @@ c43_base <- c1_sample %>%
 
 stopifnot(nrow(c43_base) > 0L)
 
-# 2. Check sample sizes and missing values
 c43_missing <- c43_base %>%
   summarise(
     Listings = n(),
@@ -843,8 +772,6 @@ c43_missing <- c43_base %>%
     Missing_value = sum(is.na(review_scores_value))
   )
 
-# 3. Handle missing values separately for each amenity and rating
-# Use the overall rating as recorded in the original field.
 c43_long <- c43_base %>%
   pivot_longer(
     cols = all_of(names(c43_facility_labels)),
@@ -873,7 +800,6 @@ c43_stats <- c43_long %>%
     .groups = "drop"
   )
 
-# Include every combination so groups with no valid observations remain visible in the counts.
 c43_stats <- expand_grid(
   facility = names(c43_facility_labels),
   rating = names(c43_score_labels),
@@ -899,7 +825,6 @@ c43_stats <- expand_grid(
     )
   )
 
-# 4. Check the sample sizes and medians at both ends of each dumbbell
 c43_pairs <- c43_stats %>%
   mutate(
     status_key = if_else(
@@ -933,7 +858,7 @@ c43_audit <- c43_pairs %>%
     Shown = if_else(eligible, "Yes", "No")
   )
 
-# 5. Draw a dumbbell only when both groups meet the sample threshold
+# Draw a pair only when both groups have at least 30 rated listings.
 c43_plot_pairs <- c43_pairs %>%
   filter(eligible)
 
@@ -948,7 +873,6 @@ c43_plot_points <- c43_stats %>%
 c43_plot_points <- c43_plot_points %>%
  left_join(c43_plot_pairs %>% select(facility,rating,difference),by=c("facility","rating")) %>%
  mutate(tip=sprintf("Amenity: %s\nRating: %s\nListing status: %s\nEligible listings: %s\nMedian: %.2f\nDifference (listed minus not listed): %+.2f",facility,rating,status,n,median_score,difference))
-# 6. Use a shared rating scale and label both endpoint medians
 p_c4_facilities <- ggplot() +
   geom_segment(
     data = c43_plot_pairs,
@@ -1003,7 +927,6 @@ p_c4_facilities <- ggplot() +
   scale_y_discrete(
     expand = expansion(add = c(0.5, 0.65))
   ) +
-  # Zoom the display after calculating medians from all valid scores.
   coord_cartesian(
     xlim = c(4.60, 4.90)
   ) +
@@ -1073,7 +996,7 @@ facility_widget <- interactive_svg(p_c4_facilities, 7.0, 3.85)
 library(dplyr)
 library(sf)
 
-# Calculate each district's median location rating from equally weighted listings with at least five reviews.
+# Use one valid location score per eligible listing to calculate district medians.
 c3_sample <- tokyo_clean %>%
   filter(
     rating_status == "valid",
@@ -1104,15 +1027,7 @@ c3_area_names <- tokyo_clean %>%
     .groups = "drop"
   )
 
-# Read the district boundaries for mainland Tokyo.
-c3_boundary_path <- file.path(
-  data_dir,
-  "neighbourhoods.geojson"
-)
-
-if (!file.exists(c3_boundary_path)) {
-  stop("Cannot find neighbourhoods.geojson in the Rmd folder.")
-}
+c3_boundary_path <- file.path(clean_dir, "neighbourhoods.geojson")
 
 c3_boundaries <- st_read(
   c3_boundary_path,
@@ -1163,7 +1078,6 @@ c3_map_colors <- c(
   "n < 30 / no data" = "#D9DDE3"
 )
 
-# Color each area by its median location rating.
 c3_rating_band <- function(x) {
   cut(
     x,
@@ -1193,9 +1107,7 @@ c3_areas <- c3_areas %>%
     )
   )
 
-# Keep the mainland Tokyo extent used in the original map.
-
-# Crop the displayed geometry only. The listing sample and ratings are unaffected.
+# Crop the map to mainland Tokyo after calculating the district statistics.
 c3_bbox <- st_bbox(c3_areas)
 
 c3_mainland <- suppressWarnings(
@@ -1207,16 +1119,19 @@ c3_mainland <- suppressWarnings(
     ymax = unname(c3_bbox["ymax"]) + 0.01
   )
 )
-# Dissolve every displayed municipality, including those below the sample
-# threshold, so the perimeter follows the coast and excludes internal borders.
 tokyo_perimeter <- c3_mainland %>% st_geometry() %>% st_transform(6677) %>%
   st_union() %>% st_boundary() %>% st_transform(4326)
 perimeter_bbox <- as.numeric(st_bbox(tokyo_perimeter))
 ```
 
 ```{r small-area-statistics, include=FALSE}
-# Match listings against the original e-Stat 2020 Census town boundaries, then simplify the geometry for display.
-town_raw <- st_read(file.path(data_dir, "tokyo_small_areas/towns.shp"),
+# Match listings to the original 2020 census boundaries before simplifying them for display.
+town_boundary <- file.path(town_dir, "towns.shp")
+if (!file.exists(town_boundary)) {
+  archive <- normalizePath(file.path(town_dir, "estat.zip"), winslash = "/", mustWork = TRUE)
+  town_boundary <- paste0("/vsizip/", archive, "/r2ka13.shp")
+}
+town_raw <- st_read(town_boundary,
                     options="ENCODING=CP932", quiet=TRUE) %>%
   st_make_valid() %>% st_transform(6677) %>%
   filter(!is.na(S_NAME), !is.na(CITY_NAME)) %>%
@@ -1232,7 +1147,7 @@ point_data <- c3_sample %>% filter(!is.na(latitude), !is.na(longitude),
                                  between(latitude,35,36.5), between(longitude,138,141))
 point_sf <- st_as_sf(point_data, coords=c("longitude","latitude"), crs=4326) %>% st_transform(6677)
 town_hits <- st_intersects(point_sf, town_raw)
-# Assign a town only for an unambiguous boundary match consistent with the listing's recorded district.
+# Accept a unique town match within the recorded district.
 point_data$town_id <- vapply(seq_along(town_hits), function(i) {
   v <- town_hits[[i]]
   v <- v[town_raw$parent_id[v] == point_data$area_id[i]]
@@ -1240,7 +1155,7 @@ point_data$town_id <- vapply(seq_along(town_hits), function(i) {
 }, character(1))
 town_stats <- point_data %>% filter(!is.na(town_id)) %>% group_by(town_id) %>%
   summarise(n=n(), median_location=median(review_scores_location), .groups="drop")
-# Keep raw percentiles for plotting and the map's two-decimal median for labels.
+# Whiskers run from the 10th to the 90th percentile.
 location_box_stats <- function(scores) {
   percentiles <- quantile(scores, probs=c(0.10, 0.25, 0.50, 0.75, 0.90),
                           type=7, names=FALSE)
@@ -1251,12 +1166,10 @@ location_boxes <- list(
   districts = lapply(split(c3_sample$review_scores_location, c3_sample$area_id), location_box_stats),
   towns = lapply(split(point_data$review_scores_location, point_data$town_id), location_box_stats)
 )
-# Official Japanese names come from the 2020 census boundaries. The romanized
-# lookup matches Japan Post names within the same municipality, with numbered
-# chome suffixes retained. Unmatched neighborhoods keep their census name.
+# Use Japan Post romanizations where available and retain the census name otherwise.
 # https://www.post.japanpost.jp/service/search/zipcode/download/roman-zip.html
 town_names_en <- readr::read_csv(
-  file.path(data_dir, "tokyo_small_areas", "town_names_en.csv"),
+  file.path(town_dir, "town_names_en.csv"),
   col_types = readr::cols(.default = readr::col_character()), show_col_types = FALSE
 )
 stopifnot(!anyDuplicated(town_names_en[c("city_jp", "town_jp")]))
@@ -1281,8 +1194,7 @@ unlink(town_file)
 library(leaflet)
 library(htmlwidgets)
 library(htmltools)
-# MapLibre and its Leaflet adapter are embedded by rmarkdown in the finished HTML.
-# Store the pinned browser libraries locally so subsequent knits work offline.
+# Cache the pinned map libraries so the next render can reuse them.
 basemap_dependency <- function(package, version, paths) {
   index <- sprintf("%s@%s", package, version)
   cache <- file.path(tools::R_user_dir("tokyo-airbnb-dashboard", "cache"),
@@ -1321,8 +1233,6 @@ controls <- paste0('<div class="district-card">',
   '<button type="button" class="reset-map">Return to Tokyo overview</button>',
   '</div>')
 
-# Mirror the reference raster service when a browser-usable CARTO key is configured.
-# Without it, the default uses the public OpenFreeMap Positron vector style.
 carto_key <- Sys.getenv("CARTO_API_KEY")
 carto_tiles <- if (nzchar(carto_key)) {
   paths <- c(Positron = "light_all", Voyager = "voyager")
