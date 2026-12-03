@@ -135,20 +135,32 @@
       if (part === "a") {
         style.textContent += "body { background-color: #fff !important; }";
       }
-      if (part === "d") {
-        // Keep the original section shortcuts inside D without a second dashboard bar.
-        style.textContent += `
-          #part-d-dashboard .pd-top {
-            background: #fff; color: var(--ink); border-color: var(--rule);
-          }
-          #part-d-dashboard .pd-top h1 { display: none; }
-          #part-d-dashboard .pd-top nav a { color: var(--blue); }
-          #part-d-dashboard .pd-top nav a[aria-current],
-          #part-d-dashboard .pd-top nav a:hover { background: #e9f2fc; }
-          #part-d-dashboard .pd-top nav a:focus-visible { outline-color: var(--blue); }
-        `;
-      }
       doc.head.append(style);
+      if (part === "d") {
+        const dashboard = doc.getElementById("part-d-dashboard");
+        const intro = dashboard?.querySelector(".pd-intro");
+        if (!intro) return;
+        style.textContent += `
+          #part-d-dashboard .pd-intro {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            margin: 0 0 4px;
+            padding: 3px 5px;
+            background: #fff;
+            border-bottom: 1px solid var(--rule);
+          }
+          #part-d-dashboard :is(.chart-wrapper, .section.level3, [data-figure], #pd-ward-map) {
+            scroll-margin-top: calc(var(--pd-task-nav-height, 0px) + 8px);
+          }
+        `;
+        // The task links wrap at narrow widths and at higher browser zoom.
+        const updateNavHeight = () => dashboard.style.setProperty(
+          "--pd-task-nav-height", intro.getBoundingClientRect().height + "px"
+        );
+        updateNavHeight();
+        new frame.contentWindow.ResizeObserver(updateNavHeight).observe(intro);
+      }
     }
 
     async function showPart() {
@@ -185,6 +197,7 @@
         const frame = document.createElement("iframe");
         frame.title = links.find(item => item.dataset.part === part).textContent;
         frame.style.visibility = "hidden";
+        // Flexdashboard reloads its document when crossing the mobile breakpoint.
         frame.addEventListener("load", () => {
           if (current !== request) return;
           applyPageStyle(frame, part);
@@ -192,7 +205,7 @@
           selectSection(frame, selectedLink);
           frame.style.visibility = "visible";
           frame.contentWindow.dispatchEvent(new frame.contentWindow.Event("resize"));
-        }, {once: true});
+        });
         frame.srcdoc = html;
         root.replaceChildren(frame);
       } catch (error) {
